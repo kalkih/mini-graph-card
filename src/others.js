@@ -6,7 +6,7 @@
  */
 
 import { log } from './utils';
-import { X, Y } from './const';
+import { X, Y, DEFAULT_GRAPH_WIDTH } from './const';
 
 /**
  * Check if a value is 'undefined' or 'null'; fallback to a provided fallback value if true
@@ -474,6 +474,20 @@ const getMidPoint = (Ax, Ay, Bx, By) => {
   return [Zx, Zy];
 };
 
+/**
+ * Calculate a graph height (in SVG units) matching the size of its container,
+ * so that the graph fills the container without being distorted
+ * @param {number} pxWidth Container's width in px
+ * @param {number} pxHeight Container's height in px
+ * @param {number} minHeight Minimal graph height in SVG units
+ * @returns {number|undefined} Graph height, or undefined if the container is not laid out
+ */
+const getAutoGraphHeight = (pxWidth, pxHeight, minHeight) => {
+  if (!(pxWidth > 0) || !(pxHeight > 0)) return undefined;
+  const height = Math.round((DEFAULT_GRAPH_WIDTH * pxHeight / pxWidth) * 10) / 10;
+  return Math.max(minHeight, height);
+};
+
 export {
   fallbackUndefinedNull,
   isString,
@@ -493,4 +507,5 @@ export {
   isObjectAttr,
   convertStateByMap,
   getMonotoneTangent, getMidPoint,
+  getAutoGraphHeight,
 };
