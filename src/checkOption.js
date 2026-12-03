@@ -427,7 +427,6 @@ const checkYaxisLabels = (axisConfig, yAxis) => {
         log(`Option "y_axis.${yAxis}.labels": [${oldLabels}] reduced to [${axisConfig.labels}]`);
       }
     } else if (rawLabels !== undefined) {
-      const invalidValue = getStringifiedValue(rawLabels);
       logInvalidValue(
         `y_axis.${yAxis}.labels`,
         rawLabels,
