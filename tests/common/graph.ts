@@ -25,3 +25,7 @@ export const GRAPH_OBJECTS_NAN: GraphMockType[] = [
 ];
 
 export const GRAPH_OBJECTS = [ ...GRAPH_OBJECTS_VALID, ...GRAPH_OBJECTS_NAN ];
+
+export const getSmoothing = (index: number): boolean|'cubic'|'quadratic' => {
+  return ([false, true, 'cubic', 'quadratic'] as const)[index];
+};
