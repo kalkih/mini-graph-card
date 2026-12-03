@@ -193,14 +193,14 @@ const checkBoolOption = (
     logOptionName = undefined,
   } = params;
   const isBool = typeof value === 'boolean';
-  const isString = allowString && typeof value === 'string';
+  const isStr = allowString && typeof value === 'string';
   const displayOption = logOptionName || option;
   const possibleSubstitutes = allowString
     ? ['false', 'true']
     : [];
 
   if (value === null
-    || !(isBool || isString)) {
+    || !(isBool || isStr)) {
     logInvalidValue(
       displayOption,
       value,
