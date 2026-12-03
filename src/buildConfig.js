@@ -15,6 +15,7 @@ import {
   checkEntities,
   checkNumericOption,
   checkIntegerOption,
+  checkBoolStringOption,
   checkBounds,
   checkYaxisLabels,
   checkColorThresholds,
@@ -30,6 +31,8 @@ import {
   migrateStateMapConfig,
 } from './migrate';
 import { log } from './utils';
+
+const PERMITTED_SMOOTHING = ['cubic', 'quadratic'];
 
 /**
  * Starting from the given index, increment the index until an array element with a
@@ -270,6 +273,14 @@ export default (config) => {
 
   conf.baseline = checkNumericOption(conf, 'baseline', undefined, { allowString: true });
 
+  conf.smoothing = checkBoolStringOption(
+    conf,
+    'smoothing',
+    PERMITTED_SMOOTHING,
+    undefined,
+    { allowString: true },
+  );
+
   conf.tension = checkNumericOption(
     conf,
     'tension',
@@ -301,6 +312,13 @@ export default (config) => {
         'baseline',
         undefined,
         { allowString: true, logOptionName: `entities[${i}].baseline` },
+      );
+      entity.smoothing = checkBoolStringOption(
+        entity,
+        'smoothing',
+        PERMITTED_SMOOTHING,
+        undefined,
+        { allowString: true, logOptionName: `entities[${i}].smoothing` },
       );
 
       if (entity.color_thresholds) {
