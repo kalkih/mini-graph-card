@@ -20,6 +20,7 @@ The card is an agile and lightweight solution because it does not use external l
       + [Entities object](#entities-object)
       + [Available show options](#available-show-options)
       + [Graph types](#graph-types)
+      + [Smoothing methods](#smoothing-methods)
       + [Y-axis object](#y-axis-object)
       + [Line color object](#line-color-object)
       + [Action object options](#action-object-options)
@@ -191,7 +192,7 @@ We recommend looking at the [Example usage section](#example-usage) to understan
 | align_header | string |  | v0.2.0 | Set the alignment of the name in the header, `left`, `right` or `center`. See more details [here](#alignment-for-name--icon-elements).
 | align_icon | string | `right` | v0.2.0 | Set the alignment of the icon, `left`, `right` or `state`. See more details [here](#alignment-for-name--icon-elements).
 | align_state | string | `left` | v0.2.0 | Set the alignment of the current state, `left`, `right` or `center`.
-| smoothing | boolean/string | `true`<br>(see note) | v0.8.0 | Set the graph line shape: `false` (straight lines), `true` (quadratic Bezier curve, legacy method), or `cubic` (monotone cubic Bezier curve, gives a more accurate representation).<br>Note: for non-numeric entity domains, the default value is `false`. |
+| smoothing | boolean/string | `true`<br>(see note) | v0.8.0 | Set the graph line shape: `false` (straight lines), `true` (or `cubic`; monotone cubic Bezier curve, gives a more accurate representation), `quadratic` (quadratic Bezier curve, legacy method), ).<br>Note: for non-numeric entity domains, the default value is `false`.<br>See more details [here](#smoothing-methods). |
 | tension | number (0.1 .. 1.2) | `0.9` | v0.14.0-dev.4 | Controls the curve smoothness (tangent tension) when `smoothing: cubic` is used (bigger value = more smoothness).
 | state_map | [state map object](#state-map-object) |  | v0.8.0 | List of entity states to convert.
 | logarithmic | boolean | `false` | v0.10.0 | Use a logarithmic scale for the graph (see [Logarithmic options](#logarithmic-options)).
@@ -303,6 +304,19 @@ By default, all graphs have a `line` type.
 To set a common type for all graphs - use a `show.graph` option (see [Available show options](#available-show-options)).
 To set an individual type for a particular graph, use a per-entity `graph` option (see [Entities object](#entities-object)).
 See examples [below](#different-graph-types).
+
+---
+
+### Smoothing methods
+
+Smoothing method of linear graphs can be manually set by a `smoothing` option - globally for a whole card or per-entity.
+Two possible methods of smoothing are supported:
+* quadratic (legacy method, can be set by `smoothing: quadratic`)
+* cubic (can be set by `smoothing: true` or `smoothing: cubic`)
+To disable a smoothing, set `smoothing: false`.
+A difference between possible methods is shown below:
+
+<img width="482" height="279" alt="image" src="https://github.com/user-attachments/assets/b3954cc2-5f1e-437f-ab97-022a21ef349e" />
 
 ---
 
