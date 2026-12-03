@@ -313,6 +313,7 @@ Smoothing method of linear graphs can be manually set by a `smoothing` option - 
 Two possible methods of smoothing are supported:
 * quadratic (legacy method, can be set by `smoothing: quadratic`)
 * cubic (can be set by `smoothing: true` or `smoothing: cubic`)
+
 To disable a smoothing, set `smoothing: false`.
 A difference between possible methods is shown below:
 
