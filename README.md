@@ -192,7 +192,7 @@ We recommend looking at the [Example usage section](#example-usage) to understan
 | align_header | string |  | v0.2.0 | Set the alignment of the name in the header, `left`, `right` or `center`. See more details [here](#alignment-for-name--icon-elements).
 | align_icon | string | `right` | v0.2.0 | Set the alignment of the icon, `left`, `right` or `state`. See more details [here](#alignment-for-name--icon-elements).
 | align_state | string | `left` | v0.2.0 | Set the alignment of the current state, `left`, `right` or `center`.
-| smoothing | boolean/string | `true`<br>(see note) | v0.8.0 | Set the graph line shape: `false` (straight lines), `true` or `cubic` (monotone cubic Bezier curve, gives a more accurate representation), `quadratic` (quadratic Bezier curve, legacy method).<br>Note: for non-numeric entity domains, the default value is `false`.<br>See more details [here](#smoothing-methods). |
+| smoothing | boolean/string | `true`<br>(see note) | v0.8.0 | Set the graph line shape: `false` (straight lines), `true` (same as `cubic`), `quadratic`.<br>Note: for non-numeric entity domains, the default value is `false`.<br>See more details [here](#smoothing-methods). |
 | tension | number (0.1 .. 1.2) | `0.9` | v0.14.0-dev.4 | Controls the curve smoothness (tangent tension) when `smoothing: true` or `smoothing: cubic` is used (bigger value = more smoothness).
 | state_map | [state map object](#state-map-object) |  | v0.8.0 | List of entity states to convert.
 | logarithmic | boolean | `false` | v0.10.0 | Use a logarithmic scale for the graph (see [Logarithmic options](#logarithmic-options)).
@@ -311,8 +311,8 @@ See examples [below](#different-graph-types).
 
 Smoothing method of linear graphs can be manually set by a `smoothing` option - globally for a whole card or per-entity.
 Two possible methods of smoothing are supported:
-* quadratic (legacy method, can be set by `smoothing: quadratic`)
-* cubic (can be set by `smoothing: true` or `smoothing: cubic`)
+* quadratic (quadratic Bezier curve, legacy method; can be set by `smoothing: quadratic`)
+* cubic (monotone cubic Bezier curve, gives a more accurate representation; can be set by `smoothing: true` or `smoothing: cubic`)
 
 To disable a smoothing, set `smoothing: false`.
 A difference between possible methods is shown below:
