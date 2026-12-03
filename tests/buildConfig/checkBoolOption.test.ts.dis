@@ -1,0 +1,222 @@
+/**
+ * Tests for checkBoolOption().
+ *
+ * The file is disabled (renamed to *.dis) & thus is not used during a build process;
+ * remove the "dis" extension to use it locally in your VSCode devcontainer.
+ */
+
+import { expect, describe, it } from 'vitest';
+import { checkBoolOption } from '../../src/checkOption';
+
+interface subConfigType {
+  some_option?: boolean|string|null|undefined|any;
+}
+
+interface ConfigType extends subConfigType {
+  sub_config?: subConfigType;
+}
+
+interface VariantType {
+  descr: string;
+  value: boolean|string|null|undefined|any;
+  default: boolean|undefined;
+  expected: boolean|undefined;
+  allowString?: boolean;
+}
+
+const VARIANTS: VariantType[] = [
+  {
+    descr: 'value = dict (1)',
+    value: { xxx: 'abc'},
+    default: undefined,
+    expected: undefined,
+  },
+  {
+    descr: 'value = dict (2)',
+    value: { xxx: 'abc'},
+    default: true,
+    expected: true,
+  },
+  //////////
+  {
+    descr: 'value = array (1)',
+    value: ['abc'],
+    default: undefined,
+    expected: undefined,
+  },
+  {
+    descr: 'value = array (2)',
+    value: ['abc'],
+    default: true,
+    expected: true,
+  },
+  //////////
+  {
+    descr: 'value = undefined (1)',
+    value: undefined,
+    default: undefined,
+    expected: undefined,
+  },
+  {
+    descr: 'value = undefined (2)',
+    value: undefined,
+    default: true,
+    expected: undefined,
+  },
+  //////////
+  {
+    descr: 'value = null (1)',
+    value: null,
+    default: undefined,
+    expected: undefined,
+  },
+  {
+    descr: 'value = null (2)',
+    value: null,
+    default: true,
+    expected: true,
+  },
+  //////////
+  {
+    descr: 'value = number (1)',
+    value: 123,
+    default: undefined,
+    expected: undefined,
+  },
+  {
+    descr: 'value = number (2)',
+    value: 123,
+    default: true,
+    expected: true,
+  },
+  //////////
+  {
+    descr: 'value = string (1)',
+    value: 'abc',
+    default: undefined,
+    expected: undefined,
+  },
+  {
+    descr: 'value = string (2)',
+    value: 'abc',
+    default: true,
+    expected: true,
+  },
+  //////////
+  {
+    descr: 'value = string true (1)',
+    value: 'true',
+    default: undefined,
+    expected: undefined,
+  },
+  {
+    descr: 'value = string true (2)',
+    value: 'true',
+    default: false,
+    expected: false,
+  },
+  {
+    descr: 'value = string false (1)',
+    value: 'false',
+    default: undefined,
+    expected: undefined,
+  },
+  {
+    descr: 'value = string false (2)',
+    value: 'false',
+    default: true,
+    expected: true,
+  },
+  //
+  {
+    descr: 'value = string true (1), allowString',
+    value: 'true',
+    default: undefined,
+    expected: true,
+    allowString: true,
+  },
+  {
+    descr: 'value = string true (2), allowString',
+    value: 'true',
+    default: false,
+    expected: true,
+    allowString: true,
+  },
+  {
+    descr: 'value = string false (1), allowString',
+    value: 'false',
+    default: undefined,
+    expected: false,
+    allowString: true,
+  },
+  {
+    descr: 'value = string false (2), allowString',
+    value: 'false',
+    default: true,
+    expected: false,
+    allowString: true,
+  },
+  //////////
+  {
+    descr: 'value = string FALSE, allowString',
+    value: 'FALSE',
+    default: true,
+    expected: false,
+    allowString: true,
+  },
+  {
+    descr: 'value = string True, allowString',
+    value: 'True',
+    default: false,
+    expected: true,
+    allowString: true,
+  },
+  //////////
+  {
+    descr: 'value = false',
+    value: false,
+    default: undefined,
+    expected: false,
+  },
+  {
+    descr: 'value = true',
+    value: true,
+    default: undefined,
+    expected: true,
+  },
+];
+
+describe("checkBoolOption", () => {
+  for (let configIndex = 0; configIndex < 2; configIndex += 1) {
+    let config: ConfigType = {};
+    const configDescr = configIndex === 0
+      ? 'root config'
+      : 'sub config';
+
+    describe(configDescr, () => {
+      VARIANTS.forEach((variant) => {
+        it(variant.descr, () => {
+          let logOptionName;
+          let confObj;
+          if (configIndex === 0) {
+            config.some_option = variant.value;
+            confObj = config;
+            logOptionName = undefined;
+          } else {
+            config.sub_config = {};
+            config.sub_config.some_option = variant.value;
+            confObj = config.sub_config;
+            logOptionName = 'sub_config.some_option';
+          }
+          const result = checkBoolOption(
+            confObj,
+            'some_option',
+            variant.default,
+            { logOptionName, allowString: variant.allowString },
+          );
+          expect(result).toEqual(variant.expected);
+        });
+      });
+    });
+  }
+});
