@@ -459,7 +459,7 @@ const checkColorThresholds = (config, configName) => {
   if (!Array.isArray(thresholds)) {
     // color_thresholds not a list
     log(`${invOptMsgPreamble(`${configName}.color_thresholds`)}:`
-      + ` expected a list; unsetting to []`);
+      + ' expected a list; unsetting to []');
     config.color_thresholds = [];
     return;
   }
@@ -479,14 +479,14 @@ const checkColorThresholds = (config, configName) => {
 
         if (color === undefined || typeof color !== 'string') {
           log(`${invOptMsgPreamble(`${configName}.color_thresholds[${index}]`)}:`
-            + ` "color" is missing or not a string; adjusting to "var(--primary-text-color)"`);
+            + ' "color" is missing or not a string; adjusting to "var(--primary-text-color)"');
           color = 'var(--primary-text-color)';
         }
 
         if (value !== undefined && value !== null) {
           if (!isNumeric(value, true)) {
             log(`${invOptMsgPreamble(`${configName}.color_thresholds[${index}]`)}:`
-              + ` "value" is not a numeric value; unsetting to undefined`);
+              + ' "value" is not a numeric value; unsetting to undefined');
             value = undefined;
           } else {
             // log a warning in case of a string presentation of a number
@@ -495,7 +495,7 @@ const checkColorThresholds = (config, configName) => {
           }
         } else if (value === null) {
           log(`${invOptMsgPreamble(`${configName}.color_thresholds[${index}]`)}:`
-            + ` "value" is null, unsetting to undefined`);
+            + ' "value" is null, unsetting to undefined');
           value = undefined;
         }
         const result = { color };
@@ -507,7 +507,7 @@ const checkColorThresholds = (config, configName) => {
 
       // other invalid content
       log(`${invOptMsgPreamble(`${configName}.color_thresholds[${index}]`)}:`
-        + ` expected an object or a color string`);
+        + ' expected an object or a color string');
       return null;
     })
     .filter(threshold => threshold !== null);
@@ -766,7 +766,7 @@ const checkStateMap = (config, configName) => {
 
       // other invalid content
       log(`${invOptMsgPreamble(`${configName}.state_map.map[${index}]`)}:`
-        + ` expected an object or a string/number`);
+        + ' expected an object or a string/number');
       return null;
     })
     .filter(entry => entry !== null);
