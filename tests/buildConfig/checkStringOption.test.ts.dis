@@ -1,0 +1,215 @@
+/**
+ * Tests for checkStringOption().
+ *
+ * The file is disabled (renamed to *.dis) & thus is not used during a build process;
+ * remove the "dis" extension to use it locally in your VSCode devcontainer.
+ */
+
+import { expect, describe, it } from 'vitest';
+import { checkStringOption } from '../../src/checkOption';
+
+interface subConfigType {
+  some_option?: string|null|undefined|any;
+}
+
+interface ConfigType extends subConfigType {
+  sub_config?: subConfigType;
+}
+
+const PERMITTED: Array<string> = ['abc', 'def', 'ghi'];
+
+interface VariantType {
+  descr: string;
+  value: string|null|undefined|any;
+  permitted: Array<string> | any;
+  default: string|undefined;
+  expected: string|undefined;
+}
+
+const VARIANTS: VariantType[] = [
+  {
+    descr: 'value = dict (1)',
+    value: { xxx: 'abc'},
+    permitted: PERMITTED,
+    default: undefined,
+    expected: undefined,
+  },
+  {
+    descr: 'value = dict (2)',
+    value: { xxx: 'abc'},
+    permitted: PERMITTED,
+    default: 'abc',
+    expected: 'abc',
+  },
+  //////////
+  {
+    descr: 'value = array (1)',
+    value: ['abc'],
+    permitted: PERMITTED,
+    default: undefined,
+    expected: undefined,
+  },
+  {
+    descr: 'value = array (2)',
+    value: ['abc'],
+    permitted: PERMITTED,
+    default: 'abc',
+    expected: 'abc',
+  },
+  //////////
+  {
+    descr: 'value = undefined (1)',
+    value: undefined,
+    permitted: PERMITTED,
+    default: undefined,
+    expected: undefined,
+  },
+  {
+    descr: 'value = undefined (2)',
+    value: undefined,
+    permitted: PERMITTED,
+    default: 'abc',
+    expected: undefined,
+  },
+  //////////
+  {
+    descr: 'value = null (1)',
+    value: null,
+    permitted: PERMITTED,
+    default: undefined,
+    expected: undefined,
+  },
+  {
+    descr: 'value = null (2)',
+    value: null,
+    permitted: PERMITTED,
+    default: 'abc',
+    expected: 'abc',
+  },
+  //////////
+  {
+    descr: 'value = number (1)',
+    value: 123,
+    permitted: PERMITTED,
+    default: undefined,
+    expected: undefined,
+  },
+  {
+    descr: 'value = number (2)',
+    value: 123,
+    permitted: PERMITTED,
+    default: 'abc',
+    expected: 'abc',
+  },
+  //////////
+  {
+    descr: 'value = boolean (1)',
+    value: true,
+    permitted: PERMITTED,
+    default: undefined,
+    expected: undefined,
+  },
+  {
+    descr: 'value = boolean (2)',
+    value: true,
+    permitted: PERMITTED,
+    default: 'abc',
+    expected: 'abc',
+  },
+  //////////
+  {
+    descr: 'value = empty string (1)',
+    value: '',
+    permitted: PERMITTED,
+    default: undefined,
+    expected: undefined,
+  },
+  {
+    descr: 'value = empty string (2)',
+    value: '',
+    permitted: PERMITTED,
+    default: 'abc',
+    expected: 'abc',
+  },
+  //////////
+  {
+    descr: 'value = invalid string (1)',
+    value: 'xyz',
+    permitted: PERMITTED,
+    default: undefined,
+    expected: undefined,
+  },
+  {
+    descr: 'value = invalid string (2)',
+    value: 'xyz',
+    permitted: PERMITTED,
+    default: 'abc',
+    expected: 'abc',
+  },
+  //////////
+  {
+    descr: 'value = valid string (1)',
+    value: 'def',
+    permitted: PERMITTED,
+    default: undefined,
+    expected: 'def',
+  },
+  {
+    descr: 'value = valid string (2)',
+    value: 'def',
+    permitted: PERMITTED,
+    default: 'abc',
+    expected: 'def',
+  },
+  //////////
+  {
+    descr: 'value = valid string, uppercased (1)',
+    value: 'DEF',
+    permitted: PERMITTED,
+    default: undefined,
+    expected: undefined,
+  },
+  {
+    descr: 'value = valid string, uppercased (2)',
+    value: 'DEF',
+    permitted: PERMITTED,
+    default: 'abc',
+    expected: 'abc',
+  },
+];
+
+describe("checkStringOption", () => {
+  for (let configIndex = 0; configIndex < 2; configIndex += 1) {
+    let config: ConfigType = {};
+    const configDescr = configIndex === 0
+      ? 'root config'
+      : 'sub config';
+
+    describe(configDescr, () => {
+      VARIANTS.forEach((variant) => {
+        it(variant.descr, () => {
+          let logOptionName;
+          let confObj;
+          if (configIndex === 0) {
+            config.some_option = variant.value;
+            confObj = config;
+            logOptionName = undefined;
+          } else {
+            config.sub_config = {};
+            config.sub_config.some_option = variant.value;
+            confObj = config.sub_config;
+            logOptionName = 'sub_config.some_option';
+          }
+          const result = checkStringOption(
+            confObj,
+            'some_option',
+            variant.permitted,
+            variant.default,
+            { logOptionName },
+          );
+          expect(result).toEqual(variant.expected);
+        });
+      });
+    });
+  }
+});
