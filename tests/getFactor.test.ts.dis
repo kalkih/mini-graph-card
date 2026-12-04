@@ -1213,6 +1213,5 @@ describe("getFactor", () => {
         6, // number of digits after a point
       );
     });
-
   });
 });

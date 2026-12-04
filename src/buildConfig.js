@@ -6,7 +6,6 @@ import {
   DEFAULT_LINE_WIDTH,
   DEFAULT_HOURS_TO_SHOW,
   DEFAULT_POINTS_PER_HOUR,
-  DEFAULT_STATIC_VALUE_LABEL_OFFSET,
   DEFAULT_BEZIERC_TENSION,
   DEFAULT_COLORS,
   DEFAULT_SHOW,
@@ -24,6 +23,7 @@ import {
   checkGroupBy,
   checkPointsPerHour,
   checkName,
+  checkStaticValue,
 } from './checkOption';
 import { getFactor } from './others';
 import {
@@ -260,16 +260,7 @@ export default (config) => {
 
   conf.decimals = checkIntegerOption(conf, 'decimals', undefined, { minBound: 0, allowString: true });
 
-  conf.static_value_label_offset = checkNumericOption(
-    conf,
-    'static_value_label_offset',
-    DEFAULT_STATIC_VALUE_LABEL_OFFSET,
-    { minBound: 0, maxBound: 100, allowString: true },
-  );
-  if (conf.static_value_label_offset === undefined
-    || conf.static_value_label_offset === null) {
-    conf.static_value_label_offset = DEFAULT_STATIC_VALUE_LABEL_OFFSET;
-  }
+  checkStaticValue(conf);
 
   conf.baseline = checkNumericOption(conf, 'baseline', undefined, { allowString: true });
 

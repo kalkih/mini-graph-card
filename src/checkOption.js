@@ -1,3 +1,4 @@
+import { DEFAULT_STATIC_VALUE_LABEL_OFFSET } from './const';
 import {
   log,
   getStringifiedValue,
@@ -70,13 +71,17 @@ const checkEntities = (configEntities) => {
  * fallback to a default value if not numeric or out of bounds.
  * @param {object} config Config object
  * @param {string} option Name of option to be checked
- * @param {number} defaultValue Default fallback value
+ * @param {number|undefined} defaultValue Default fallback value
  * @param {object} [params={}] Optional parameters
  * @param {number} [params.minBound] Optional minimum allowed value
  * @param {number} [params.maxBound] Optional maximum allowed value
  * @param {boolean} [params.allowString=false] Optional flag
  * to allow string representations of numbers
  * @param {string} [params.logOptionName] Optional custom option name for detailed log output
+ * @param {boolean} [params.allowUndefined=true] Optional flag
+ * to treat 'undefined' as valid and return undefined
+ * @param {boolean} [params.silentUndefined=false] Optional flag
+ * to suppress logging when falling back from 'undefined' (if allowUndefined is false)
  * @returns {number|undefined} Cleared value, or undefined
  */
 const checkNumericOption = (
@@ -85,19 +90,30 @@ const checkNumericOption = (
   defaultValue,
   params = {},
 ) => {
-  const value = config[option];
-
-  if (value === undefined || value === null) {
-    return undefined;
-  }
-
   const {
     minBound = undefined,
     maxBound = undefined,
     allowString = false,
+    allowUndefined = true,
+    silentUndefined = false,
     logOptionName = undefined,
   } = params;
   const displayOption = logOptionName || option;
+  const value = config[option];
+
+  if (value === undefined) {
+    if (allowUndefined) {
+      return undefined;
+    }
+    if (!silentUndefined) {
+      logInvalidValue(
+        displayOption,
+        value,
+        defaultValue,
+      );
+    }
+    return defaultValue;
+  }
 
   if (isNumeric(value, allowString)) {
     // log a warning in case of a string presentation of a number
@@ -112,7 +128,9 @@ const checkNumericOption = (
   }
 
   const clearedValue = defaultValue;
-  let errorDescr = 'not a numeric value';
+  let errorDescr = value !== null
+    ? 'not a numeric value'
+    : undefined;
   if (isNumeric(value, allowString)) {
     const valueNumeric = Number(value);
     if (minBound !== undefined && valueNumeric < minBound) {
@@ -136,13 +154,17 @@ const checkNumericOption = (
  * round to an integer if needed.
  * @param {object} config Config object
  * @param {string} option Name of option to be checked
- * @param {number} defaultValue Default fallback value
+ * @param {number|undefined} defaultValue Default fallback value
  * @param {object} [params={}] Optional parameters
  * @param {number} [params.minBound] Optional minimum allowed value
  * @param {number} [params.maxBound] Optional maximum allowed value
  * @param {boolean} [params.allowString=false] Optional flag
  * to allow string representations of numbers
  * @param {string} [params.logOptionName] Optional custom option name for detailed log output
+ * @param {boolean} [params.allowUndefined=true] Optional flag
+ * to treat 'undefined' as valid and return undefined
+ * @param {boolean} [params.silentUndefined=false] Optional flag
+ * to suppress logging when falling back from 'undefined' (if allowUndefined is false)
  * @returns {number|undefined} Cleared value, or undefined
  */
 const checkIntegerOption = (
@@ -175,6 +197,10 @@ const checkIntegerOption = (
  * @param {boolean} [params.allowString=false] Optional flag
  * to allow string representations of boolean
  * @param {string} [params.logOptionName] Optional custom option name for detailed log output
+ * @param {boolean} [params.allowUndefined=true] Optional flag
+ * to treat 'undefined' as valid and return undefined
+ * @param {boolean} [params.silentUndefined=false] Optional flag
+ * to suppress logging when falling back from 'undefined' (if allowUndefined is false)
  * @returns {boolean|undefined} Cleared value, or undefined
  */
 const checkBoolOption = (
@@ -183,18 +209,31 @@ const checkBoolOption = (
   defaultValue,
   params = {},
 ) => {
-  const value = config[option];
-  if (value === undefined) {
-    return undefined;
-  }
-
   const {
     allowString = false,
+    allowUndefined = true,
+    silentUndefined = false,
     logOptionName = undefined,
   } = params;
+  const displayOption = logOptionName || option;
+  const value = config[option];
+
+  if (value === undefined) {
+    if (allowUndefined) {
+      return undefined;
+    }
+    if (!silentUndefined) {
+      logInvalidValue(
+        displayOption,
+        value,
+        defaultValue,
+      );
+    }
+    return defaultValue;
+  }
+
   const isBool = typeof value === 'boolean';
   const isStr = allowString && typeof value === 'string';
-  const displayOption = logOptionName || option;
   const possibleSubstitutes = allowString
     ? ['false', 'true']
     : [];
@@ -235,6 +274,10 @@ const checkBoolOption = (
  * @param {string|undefined} defaultValue Default fallback value
  * @param {object} [params={}] Optional parameters
  * @param {string} [params.logOptionName] Optional custom option name for detailed log output
+ * @param {boolean} [params.allowUndefined=true] Optional flag
+ * to treat 'undefined' as valid and return undefined
+ * @param {boolean} [params.silentUndefined=false] Optional flag
+ * to suppress logging when falling back from 'undefined' (if allowUndefined is false)
  * @returns {string|undefined} Cleared value, or undefined
  */
 const checkStringOption = (
@@ -244,17 +287,29 @@ const checkStringOption = (
   defaultValue,
   params = {},
 ) => {
-  const value = config[option];
-  if (value === undefined) {
-    return undefined;
-  }
-
   const {
+    allowUndefined = true,
+    silentUndefined = false,
     logOptionName = undefined,
   } = params;
-  const isStr = isString(value);
   const displayOption = logOptionName || option;
+  const value = config[option];
 
+  if (value === undefined) {
+    if (allowUndefined) {
+      return undefined;
+    }
+    if (!silentUndefined) {
+      logInvalidValue(
+        displayOption,
+        value,
+        defaultValue,
+      );
+    }
+    return defaultValue;
+  }
+
+  const isStr = isString(value);
   if (value === null
     || !isStr
   ) {
@@ -289,6 +344,10 @@ const checkStringOption = (
  * @param {boolean} [params.allowString=false] Optional flag
  * to allow string representations of boolean
  * @param {string} [params.logOptionName] Optional custom option name for detailed log output
+ * @param {boolean} [params.allowUndefined=true] Optional flag
+ * to treat 'undefined' as valid and return undefined
+ * @param {boolean} [params.silentUndefined=false] Optional flag
+ * to suppress logging when falling back from 'undefined' (if allowUndefined is false)
  * @returns {boolean|string|undefined} Cleared value, or undefined
  */
 const checkBoolStringOption = (
@@ -298,12 +357,29 @@ const checkBoolStringOption = (
   defaultValue,
   params = {},
 ) => {
+  const {
+    allowString = false,
+    allowUndefined = true,
+    silentUndefined = false,
+    logOptionName = undefined,
+  } = params;
+  const displayOption = logOptionName || option;
   const value = config[option];
+
   if (value === undefined) {
-    return undefined;
+    if (allowUndefined) {
+      return undefined;
+    }
+    if (!silentUndefined) {
+      logInvalidValue(
+        displayOption,
+        value,
+        defaultValue,
+      );
+    }
+    return defaultValue;
   }
 
-  const { allowString = false } = params;
   const isBoolLike = typeof value === 'boolean'
     || (allowString && typeof value === 'string'
       && ['false', 'true'].includes(value.toLowerCase()));
@@ -324,6 +400,26 @@ const checkBoolStringOption = (
     params,
   );
 };
+
+/* eslint-disable no-param-reassign */
+/**
+ * Check values of options for static_value.
+ * @param {object} config Config object
+ * @returns {void}
+ */
+const checkStaticValue = (config) => {
+  config.static_value_label_offset = checkNumericOption(
+    config,
+    'static_value_label_offset',
+    DEFAULT_STATIC_VALUE_LABEL_OFFSET,
+    {
+      minBound: 0,
+      maxBound: 100,
+      allowString: true,
+    },
+  );
+};
+/* eslint-enable no-param-reassign */
 
 /**
  * Check if a bound option is valid (accounting for an optional "~" prefix).
@@ -928,6 +1024,7 @@ export {
   checkBoolOption,
   checkStringOption,
   checkBoolStringOption,
+  checkStaticValue,
   checkBoundOption,
   checkBounds,
   checkYaxisLabels,
