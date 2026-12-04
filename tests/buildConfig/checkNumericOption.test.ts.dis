@@ -11,9 +11,9 @@ import { isNumeric } from '../../src/others';
 
 interface ConfigType {
   some_option?: number | string | any;
-};
+}
 
-const OPTION_GLOBAL = 'some_option';
+const OPTION_VALID = 'some_option';
 const OPTION_NON_EXISTING = 'non_existing_option';
 
 const DEFAULT = 456;
@@ -26,11 +26,19 @@ const FUNCTION_NAMES = [
 ];
 
 const OPTIONS: string[] = [
-  OPTION_GLOBAL,
+  OPTION_VALID,
   OPTION_NON_EXISTING,
 ];
 
-const VARIANTS: any[] = [
+interface VariantType {
+  value: number | undefined | string | any;
+  expectedValue: number | undefined;
+  defaultValue: number | undefined;
+  allowString?: boolean;
+  allowUndefined?: boolean;
+}
+
+const VARIANTS: VariantType[] = [
   {
     value: 0,
     defaultValue: DEFAULT,
@@ -67,13 +75,30 @@ const VARIANTS: any[] = [
     expectedValue: -123.456,
   },
   {
+    value: null,
+    defaultValue: DEFAULT,
+    expectedValue: DEFAULT,
+  },
+  {
     value: undefined,
     defaultValue: DEFAULT,
     expectedValue: undefined,
   },
   {
-    value: null,
+    value: undefined,
     defaultValue: DEFAULT,
+    allowUndefined: true,
+    expectedValue: undefined,
+  },
+  {
+    value: undefined,
+    defaultValue: DEFAULT,
+    allowUndefined: false,
+    expectedValue: DEFAULT,
+  },
+  {
+    value: 'abcd',
+    defaultValue: undefined,
     expectedValue: undefined,
   },
   {
@@ -157,362 +182,368 @@ const VARIANTS: any[] = [
   },
 ];
 
-const LOG_VALUE = (value: string|number|any|undefined|null) => {
-  return typeof value === 'object'
-    ? JSON.stringify(value)
-    : value;
+const LOG_VALUE = (variant: VariantType): string => {
+  let msg = typeof variant.value === 'object'
+    ? JSON.stringify(variant.value)
+    : variant.value;
+  msg = `value = ${msg}, default = ${variant.defaultValue} `;
+  if (variant.allowString !== undefined || variant.allowUndefined !== undefined) {
+    msg += ` (`;
+    if (variant.allowString !== undefined) {
+      msg += `allowString = ${variant.allowString}`;
+    }
+    if (variant.allowUndefined !== undefined) {
+      if (variant.allowString !== undefined) {
+        msg += ' ';
+      }
+      msg += `allowUndefined = ${variant.allowUndefined}`;
+    }
+    msg += `)`;
+  }
+  return msg;
 };
 
 describe("checkNumericOption, checkIntegerOption", () => {
   FUNCTION_NAMES.forEach((checkFunction) => {
     const functionName = checkFunction.name;
 
-    OPTIONS.forEach((option) => {
-      VARIANTS.forEach((variant) => {
-        const config: ConfigType = {
-          some_option: variant.value,
-        };
+    describe(functionName, () => {
+      OPTIONS.forEach((option) => {
 
-        const isValueNumeric = isNumeric(variant.value, variant.allowString);
-        const valueNumber = isValueNumeric
-          ? Number(variant.value)
-          : 0;
-        const valueBigger = isValueNumeric
-          ? valueNumber + 1
-          : HUGE_POSITIVE;
-        const valueSmaller = isValueNumeric
-          ? valueNumber - 1
-          : HUGE_NEGATIVE;
-        const valueMuchBigger = isValueNumeric
-          ? valueNumber + 2
-          : HUGE_POSITIVE;
-        const valueMuchSmaller = isValueNumeric
-          ? valueNumber - 2
-          : HUGE_NEGATIVE;
+        describe(option, () => {
+          VARIANTS.forEach((variant) => {
+            const config: ConfigType = {
+              some_option: variant.value,
+            };
 
-        const allowStringNote = variant.allowString
-          ? ' (allowString)' : '';
+            describe(LOG_VALUE(variant), () => {
+              const isValueNumeric = isNumeric(variant.value, variant.allowString);
+              const valueNumber = isValueNumeric
+                ? Number(variant.value)
+                : 0;
+              const valueBigger = isValueNumeric
+                ? valueNumber + 1
+                : HUGE_POSITIVE;
+              const valueSmaller = isValueNumeric
+                ? valueNumber - 1
+                : HUGE_NEGATIVE;
+              const valueMuchBigger = isValueNumeric
+                ? valueNumber + 2
+                : HUGE_POSITIVE;
+              const valueMuchSmaller = isValueNumeric
+                ? valueNumber - 2
+                : HUGE_NEGATIVE;
 
-        let expectedValue = option === OPTION_NON_EXISTING
-          ? undefined
-          : functionName === 'checkIntegerOption'
-              ? variant.expectedValue === undefined
-                ? undefined
-                : Math.round(variant.expectedValue) + 0 // prevent "-0" value
-              : variant.expectedValue;
+              let expectedValue = option === OPTION_NON_EXISTING
+                ? variant.allowUndefined !== false
+                  ? undefined
+                  : variant.defaultValue
+                : functionName === 'checkIntegerOption'
+                    ? variant.expectedValue === undefined
+                      ? undefined
+                      : Math.round(variant.expectedValue) + 0 // prevent "-0" value
+                    : variant.expectedValue;
 
-        it(`${functionName}: test global config [${LOG_VALUE(variant.value)}] (no min/maxBound)${allowStringNote}`, () => {
-          const result = checkFunction(
-            config,
-            option,
-            variant.defaultValue,
-            {
-              minBound: undefined,
-              maxBound: undefined,
-              allowString: variant.allowString,
-            },
-          );
-          assert.strictEqual(
-            result,
-            expectedValue,
-          );
-        });
-        ///////////////////////////////////////
-        it(`${functionName}: test global config [${LOG_VALUE(variant.value)}], minBound undefined${allowStringNote}`, () => {
-          const result = checkFunction(
-            config,
-            option,
-            variant.defaultValue,
-            {
-              minBound: undefined,
-              maxBound: undefined,
-              allowString: variant.allowString,
-            },
-          );
-          assert.strictEqual(
-            result,
-            expectedValue,
-          );
-        });
+              it('no min/maxBound', () => {
+                const result = checkFunction(
+                  config,
+                  option,
+                  variant.defaultValue,
+                  {
+                    minBound: undefined,
+                    maxBound: undefined,
+                    allowString: variant.allowString,
+                    allowUndefined: variant.allowUndefined,
+                  },
+                );
+                assert.strictEqual(
+                  result,
+                  expectedValue,
+                );
+              });
+              ///////////////////////////////////////
+              it('minBound = HUGE_NEGATIVE', () => {
+                const result = checkFunction(
+                  config,
+                  option,
+                  variant.defaultValue,
+                  {
+                    minBound: HUGE_NEGATIVE,
+                    maxBound: undefined,
+                    allowString: variant.allowString,
+                    allowUndefined: variant.allowUndefined,
+                  },
+                );
+                assert.strictEqual(
+                  result,
+                  expectedValue,
+                );
+              });
 
-        it(`${functionName}: test global config [${LOG_VALUE(variant.value)}], min/maxBound undefined${allowStringNote}`, () => {
-          const result = checkFunction(
-            config,
-            option,
-            variant.defaultValue,
-            {
-              minBound: undefined,
-              maxBound: undefined,
-              allowString: variant.allowString,
-            },
-          );
-          assert.strictEqual(
-            result,
-            expectedValue,
-          );
-        });
-        ///////////////////////////////////////
-        it(`${functionName}: test global config [${LOG_VALUE(variant.value)}], minBound = HUGE_NEGATIVE${allowStringNote}`, () => {
-          const result = checkFunction(
-            config,
-            option,
-            variant.defaultValue,
-            {
-              minBound: HUGE_NEGATIVE,
-              maxBound: undefined,
-              allowString: variant.allowString,
-            },
-          );
-          assert.strictEqual(
-            result,
-            expectedValue,
-          );
-        });
+              it(`maxBound = HUGE_POSITIVE`, () => {
+                const result = checkFunction(
+                  config,
+                  option,
+                  variant.defaultValue,
+                  {
+                    minBound: undefined,
+                    maxBound: HUGE_POSITIVE,
+                    allowString: variant.allowString,
+                    allowUndefined: variant.allowUndefined,
+                  },
+                );
+                assert.strictEqual(
+                  result,
+                  expectedValue,
+                );
+              });
 
-        it(`${functionName}: test global config [${LOG_VALUE(variant.value)}], maxBound = HUGE_POSITIVE${allowStringNote}`, () => {
-          const result = checkFunction(
-            config,
-            option,
-            variant.defaultValue,
-            {
-              minBound: undefined,
-              maxBound: HUGE_POSITIVE,
-              allowString: variant.allowString,
-            },
-          );
-          assert.strictEqual(
-            result,
-            expectedValue,
-          );
-        });
+              it(`min/maxBound = HUGE_*`, () => {
+                const result = checkFunction(
+                  config,
+                  option,
+                  variant.defaultValue,
+                  {
+                    minBound: HUGE_NEGATIVE,
+                    maxBound: HUGE_POSITIVE,
+                    allowString: variant.allowString,
+                    allowUndefined: variant.allowUndefined,
+                  },
+                );
+                assert.strictEqual(
+                  result,
+                  expectedValue,
+                );
+              });
 
-        it(`${functionName}: test global config [${LOG_VALUE(variant.value)}], min/maxBound = HUGE_*${allowStringNote}`, () => {
-          const result = checkFunction(
-            config,
-            option,
-            variant.defaultValue,
-            {
-              minBound: HUGE_NEGATIVE,
-              maxBound: HUGE_POSITIVE,
-              allowString: variant.allowString,
-            },
-          );
-          assert.strictEqual(
-            result,
-            expectedValue,
-          );
-        });
+              ///////////////////////////////////////
 
-        ///////////////////////////////////////
+              it(`minBound = option's value`, () => {
+                const result = checkFunction(
+                  config,
+                  option,
+                  variant.defaultValue,
+                  {
+                    minBound: valueNumber,
+                    maxBound: undefined,
+                    allowString: variant.allowString,
+                    allowUndefined: variant.allowUndefined,
+                  },
+                );
+                assert.strictEqual(
+                  result,
+                  expectedValue,
+                );
+              });
 
-        it(`${functionName}: test global config [${LOG_VALUE(variant.value)}], minBound = option's value${allowStringNote}`, () => {
-          const result = checkFunction(
-            config,
-            option,
-            variant.defaultValue,
-            {
-              minBound: valueNumber,
-              maxBound: undefined,
-              allowString: variant.allowString,
-            },
-          );
-          assert.strictEqual(
-            result,
-            expectedValue,
-          );
-        });
+              it(`maxBound = option's value`, () => {
+                const result = checkFunction(
+                  config,
+                  option,
+                  variant.defaultValue,
+                  {
+                    minBound: undefined,
+                    maxBound: valueNumber,
+                    allowString: variant.allowString,
+                    allowUndefined: variant.allowUndefined,
+                  },
+                );
+                assert.strictEqual(
+                  result,
+                  expectedValue,
+                );
+              });
 
-        it(`${functionName}: test global config [${LOG_VALUE(variant.value)}], maxBound = option's value${allowStringNote}`, () => {
-          const result = checkFunction(
-            config,
-            option,
-            variant.defaultValue,
-            {
-              minBound: undefined,
-              maxBound: valueNumber,
-              allowString: variant.allowString,
-            },
-          );
-          assert.strictEqual(
-            result,
-            expectedValue,
-          );
-        });
+              it(`min/maxBound = option's value`, () => {
+                const result = checkFunction(
+                  config,
+                  option,
+                  variant.defaultValue,
+                  {
+                    minBound: valueNumber,
+                    maxBound: valueNumber,
+                    allowString: variant.allowString,
+                    allowUndefined: variant.allowUndefined,
+                  },
+                );
+                assert.strictEqual(
+                  result,
+                  expectedValue,
+                );
+              });
+              ///////////////////////////////////////
+              it(`minBound = some smaller value`, () => {
+                const result = checkFunction(
+                  config,
+                  option,
+                  variant.defaultValue,
+                  {
+                    minBound: valueSmaller,
+                    maxBound: undefined,
+                    allowString: variant.allowString,
+                    allowUndefined: variant.allowUndefined,
+                  },
+                );
+                assert.strictEqual(
+                  result,
+                  expectedValue,
+                );
+              });
 
-        it(`${functionName}: test global config [${LOG_VALUE(variant.value)}], min/maxBound = option's value${allowStringNote}`, () => {
-          const result = checkFunction(
-            config,
-            option,
-            variant.defaultValue,
-            {
-              minBound: valueNumber,
-              maxBound: valueNumber,
-              allowString: variant.allowString,
-            },
-          );
-          assert.strictEqual(
-            result,
-            expectedValue,
-          );
-        });
-        ///////////////////////////////////////
-        it(`${functionName}: test global config [${LOG_VALUE(variant.value)}], minBound = some smaller value${allowStringNote}`, () => {
-          const result = checkFunction(
-            config,
-            option,
-            variant.defaultValue,
-            {
-              minBound: valueSmaller,
-              maxBound: undefined,
-              allowString: variant.allowString,
-            },
-          );
-          assert.strictEqual(
-            result,
-            expectedValue,
-          );
-        });
+              it(`maxBound = some bigger value`, () => {
+                const result = checkFunction(
+                  config,
+                  option,
+                  variant.defaultValue,
+                  {
+                    minBound: undefined,
+                    maxBound: valueBigger,
+                    allowString: variant.allowString,
+                    allowUndefined: variant.allowUndefined,
+                  },
+                );
+                assert.strictEqual(
+                  result,
+                  expectedValue,
+                );
+              });
 
-        it(`${functionName}: test global config [${LOG_VALUE(variant.value)}], maxBound = some bigger value${allowStringNote}`, () => {
-          const result = checkFunction(
-            config,
-            option,
-            variant.defaultValue,
-            {
-              minBound: undefined,
-              maxBound: valueBigger,
-              allowString: variant.allowString,
-            },
-          );
-          assert.strictEqual(
-            result,
-            expectedValue,
-          );
-        });
+              it(`minBound = some smaller value, maxBound = option's value`, () => {
+                const result = checkFunction(
+                  config,
+                  option,
+                  variant.defaultValue,
+                  {
+                    minBound: valueSmaller,
+                    maxBound: valueNumber,
+                    allowString: variant.allowString,
+                    allowUndefined: variant.allowUndefined,
+                  },
+                );
+                assert.strictEqual(
+                  result,
+                  expectedValue,
+                );
+              });
 
-        it(`${functionName}: test global config [${LOG_VALUE(variant.value)}], minBound = some smaller value, maxBound = option's value${allowStringNote}`, () => {
-          const result = checkFunction(
-            config,
-            option,
-            variant.defaultValue,
-            {
-              minBound: valueSmaller,
-              maxBound: valueNumber,
-              allowString: variant.allowString,
-            },
-          );
-          assert.strictEqual(
-            result,
-            expectedValue,
-          );
-        });
+              it(`minBound = option's value, maxBound = some bigger value`, () => {
+                const result = checkFunction(
+                  config,
+                  option,
+                  variant.defaultValue,
+                  {
+                    minBound: valueNumber,
+                    maxBound: valueBigger,
+                    allowString: variant.allowString,
+                    allowUndefined: variant.allowUndefined,
+                  },
+                );
+                assert.strictEqual(
+                  result,
+                  expectedValue,
+                );
+              });
 
-        it(`${functionName}: test global config [${LOG_VALUE(variant.value)}], minBound = option's value, maxBound = some bigger value${allowStringNote}`, () => {
-          const result = checkFunction(
-            config,
-            option,
-            variant.defaultValue,
-            {
-              minBound: valueNumber,
-              maxBound: valueBigger,
-              allowString: variant.allowString,
-            },
-          );
-          assert.strictEqual(
-            result,
-            expectedValue,
-          );
-        });
+              it(`minBound = some smaller value, maxBound = some bigger value`, () => {
+                const result = checkFunction(
+                  config,
+                  option,
+                  variant.defaultValue,
+                  {
+                    minBound: valueSmaller,
+                    maxBound: valueBigger,
+                    allowString: variant.allowString,
+                    allowUndefined: variant.allowUndefined,
+                  },
+                );
+                assert.strictEqual(
+                  result,
+                  expectedValue,
+                );
+              });
+              ///////////////////////////////////////
+              // testing patterns with wrong min/maxBound values
+              let expectedValue_2 = option === OPTION_NON_EXISTING
+                ? variant.allowUndefined !== false
+                  ? undefined
+                  : variant.defaultValue
+                : variant.expectedValue === undefined
+                  ? undefined
+                  : variant.defaultValue;
 
-        it(`${functionName}: test global config [${LOG_VALUE(variant.value)}], minBound = some smaller value, maxBound = some bigger value${allowStringNote}`, () => {
-          const result = checkFunction(
-            config,
-            option,
-            variant.defaultValue,
-            {
-              minBound: valueSmaller,
-              maxBound: valueBigger,
-              allowString: variant.allowString,
-            },
-          );
-          assert.strictEqual(
-            result,
-            expectedValue,
-          );
-        });
-        ///////////////////////////////////////
-        let expectedValue_2 = option === OPTION_NON_EXISTING
-          ? undefined
-          : variant.expectedValue === undefined
-            ? undefined
-            : DEFAULT;
+              it(`minBound = some bigger value`, () => {
+                const result = checkFunction(
+                  config,
+                  option,
+                  variant.defaultValue,
+                  {
+                    minBound: valueBigger,
+                    maxBound: undefined,
+                    allowString: variant.allowString,
+                    allowUndefined: variant.allowUndefined,
+                  },
+                );
+                assert.strictEqual(
+                  result,
+                  expectedValue_2,
+                );
+              });
 
-        it(`${functionName}: test global config [${LOG_VALUE(variant.value)}], minBound = some bigger value${allowStringNote}`, () => {
-          const result = checkFunction(
-            config,
-            option,
-            variant.defaultValue,
-            {
-              minBound: valueBigger,
-              maxBound: undefined,
-              allowString: variant.allowString,
-            },
-          );
-          assert.strictEqual(
-            result,
-            expectedValue_2,
-          );
-        });
+              it(`min/maxBound = some bigger value`, () => {
+                const result = checkFunction(
+                  config,
+                  option,
+                  variant.defaultValue,
+                  {
+                    minBound: valueBigger,
+                    maxBound: valueMuchBigger,
+                    allowString: variant.allowString,
+                    allowUndefined: variant.allowUndefined,
+                  },
+                );
+                assert.strictEqual(
+                  result,
+                  expectedValue_2,
+                );
+              });
 
-        it(`${functionName}: test global config [${LOG_VALUE(variant.value)}], min/maxBound = some bigger value${allowStringNote}`, () => {
-          const result = checkFunction(
-            config,
-            option,
-            variant.defaultValue,
-            {
-              minBound: valueBigger,
-              maxBound: valueMuchBigger,
-              allowString: variant.allowString,
-            },
-          );
-          assert.strictEqual(
-            result,
-            expectedValue_2,
-          );
-        });
+              it(`maxBound = some smaller value`, () => {
+                const result = checkFunction(
+                  config,
+                  option,
+                  variant.defaultValue,
+                  {
+                    minBound: undefined,
+                    maxBound: valueSmaller,
+                    allowString: variant.allowString,
+                    allowUndefined: variant.allowUndefined,
+                  },
+                );
+                assert.strictEqual(
+                  result,
+                  expectedValue_2,
+                );
+              });
 
-        it(`${functionName}: test global config [${LOG_VALUE(variant.value)}], maxBound = some smaller value${allowStringNote}`, () => {
-          const result = checkFunction(
-            config,
-            option,
-            variant.defaultValue,
-            {
-              minBound: undefined,
-              maxBound: valueSmaller,
-              allowString: variant.allowString,
-            },
-          );
-          assert.strictEqual(
-            result,
-            expectedValue_2,
-          );
-        });
-
-        it(`${functionName}: test global config [${LOG_VALUE(variant.value)}], min/maxBound = some smaller value${allowStringNote}`, () => {
-          const result = checkFunction(
-            config,
-            option,
-            variant.defaultValue,
-            {
-              minBound: valueMuchSmaller,
-              maxBound: valueSmaller,
-              allowString: variant.allowString,
-            },
-          );
-          assert.strictEqual(
-            result,
-            expectedValue_2,
-          );
+              it(`min/maxBound = some smaller value`, () => {
+                const result = checkFunction(
+                  config,
+                  option,
+                  variant.defaultValue,
+                  {
+                    minBound: valueMuchSmaller,
+                    maxBound: valueSmaller,
+                    allowString: variant.allowString,
+                    allowUndefined: variant.allowUndefined,
+                  },
+                );
+                assert.strictEqual(
+                  result,
+                  expectedValue_2,
+                );
+              });
+            });
+          });
         });
       });
     });
