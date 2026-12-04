@@ -2537,20 +2537,21 @@ export default class MiniGraphCard extends LitElement {
     minRange,
   ) {
     // calculate max/min boundaries
-    let boundary = [
+    let [lower, upper] = [
       this.getBoundary('min', series, lowerBound, isSoftLowerBound, fallback[0]),
       this.getBoundary('max', series, upperBound, isSoftUpperBound, fallback[1]),
     ];
 
     // prevent "upper < lower" case:
     // may only happen when user defined either lower_bound or upper_bound
-    if (boundary[0] > boundary[1]) {
+    if (lower > upper) {
       if (lowerBound !== undefined) {
-        boundary[1] = boundary[0];
+        upper = lower;
       } else if (upperBound !== undefined) {
-        boundary[0] = boundary[1];
+        lower = upper;
       }
     }
+    let boundary = [lower, upper];
 
     // re-calculate boundaries using a defined constraint
     if (minRange) {
