@@ -22,6 +22,7 @@ import {
   DEFAULT_GRAPH_HEIGHT,
   DEFAULT_GRAPH_WIDTH,
   DEFAULT_LINE_WIDTH,
+  DEFAULT_STATIC_VALUE_LABEL_OFFSET,
   NBSP, LONG_DASH,
 } from './const';
 import {
@@ -1060,7 +1061,10 @@ export default class MiniGraphCard extends LitElement {
             return html``;
           }
 
-          const offset = this.config.static_value_label_offset; // offset in %
+          const offset = fallbackUndefinedNull( // offset in %
+            this.config.static_value_label_offset,
+            DEFAULT_STATIC_VALUE_LABEL_OFFSET,
+          );
 
           const color = this.config.entities[index].state_adaptive_color
             ? this.computeColor(staticValue, index)
