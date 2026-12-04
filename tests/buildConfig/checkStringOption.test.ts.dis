@@ -212,4 +212,39 @@ describe("checkStringOption", () => {
       });
     });
   }
+
+  describe('allowUndefined', () => {
+    const config: ConfigType = {};
+    const defaultValue = 'def';
+    for (let allowUndefinedIndex = 0; allowUndefinedIndex < 3; allowUndefinedIndex += 1) {
+      // allowUndefined: 0 - undefined, 1 - false, 2 - true
+      const allowUndefined = allowUndefinedIndex === 0
+        ? undefined
+        : !(allowUndefinedIndex === 1);
+      const expectedValue = allowUndefined === undefined || allowUndefined === true
+        ? undefined
+        : defaultValue;
+
+      describe(`allowUndefined = ${allowUndefined}`, () => {
+        for (let silentIndex = 0; silentIndex < 3; silentIndex += 1) {
+          // silentUndefined: 0 - undefined, 1 - false, 2 - true
+          const silentUndefined = silentIndex === 0
+            ? undefined
+            : !(silentIndex === 1);
+
+          it(`silentUndefined = ${silentUndefined}`, () => {
+            config.some_option = undefined;
+            const result = checkStringOption(
+              config,
+              'some_option',
+              PERMITTED,
+              defaultValue,
+              { allowUndefined, silentUndefined },
+            );
+            expect(result).toEqual(expectedValue);
+          });
+        }
+      });
+    }
+  });
 });
