@@ -17,7 +17,6 @@ const migrateYaxisConfig = (config) => {
     ['upper_bound', 'primary', 'upper_bound'],
     ['min_bound_range', 'primary', 'min_bound_range'],
     ['decimals_primary_labels', 'primary', 'decimals'],
-    ['value_factor', 'primary', 'value_factor'],
     // secondary
     ['lower_bound_secondary', 'secondary', 'lower_bound'],
     ['upper_bound_secondary', 'secondary', 'upper_bound'],
