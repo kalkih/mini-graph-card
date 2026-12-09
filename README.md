@@ -20,6 +20,7 @@ The card is an agile and lightweight solution because it does not use external l
       + [Entities object](#entities-object)
       + [Available show options](#available-show-options)
       + [Graph types](#graph-types)
+      + [Smoothing methods](#smoothing-methods)
       + [Y-axis object](#y-axis-object)
       + [Line color object](#line-color-object)
       + [Action object options](#action-object-options)
@@ -59,6 +60,7 @@ The card is an agile and lightweight solution because it does not use external l
       + [Custom baseline](#custom-baseline)
       + [Inverted Y-axis](#inverted-y-axis)
       + [Opposing dual-axis graphs](#opposing-dual-axis-graphs)
+      + [Negative "scale" value_factor](#negative-scale-value_factor)
       + [Grouping by date](#grouping-by-date)
       + [Data aggregation functions](#data-aggregation-functions)
       + [Using state_map](#using-state_map)
@@ -192,9 +194,10 @@ We recommend looking at the [Example usage section](#example-usage) to understan
 | align_header | string |  | v0.2.0 | Set the alignment of the name in the header, `left`, `right` or `center`. See more details [here](#alignment-for-name--icon-elements).
 | align_icon | string | `right` | v0.2.0 | Set the alignment of the icon, `left`, `right` or `state`. See more details [here](#alignment-for-name--icon-elements).
 | align_state | string | `left` | v0.2.0 | Set the alignment of the current state, `left`, `right` or `center`.
-| smoothing | boolean/string | `true`<br>(see note) | v0.8.0 | Set the graph line shape: `false` (straight lines), `true` (quadratic Bezier curve, legacy method), or `cubic` (monotone cubic Bezier curve, gives a more accurate representation).<br>Note: for non-numeric entity domains, the default value is `false`. |
-| tension | number (0.1 .. 1.2) | `0.9` | v0.14.0-dev.4 | Controls the curve smoothness (tangent tension) when `smoothing: cubic` is used (bigger value = more smoothness).
+| smoothing | boolean/string | `true`<br>(see note) | v0.8.0 | Set the graph line shape: `false` (straight lines), `true` (smoothed curve; same as `cubic`), `quadratic` (smoothed curve).<br>Note: for non-numeric entity domains, the default value is `false`.<br>See more details [here](#smoothing-methods). |
+| tension | number (0.1 .. 1.2) | `0.9` | v0.14.0-dev.4 | Controls the curve smoothness (tangent tension) when `smoothing: true` or `smoothing: cubic` is used (bigger value = more smoothness).
 | state_map | [state map object](#state-map-object) |  | v0.8.0 | List of entity states to convert.
+| value_factor | number or object |   | v0.9.4 | Scale a value, see [Value factor](#value-factor).
 | logarithmic | boolean | `false` | v0.10.0 | Use a logarithmic scale for the graph (see [Logarithmic options](#logarithmic-options)).
 | baseline | number |  | v0.14.0 | Set a custom baseline for the graph (see [Baseline](#baseline)).
 | static_value_label_offset | number |  `20` | v0.14.0 | Set a custom horizontal offset for the [static value line label](#static-values), as percentage of the graph area's width.
@@ -212,7 +215,6 @@ These options are legacy and moved into [Y-axis config object](#y-axis-object):
 | lower_bound_secondary | number *or* string |  | v0.5.0 | Set a fixed lower bound for the graph secondary Y-axis. String value starting with ~ (e.g. `~50`) specifies soft bound.
 | upper_bound_secondary | number *or* string |  | v0.5.0 | Set a fixed upper bound for the graph secondary Y-axis. String value starting with ~ (e.g. `~50`) specifies soft bound.
 | min_bound_range_secondary | number |  | v0.x.x | Applied after everything, makes sure there's a minimum range that the secondary Y-axis will have. Useful for not making small changes look large because of scale.
-| value_factor | number or object |   | v0.9.4<br>v0.14.0-dev.1 | Scale a value, see [Value factor](#value-factor).
 | value_factor_secondary | number or object |   | v0.14.0-dev.1  | Scale a value, see [Value factor](#value-factor).
 
 Card config can still keep legacy options, yet it is recommended to upgrade.
@@ -248,7 +250,7 @@ properties of the Entity object detailed in the following table (as per `sensor.
 | show_points | boolean |         | Set to false to hide the points (see a note below).
 | show_legend | boolean |         | Set to false to turn hide from the legend.
 | show_static_value_label | boolean | v0.14.0 | Set to false to hide the [static value line label](#static-values).
-| show_static_inactive | boolean |         | Set to true to disable hiding the line when a point of a line of another entity selected; meaningful for a [static value](#static-values) only.
+| show_static_inactive | boolean |         | Set to true to disable hiding the line when a point of a line (or a bar) or a legend entry of another entity selected; meaningful for a [static value](#static-values) only.
 | state_adaptive_color | boolean |         | Make the color of the state & the [static value line label](#static-values) adapt to the entity/static value color.
 | y_axis | string |         | If 'secondary', displays using the secondary Y-axis on the right.
 | fixed_value | boolean |         | Set to true to graph the entity's current state as a fixed value instead of graphing its state history.
@@ -304,6 +306,20 @@ By default, all graphs have a `line` type.
 To set a common type for all graphs - use a `show.graph` option (see [Available show options](#available-show-options)).
 To set an individual type for a particular graph, use a per-entity `graph` option (see [Entities object](#entities-object)).
 See examples [below](#different-graph-types).
+
+---
+
+### Smoothing methods
+
+Smoothing method of linear graphs can be manually set by a `smoothing` option - globally for a whole card or per-entity.
+Two possible methods of smoothing are supported:
+* quadratic (quadratic Bezier curve, legacy method; can be set by `smoothing: quadratic`)
+* cubic (monotone cubic Bezier curve, gives a more accurate representation; can be set by `smoothing: true` or `smoothing: cubic`)
+
+To disable a smoothing, set `smoothing: false`.
+A difference between possible methods is shown below:
+
+<img width="482" height="279" alt="image" src="https://github.com/user-attachments/assets/b3954cc2-5f1e-437f-ab97-022a21ef349e" />
 
 ---
 
@@ -537,12 +553,13 @@ See examples [below](#using-state_map).
 
 ### Value factor
 
-Defines a coefficient (factor) applied to displayed values (including Y-axis labels).
-There are two available options per each Y-axis - `y_axis.primary.value_factor` & `y_axis.secondary.value_factor`:
-1. If none option is defined, a default "1" factor is used (values are shown w/o any conversion).
-2. If only `y_axis.primary.value_factor` is defined - it is applied to all entities except entities with `y_axis: secondary`; for other entities a default "1" factor is used.
-3. If only `y_axis.secondary.value_factor` is defined - it is applied to all entities with `y_axis: secondary`; for other entities a default "1" factor is used.
-4. If both `y_axis.primary.value_factor` & `y_axis.secondary.value_factor` are defined - they are applied to entities without `y_axis: secondary` & with `y_axis: secondary` correspondingly.
+Defines a coefficient (factor) applied to displayed values (including Y-axis labels & static values).
+There are three available options - a global `value_factor` option and two options per each Y-axis - `y_axis.primary.value_factor` & `y_axis.secondary.value_factor`:
+1. If none of these options is defined, a default "1" factor is used (values are displayed w/o any conversion).
+2. If only `y_axis.primary.value_factor` is defined - it is applied to the primary Y-axis and all entries assigned to it (entries w/o `y_axis: secondary`); a default "1" factor is used for the secondary Y-axis.
+2. If only `y_axis.secondary.value_factor` is defined - it is applied to the secondary Y-axis and all entries assigned to it (entries with `y_axis: secondary`); a default "1" factor is used for the primary Y-axis.
+4. If both `y_axis.primary.value_factor` & `y_axis.secondary.value_factor` are defined - they are applied to its corresponding Y-axis and assigned entries.
+5. If the global `value_factor` is defined, it is used as a fallback for any Y-axis and its assigned entries that does not have its own `value_factor` defined.
 
 Each option can be defined either as a `number` or an `object` (see below).
 
@@ -557,6 +574,8 @@ An `object` value can be used to define either an "exponent" factor or a "scale"
 | factor ***(required)*** | number |  | A value of an exponent or a scale.
 
 Invalid values (absent/undefined/invalid `type` or `factor`) passed in the object lead to a fallback to a default "1" factor.
+
+Note: a `value_factor` is applied only to displayed labels and is not used when building a graph geometry. Because of this, using a negative "scale" factor (e.g. `-1`) may produce an unexpected visual result: original bounds like `50` and `100` will be displayed as `-50` and `-100` (as expected), but the `100` point will still be plotted higher than `50` (even though `-100` is mathematically smaller than `-50`). This can be compensated by combining `invert: true` (to flip the graph - `-100` is at the bottom and `-50` is at the top) with a `baseline` option value greater than the unscaled maximum (e.g. `baseline: 500` which is bigger than `100`) to keep the area fill placed at the bottom — see the [example](#negative-scale-value_factor) below.
 
 ---
 
@@ -637,6 +656,7 @@ Notes:
 2. When a `static_value` entry has a `bar` type (either individually set or inherited from a global `show.graph` option), a `static_value` entry is rendered as a set of constant bars.
 3. Displaying extrema/average values is not supported for `static_value` entries.
 4. It is possible to display a static value's badge on a corresponding static line: the `show.static_value_labels` option (see [Available show options](#available-show-options)) allows to display the badge either on the left or on the right side of the card; the per-entity `show_static_value_label` option (see [Entities object](#entities-object)) can be used to hide a label for a particular static line; the `static_value_label_offset` global option can be used to define a custom horizontal offset for the static value line label. Also, if a `static_value` entry has a `bar` type (either individually set or inherited from a global `show.graph` option) then a static label cannot not displayed.
+5. It is possible to disable hiding a static line when a point of a line (or a bar) or a legend entry of another entity selected: set a `show_static_inactive: true` for this `static_value` entry.
 
 See examples [below](#displaying-static-values).
 
@@ -1467,6 +1487,54 @@ baseline: 0
 y_axis:
   zero_position: 0.75
   secondary:
+    invert: true
+```
+
+---
+
+### Negative "scale" value_factor
+
+As was described [above](#value-factor), a negative "scale" factor may cause an unexpected visual result:
+
+<img width="436" height="207" alt="image" src="https://github.com/user-attachments/assets/9e914c14-9af2-44be-885c-8fc5729de114" />
+
+```yaml
+type: custom:mini-graph-card
+entities:
+  - entity: input_number.testing_number_2
+show:
+  labels: true
+  points: true
+...
+y_axis:
+  primary:
+    value_factor:
+      type: scale
+      factor: -1
+```
+
+Applying an `invert: true` option flips a graph:
+
+<img width="434" height="203" alt="image" src="https://github.com/user-attachments/assets/9f2cc8ab-52ff-4d73-b44c-d8661b301901" />
+
+Adding a `baseline: 500` option places a fill area to a bottom:
+
+<img width="434" height="203" alt="image" src="https://github.com/user-attachments/assets/d5f11564-99f2-4f65-91d7-0f4117248cef" />
+
+```yaml
+type: custom:mini-graph-card
+entities:
+  - entity: input_number.testing_number_2
+baseline: 500
+show:
+  labels: true
+  points: true
+...
+y_axis:
+  primary:
+    value_factor:
+      type: scale
+      factor: -1
     invert: true
 ```
 

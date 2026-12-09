@@ -349,7 +349,7 @@ export default class Graph {
     if (!this.hasCoords) return []; // safety guard
 
     const points = [];
-    const is2pointsSmoothing = this._smoothing === true;
+    const is2pointsSmoothing = this._smoothing === 'quadratic';
     const len = this._coords.length;
 
     for (let i = 0; i < len; i += 1) {
@@ -451,7 +451,7 @@ export default class Graph {
       return { line: '', fill: '' };
     }
 
-    const isBezierC = this._smoothing === 'cubic';
+    const isBezierC = this._smoothing === 'cubic' || this._smoothing === true;
     const height = buildFill
       ? this.baselineY
       : 0;
@@ -484,7 +484,7 @@ export default class Graph {
           step = this._getBezierCStep(i, lastPoint, currPoint);
         } else {
           // continue processing a current segment
-          const Z = this._smoothing === true
+          const Z = this._smoothing === 'quadratic'
             ? getMidPoint(lastPoint[X], lastPoint[Y], currPoint[X], currPoint[Y])
             : currPoint;
           step = ` ${Z[X]},${Z[Y]} Q ${currPoint[X]},${currPoint[Y]}`;

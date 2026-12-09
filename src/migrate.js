@@ -17,7 +17,6 @@ const migrateYaxisConfig = (config) => {
     ['upper_bound', 'primary', 'upper_bound'],
     ['min_bound_range', 'primary', 'min_bound_range'],
     ['decimals_primary_labels', 'primary', 'decimals'],
-    ['value_factor', 'primary', 'value_factor'],
     // secondary
     ['lower_bound_secondary', 'secondary', 'lower_bound'],
     ['upper_bound_secondary', 'secondary', 'upper_bound'],
@@ -51,13 +50,14 @@ const migrateYaxisConfig = (config) => {
           // copy a value
           conf.y_axis[axis][newKey] = oldValue;
 
-          log(`option "${oldKey}" is deprecated and has been automatically migrated. `
-            + `Please update your YAML configuration to "y_axis.${axis}.${newKey}"`);
+          log(`option "${oldKey}" is deprecated and has been automatically migrated.`
+            + ` Please update your YAML configuration to "y_axis.${axis}.${newKey}"`);
         } else {
           // new option is also present
           // legacy option is ignored in favor of the new option
-          log(`option "${oldKey}" is ignored `
-            + `because you have already configured "y_axis.${axis}.${newKey}". Please remove "${oldKey}" from your YAML`);
+          log(`option "${oldKey}" is ignored`
+            + ` because you have already configured "y_axis.${axis}.${newKey}".`
+            + ` Please remove "${oldKey}" from your YAML`);
         }
       }
       // remove old option

@@ -22,6 +22,7 @@ import {
   DEFAULT_GRAPH_HEIGHT,
   DEFAULT_GRAPH_WIDTH,
   DEFAULT_LINE_WIDTH,
+  DEFAULT_STATIC_VALUE_LABEL_OFFSET,
   NBSP, LONG_DASH,
 } from './const';
 import {
@@ -1136,7 +1137,7 @@ export default class MiniGraphCard extends LitElement {
         ${this.config.entities.map((entityConfig, index) => {
           if (!this._isStaticValue[index]
             || entityConfig.show_static_value_label === false
-            || this._isBarGraph[index]) {
+            || this._isBarGraph[index] /* static labels not shown for bars */) {
             return html``;
           }
 
@@ -1150,7 +1151,10 @@ export default class MiniGraphCard extends LitElement {
             return html``;
           }
 
-          const offset = this.config.static_value_label_offset; // offset in %
+          const offset = fallbackUndefinedNull( // offset in %
+            this.config.static_value_label_offset,
+            DEFAULT_STATIC_VALUE_LABEL_OFFSET,
+          );
 
           const color = this.config.entities[index].state_adaptive_color
             ? this.computeColor(staticValue, index)
@@ -1570,9 +1574,9 @@ export default class MiniGraphCard extends LitElement {
       );
 
       const smoothingType = this._graphSmoothing[entityIndex];
-      const isFirstPointAnInterval = isBar || smoothingType === true;
+      const isFirstPointAnInterval = isBar || smoothingType === 'quadratic';
 
-      // note that for a "2-points" smoothed line graph - bucketIndex is always >0
+      // note that for a "2-points" smoothed line graph ('quadratic') - bucketIndex is always >0
       if (bucketIndex > 0 || isFirstPointAnInterval) {
         now.setMilliseconds(now.getMilliseconds() + oneMinute - interval);
         start = formatDateTime(
@@ -2038,8 +2042,8 @@ export default class MiniGraphCard extends LitElement {
 
         // note: no usual need to map the "unavailable" word
         if (!stateMap && !isUnavailableState(inState)) {
-          log(`value [${inState}] not found in state_map: `
-            + `[${getStringifiedValue(stateMapArray)}]`);
+          log(`value [${inState}] not found in state_map:`
+            + ` [${getStringifiedValue(stateMapArray)}]`);
         }
       } else {
         // relaxed mode - state_map presumably contains particular values to be "re-labeled"
@@ -2632,10 +2636,21 @@ export default class MiniGraphCard extends LitElement {
     minRange,
   ) {
     // calculate max/min boundaries
-    let boundary = [
+    let [lower, upper] = [
       this.getBoundary('min', series, lowerBound, isSoftLowerBound, fallback[0]),
       this.getBoundary('max', series, upperBound, isSoftUpperBound, fallback[1]),
     ];
+
+    // prevent "upper < lower" case:
+    // may only happen when user defined either lower_bound or upper_bound
+    if (lower > upper) {
+      if (lowerBound !== undefined) {
+        upper = lower;
+      } else if (upperBound !== undefined) {
+        lower = upper;
+      }
+    }
+    let boundary = [lower, upper];
 
     // re-calculate boundaries using a defined constraint
     if (minRange) {

@@ -188,10 +188,12 @@ describe('Graph::getLineAndFill()', () => {
               });
 
               for (let smoothingIndex = 0; smoothingIndex < 3; smoothingIndex+= 1) {
-                // smoothing: 0 - undefined, 1 - false, 2 - true
+                // smoothing: 0 - undefined, 1 - false, 2 - quadratic
                 const smoothing = smoothingIndex === 0
                   ? undefined
-                  : !(smoothingIndex === 1);
+                  : smoothingIndex === 1
+                    ? false
+                    : 'quadratic';
 
                 describe(`smoothing = ${smoothing}`, () => {
                   beforeEach(() => {
@@ -238,10 +240,10 @@ describe('Graph::getLineAndFill()', () => {
                                 if (!smoothing && invert) {
                                   linePath = 'M 0,55 20,60 Q 20,60 40,70 Q 40,70 60,70 Q 60,70 80,85 Q 80,85 100,70 Q 100,70 120,35 Q 120,35 140,55 Q 140,55 140,55';
                                 }
-                                if (smoothing && !invert) {
+                                if (smoothing === 'quadratic' && !invert) {
                                   linePath = 'M 0,65 10,62.5 Q 20,60 30,55 Q 40,50 50,50 Q 60,50 70,42.5 Q 80,35 90,42.5 Q 100,50 110,67.5 Q 120,85 130,75 Q 140,65 140,65';
                                 }
-                                if (smoothing && invert) {
+                                if (smoothing === 'quadratic' && invert) {
                                   linePath = 'M 0,55 10,57.5 Q 20,60 30,65 Q 40,70 50,70 Q 60,70 70,77.5 Q 80,85 90,77.5 Q 100,70 110,52.5 Q 120,35 130,45 Q 140,55 140,55';
                                 }
                                 if (buildLineIndex !== 2) {
@@ -281,10 +283,10 @@ describe('Graph::getLineAndFill()', () => {
                                 if (!smoothing && invert) {
                                   linePath = 'M 0,55 L 0,55 M 80,85 100,70 Q 100,70 120,35 Q 120,35 120,35';
                                 }
-                                if (smoothing && !invert) {
+                                if (smoothing === 'quadratic' && !invert) {
                                   linePath = 'M 0,65 L 0,65 M 80,35 90,42.5 Q 100,50 110,67.5 Q 120,85 120,85';
                                 }
-                                if (smoothing && invert) {
+                                if (smoothing === 'quadratic' && invert) {
                                   linePath = 'M 0,55 L 0,55 M 80,85 90,77.5 Q 100,70 110,52.5 Q 120,35 120,35';
                                 }
                                 if (buildLineIndex !== 2) {
@@ -299,10 +301,10 @@ describe('Graph::getLineAndFill()', () => {
                                   fillPath = 'M 0,55 L 0,55 L 0,0 L 0,0 z M 80,85 100,70 Q 100,70 120,35 Q 120,35 120,35 L 120,0 L 80,0 z';
                                 }
                                 ///
-                                if (smoothing && !invert && (baseline === undefined || baseline === -100)) {
+                                if (smoothing === 'quadratic' && !invert && (baseline === undefined || baseline === -100)) {
                                   fillPath = 'M 0,65 L 0,65 L 0,120 L 0,120 z M 80,35 90,42.5 Q 100,50 110,67.5 Q 120,85 120,85 L 120,120 L 80,120 z';
                                 }
-                                if (smoothing && invert && (baseline === undefined || baseline === -100)) {
+                                if (smoothing === 'quadratic' && invert && (baseline === undefined || baseline === -100)) {
                                   fillPath = 'M 0,55 L 0,55 L 0,0 L 0,0 z M 80,85 90,77.5 Q 100,70 110,52.5 Q 120,35 120,35 L 120,0 L 80,0 z';
                                 }
                                 //////
@@ -313,10 +315,10 @@ describe('Graph::getLineAndFill()', () => {
                                   fillPath = 'M 0,55 L 0,55 L 0,120 L 0,120 z M 80,85 100,70 Q 100,70 120,35 Q 120,35 120,35 L 120,120 L 80,120 z';
                                 }
                                 ///
-                                if (smoothing && !invert && baseline === 100) {
+                                if (smoothing === 'quadratic' && !invert && baseline === 100) {
                                   fillPath = 'M 0,65 L 0,65 L 0,0 L 0,0 z M 80,35 90,42.5 Q 100,50 110,67.5 Q 120,85 120,85 L 120,0 L 80,0 z';
                                 }
-                                if (smoothing && invert && baseline === 100) {
+                                if (smoothing === 'quadratic' && invert && baseline === 100) {
                                   fillPath = 'M 0,55 L 0,55 L 0,120 L 0,120 z M 80,85 90,77.5 Q 100,70 110,52.5 Q 120,35 120,35 L 120,120 L 80,120 z';
                                 }
                                 //////
@@ -327,10 +329,10 @@ describe('Graph::getLineAndFill()', () => {
                                   fillPath = 'M 0,55 L 0,55 L 0,60 L 0,60 z M 80,85 100,70 Q 100,70 120,35 Q 120,35 120,35 L 120,60 L 80,60 z';
                                 }
                                 ///
-                                if (smoothing && !invert && baseline === 0) {
+                                if (smoothing === 'quadratic' && !invert && baseline === 0) {
                                   fillPath = 'M 0,65 L 0,65 L 0,60 L 0,60 z M 80,35 90,42.5 Q 100,50 110,67.5 Q 120,85 120,85 L 120,60 L 80,60 z';
                                 }
-                                if (smoothing && invert && baseline === 0) {
+                                if (smoothing === 'quadratic' && invert && baseline === 0) {
                                   fillPath = 'M 0,55 L 0,55 L 0,60 L 0,60 z M 80,85 90,77.5 Q 100,70 110,52.5 Q 120,35 120,35 L 120,60 L 80,60 z';
                                 }
                                 if (buildFillIndex !== 2) {
@@ -344,10 +346,10 @@ describe('Graph::getLineAndFill()', () => {
                                 if (!smoothing && invert) {
                                   linePath = 'M 20,60 L 20,60 M 80,85 100,70 Q 100,70 100,70 M 140,55 L 140,55';
                                 }
-                                if (smoothing && !invert) {
+                                if (smoothing === 'quadratic' && !invert) {
                                   linePath = 'M 20,60 L 20,60 M 80,35 90,42.5 Q 100,50 100,50 M 140,65 L 140,65';
                                 }
-                                if (smoothing && invert) {
+                                if (smoothing === 'quadratic' && invert) {
                                   linePath = 'M 20,60 L 20,60 M 80,85 90,77.5 Q 100,70 100,70 M 140,55 L 140,55';
                                 }
                                 if (buildLineIndex !== 2) {
@@ -363,10 +365,10 @@ describe('Graph::getLineAndFill()', () => {
                                   fillPath = 'M 20,60 L 20,60 L 20,0 L 20,0 z M 80,85 100,70 Q 100,70 100,70 L 100,0 L 80,0 z M 140,55 L 140,55 L 140,0 L 140,0 z';
                                 }
                                 ///
-                                if (smoothing && !invert && (baseline === undefined || baseline === -100)) {
+                                if (smoothing === 'quadratic' && !invert && (baseline === undefined || baseline === -100)) {
                                   fillPath = 'M 20,60 L 20,60 L 20,120 L 20,120 z M 80,35 90,42.5 Q 100,50 100,50 L 100,120 L 80,120 z M 140,65 L 140,65 L 140,120 L 140,120 z';
                                 }
-                                if (smoothing && invert && (baseline === undefined || baseline === -100)) {
+                                if (smoothing === 'quadratic' && invert && (baseline === undefined || baseline === -100)) {
                                   fillPath = 'M 20,60 L 20,60 L 20,0 L 20,0 z M 80,85 90,77.5 Q 100,70 100,70 L 100,0 L 80,0 z M 140,55 L 140,55 L 140,0 L 140,0 z';
                                 }
                                 //////
@@ -377,10 +379,10 @@ describe('Graph::getLineAndFill()', () => {
                                   fillPath = 'M 20,60 L 20,60 L 20,120 L 20,120 z M 80,85 100,70 Q 100,70 100,70 L 100,120 L 80,120 z M 140,55 L 140,55 L 140,120 L 140,120 z';
                                 }
                                 ///
-                                if (smoothing && !invert && baseline === 100) {
+                                if (smoothing === 'quadratic' && !invert && baseline === 100) {
                                   fillPath = 'M 20,60 L 20,60 L 20,0 L 20,0 z M 80,35 90,42.5 Q 100,50 100,50 L 100,0 L 80,0 z M 140,65 L 140,65 L 140,0 L 140,0 z';
                                 }
-                                if (smoothing && invert && baseline === 100) {
+                                if (smoothing === 'quadratic' && invert && baseline === 100) {
                                   fillPath = 'M 20,60 L 20,60 L 20,120 L 20,120 z M 80,85 90,77.5 Q 100,70 100,70 L 100,120 L 80,120 z M 140,55 L 140,55 L 140,120 L 140,120 z';
                                 }
                                 //////
@@ -391,10 +393,10 @@ describe('Graph::getLineAndFill()', () => {
                                   fillPath = 'M 20,60 L 20,60 L 20,60 L 20,60 z M 80,85 100,70 Q 100,70 100,70 L 100,60 L 80,60 z M 140,55 L 140,55 L 140,60 L 140,60 z';
                                 }
                                 ///
-                                if (smoothing && !invert && baseline === 0) {
+                                if (smoothing === 'quadratic' && !invert && baseline === 0) {
                                   fillPath = 'M 20,60 L 20,60 L 20,60 L 20,60 z M 80,35 90,42.5 Q 100,50 100,50 L 100,60 L 80,60 z M 140,65 L 140,65 L 140,60 L 140,60 z';
                                 }
-                                if (smoothing && invert && baseline === 0) {
+                                if (smoothing === 'quadratic' && invert && baseline === 0) {
                                   fillPath = 'M 20,60 L 20,60 L 20,60 L 20,60 z M 80,85 90,77.5 Q 100,70 100,70 L 100,60 L 80,60 z M 140,55 L 140,55 L 140,60 L 140,60 z';
                                 }
                                 if (buildFillIndex !== 2) {
@@ -445,10 +447,10 @@ describe('Graph::getLineAndFill()', () => {
                                 if (!smoothing && invert) {
                                   linePath = 'M 20,60 40,70 Q 40,70 40,70 M 80,85 100,70 Q 100,70 120,35 Q 120,35 120,35';
                                 }
-                                if (smoothing && !invert) {
+                                if (smoothing === 'quadratic' && !invert) {
                                   linePath = 'M 20,60 30,55 Q 40,50 40,50 M 80,35 90,42.5 Q 100,50 110,67.5 Q 120,85 120,85';
                                 }
-                                if (smoothing && invert) {
+                                if (smoothing === 'quadratic' && invert) {
                                   linePath = 'M 20,60 30,65 Q 40,70 40,70 M 80,85 90,77.5 Q 100,70 110,52.5 Q 120,35 120,35';
                                 }
                                 if (buildLineIndex !== 2) {
@@ -464,10 +466,10 @@ describe('Graph::getLineAndFill()', () => {
                                   fillPath = 'M 20,60 40,70 Q 40,70 40,70 L 40,0 L 20,0 z M 80,85 100,70 Q 100,70 120,35 Q 120,35 120,35 L 120,0 L 80,0 z';
                                 }
                                 ///
-                                if (smoothing && !invert && (baseline === undefined || baseline === -100)) {
+                                if (smoothing === 'quadratic' && !invert && (baseline === undefined || baseline === -100)) {
                                   fillPath = 'M 20,60 30,55 Q 40,50 40,50 L 40,120 L 20,120 z M 80,35 90,42.5 Q 100,50 110,67.5 Q 120,85 120,85 L 120,120 L 80,120 z';
                                 }
-                                if (smoothing && invert && (baseline === undefined || baseline === -100)) {
+                                if (smoothing === 'quadratic' && invert && (baseline === undefined || baseline === -100)) {
                                   fillPath = 'M 20,60 30,65 Q 40,70 40,70 L 40,0 L 20,0 z M 80,85 90,77.5 Q 100,70 110,52.5 Q 120,35 120,35 L 120,0 L 80,0 z';
                                 }
                                 //////
@@ -478,10 +480,10 @@ describe('Graph::getLineAndFill()', () => {
                                   fillPath = 'M 20,60 40,70 Q 40,70 40,70 L 40,120 L 20,120 z M 80,85 100,70 Q 100,70 120,35 Q 120,35 120,35 L 120,120 L 80,120 z';
                                 }
                                 ///
-                                if (smoothing && !invert && baseline === 100) {
+                                if (smoothing === 'quadratic' && !invert && baseline === 100) {
                                   fillPath = 'M 20,60 30,55 Q 40,50 40,50 L 40,0 L 20,0 z M 80,35 90,42.5 Q 100,50 110,67.5 Q 120,85 120,85 L 120,0 L 80,0 z';
                                 }
-                                if (smoothing && invert && baseline === 100) {
+                                if (smoothing === 'quadratic' && invert && baseline === 100) {
                                   fillPath = 'M 20,60 30,65 Q 40,70 40,70 L 40,120 L 20,120 z M 80,85 90,77.5 Q 100,70 110,52.5 Q 120,35 120,35 L 120,120 L 80,120 z';
                                 }
                                 //////
@@ -492,10 +494,10 @@ describe('Graph::getLineAndFill()', () => {
                                   fillPath = 'M 20,60 40,70 Q 40,70 40,70 L 40,60 L 20,60 z M 80,85 100,70 Q 100,70 120,35 Q 120,35 120,35 L 120,60 L 80,60 z';
                                 }
                                 ///
-                                if (smoothing && !invert && baseline === 0) {
+                                if (smoothing === 'quadratic' && !invert && baseline === 0) {
                                   fillPath = 'M 20,60 30,55 Q 40,50 40,50 L 40,60 L 20,60 z M 80,35 90,42.5 Q 100,50 110,67.5 Q 120,85 120,85 L 120,60 L 80,60 z';
                                 }
-                                if (smoothing && invert && baseline === 0) {
+                                if (smoothing === 'quadratic' && invert && baseline === 0) {
                                   fillPath = 'M 20,60 30,65 Q 40,70 40,70 L 40,60 L 20,60 z M 80,85 90,77.5 Q 100,70 110,52.5 Q 120,35 120,35 L 120,60 L 80,60 z';
                                 }
                                 if (buildFillIndex !== 2) {
@@ -518,26 +520,35 @@ describe('Graph::getLineAndFill()', () => {
     });
   }
 
-  it('BezierC curves', () => {
-    graph._smoothing = 'cubic';
-    graph._tension = 1.0;
-    graph._coords = [
-      [0, 100, 0],
-      [30, 70, 30],
-      [60, 10, 90],
-      [90, NaN, NaN],
-      [120, 50, 50],
-    ];
+  describe('Cubic curves', () => {
+    for (let smoothingIndex = 0; smoothingIndex < 2; smoothingIndex += 1) {
+      // smoothing: 0 - true, 1 - cubic
+      const smoothing = smoothingIndex === 0
+        ? true
+        : 'cubic';
 
-    const expStep1 = ` C 10,100 20,${70 + 40 / 3} 30,70`;
-    const expStep2 = ` C 40,${70 - 40 / 3} 50,10 60,10`;
-    const expectedLine = `M 0,100${expStep1}${expStep2} M 120,50 L 120,50`;
-    const expectedFill = `M 0,100${expStep1}${expStep2} L 60,120 L 0,120 z M 120,50 L 120,50 L 120,120 L 120,120 z`;
+      it(`smoothing = ${smoothing}`, () => {
+        graph._smoothing = smoothing;
+        graph._tension = 1.0;
+        graph._coords = [
+          [0, 100, 0],
+          [30, 70, 30],
+          [60, 10, 90],
+          [90, NaN, NaN],
+          [120, 50, 50],
+        ];
 
-    const result = graph.getLineAndFill({ buildLine: true, buildFill: true });
-    expect(result).toEqual({
-      line: expectedLine,
-      fill: expectedFill,
-    });
+        const expStep1 = ` C 10,100 20,${70 + 40 / 3} 30,70`;
+        const expStep2 = ` C 40,${70 - 40 / 3} 50,10 60,10`;
+        const expectedLine = `M 0,100${expStep1}${expStep2} M 120,50 L 120,50`;
+        const expectedFill = `M 0,100${expStep1}${expStep2} L 60,120 L 0,120 z M 120,50 L 120,50 L 120,120 L 120,120 z`;
+
+        const result = graph.getLineAndFill({ buildLine: true, buildFill: true });
+        expect(result).toEqual({
+          line: expectedLine,
+          fill: expectedFill,
+        });
+      });
+    }
   });
 });

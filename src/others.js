@@ -81,34 +81,52 @@ const logStringWarning = (value, option) => {
   */
 const getFactor = (config, index = undefined) => {
   if (!config) {
-    // fallback to a default factor
+    // fallback to a default factor (safe guard just in case)
     return 1;
   }
 
   let value_factor;
-  const validIndex = typeof index === 'number'
+  const validIndex = isNumber(index)
     && index >= 0
     && Array.isArray(config.entities)
     && config.entities[index];
 
+  const selectValueFactor = (cfg, axis) => {
+    let vf;
+    let place;
+    if (cfg.y_axis
+      && cfg.y_axis[axis]
+      && cfg.y_axis[axis].value_factor !== undefined) {
+      vf = cfg.y_axis[axis].value_factor;
+      place = axis;
+    } else {
+      // use global value_factor
+      vf = cfg.value_factor;
+      place = 'global';
+    }
+    return { vf, place };
+  };
+
+
   let yAxis;
-  if (validIndex && config.entities[index].value_factor !== undefined) {
+  // Note that per-entity value_factor options are not supported yet,
+  // so a corresponding logic is temporarily disabled
+  /* if (validIndex && config.entities[index].value_factor !== undefined) {
     // provided a per-entity value_factor
     ({ value_factor } = config.entities[index]);
-  } else if (validIndex && config.entities[index].y_axis === 'secondary') {
-    // use value_factor for secondary Y-axis labels for entities with 'y_axis: secondary'
+  } else */ if ((validIndex && config.entities[index].y_axis === 'secondary')
+   || index === -1) {
+    // use value_factor for secondary Y-axis labels for entities
+    // with 'y_axis: secondary' (y_axis='secondary'),
+    // use value_factor for secondary Y-axis labels (index=-1),
+    // or fallback to a global option;
     // if value_factor = undefined, then later it will fallback to 1
-    value_factor = config.y_axis && config.y_axis.secondary && config.y_axis.secondary.value_factor;
-    yAxis = 'secondary';
-  } else if (index === -1) {
-    // use value_factor for secondary Y-axis labels
-    // if value_factor = undefined, then later it will fallback to 1
-    value_factor = config.y_axis && config.y_axis.secondary && config.y_axis.secondary.value_factor;
-    yAxis = 'secondary';
+    ({ vf: value_factor, place: yAxis } = selectValueFactor(config, 'secondary'));
   } else {
-    // use value_factor for primary Y-axis labels
-    value_factor = config.y_axis && config.y_axis.primary && config.y_axis.primary.value_factor;
-    yAxis = 'primary';
+    // use value_factor for primary Y-axis labels,
+    // or fallback to a global option;
+    // if value_factor = undefined, then later it will fallback to 1
+    ({ vf: value_factor, place: yAxis } = selectValueFactor(config, 'primary'));
   }
 
   if (value_factor === undefined || value_factor === null) {
@@ -117,7 +135,9 @@ const getFactor = (config, index = undefined) => {
   }
 
   const displayOption = yAxis
-    ? `${yAxis}.value_factor`
+    ? yAxis !== 'global'
+      ? `y_axis.${yAxis}.value_factor`
+      : 'value_factor'
     : `entities[${index}].value_factor`;
 
   const getExponent = factor => 10 ** factor;
@@ -126,7 +146,8 @@ const getFactor = (config, index = undefined) => {
   if (typeof value_factor === 'object') {
     const { type, factor } = value_factor;
     if (type === undefined || factor === undefined
-      || typeof type !== 'string' || !isNumeric(factor, true)) {
+      || type === null || factor === null // also covered by isString & isNumeric
+      || !isString(type) || !isNumeric(factor, true)) {
       // invalid options, fallback to a default factor
       logInvalidValueFactor(value_factor);
       return 1;
@@ -141,7 +162,7 @@ const getFactor = (config, index = undefined) => {
           return Number(factor);
       }
     }
-    // invalid 'type' option
+    // invalid 'type' option, fallback to a default factor
     logInvalidValueFactor(value_factor);
     return 1;
   }

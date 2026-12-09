@@ -6,7 +6,6 @@ import {
   DEFAULT_LINE_WIDTH,
   DEFAULT_HOURS_TO_SHOW,
   DEFAULT_POINTS_PER_HOUR,
-  DEFAULT_STATIC_VALUE_LABEL_OFFSET,
   DEFAULT_BEZIERC_TENSION,
   DEFAULT_COLORS,
   DEFAULT_SHOW,
@@ -15,6 +14,7 @@ import {
   checkEntities,
   checkNumericOption,
   checkIntegerOption,
+  checkBoolStringOption,
   checkBounds,
   checkYaxisLabels,
   checkColorThresholds,
@@ -23,6 +23,7 @@ import {
   checkGroupBy,
   checkPointsPerHour,
   checkName,
+  checkStaticValue,
 } from './checkOption';
 import { getFactor } from './others';
 import {
@@ -30,6 +31,8 @@ import {
   migrateStateMapConfig,
 } from './migrate';
 import { log } from './utils';
+
+const PERMITTED_SMOOTHING = ['cubic', 'quadratic'];
 
 /**
  * Starting from the given index, increment the index until an array element with a
@@ -257,18 +260,17 @@ export default (config) => {
 
   conf.decimals = checkIntegerOption(conf, 'decimals', undefined, { minBound: 0, allowString: true });
 
-  conf.static_value_label_offset = checkNumericOption(
-    conf,
-    'static_value_label_offset',
-    DEFAULT_STATIC_VALUE_LABEL_OFFSET,
-    { minBound: 0, maxBound: 100, allowString: true },
-  );
-  if (conf.static_value_label_offset === undefined
-    || conf.static_value_label_offset === null) {
-    conf.static_value_label_offset = DEFAULT_STATIC_VALUE_LABEL_OFFSET;
-  }
+  checkStaticValue(conf);
 
   conf.baseline = checkNumericOption(conf, 'baseline', undefined, { allowString: true });
+
+  conf.smoothing = checkBoolStringOption(
+    conf,
+    'smoothing',
+    PERMITTED_SMOOTHING,
+    undefined,
+    { allowString: true },
+  );
 
   conf.tension = checkNumericOption(
     conf,
@@ -301,6 +303,13 @@ export default (config) => {
         'baseline',
         undefined,
         { allowString: true, logOptionName: `entities[${i}].baseline` },
+      );
+      entity.smoothing = checkBoolStringOption(
+        entity,
+        'smoothing',
+        PERMITTED_SMOOTHING,
+        undefined,
+        { allowString: true, logOptionName: `entities[${i}].smoothing` },
       );
 
       if (entity.color_thresholds) {
