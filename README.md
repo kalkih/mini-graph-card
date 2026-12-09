@@ -59,7 +59,7 @@ The card is an agile and lightweight solution because it does not use external l
       + [Custom baseline](#custom-baseline)
       + [Inverted Y-axis](#inverted-y-axis)
       + [Opposing dual-axis graphs](#opposing-dual-axis-graphs)
-      + [Negative "scale" value_factor](#negative-scale-value-factor)
+      + [Negative "scale" value_factor](#negative-scale-value_factor)
       + [Grouping by date](#grouping-by-date)
       + [Data aggregation functions](#data-aggregation-functions)
       + [Using state_map](#using-state_map)
@@ -573,7 +573,7 @@ An `object` value can be used to define either an "exponent" factor or a "scale"
 
 Invalid values (absent/undefined/invalid `type` or `factor`) passed in the object lead to a fallback to a default "1" factor.
 
-Note: a value_factor is applied only to displayed labels and is not used when building a graph geometry. Because of this, using a negative "scale" factor (e.g. `-1`) may produce an unexpected visual result: original bounds like `50` and `100` will be displayed as `-50` and `-100` (as expected), but the `100` point will still be plotted higher than `50` (even though `-100` is mathematically smaller than `-50`). This can be compensated by combining `invert: true` (to flip the graph - `-100` is at the bottom and `-50` is at the top) with a `baseline` option value greater than the unscaled maximum (e.g. `baseline: 500` which is bigger than `100`) to keep the area fill placed at the bottom — see the [example](#negative-scale-value-factor) below.
+Note: a value_factor is applied only to displayed labels and is not used when building a graph geometry. Because of this, using a negative "scale" factor (e.g. `-1`) may produce an unexpected visual result: original bounds like `50` and `100` will be displayed as `-50` and `-100` (as expected), but the `100` point will still be plotted higher than `50` (even though `-100` is mathematically smaller than `-50`). This can be compensated by combining `invert: true` (to flip the graph - `-100` is at the bottom and `-50` is at the top) with a `baseline` option value greater than the unscaled maximum (e.g. `baseline: 500` which is bigger than `100`) to keep the area fill placed at the bottom — see the [example](#negative-scale-value_factor) below.
 
 ---
 
