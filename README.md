@@ -59,6 +59,7 @@ The card is an agile and lightweight solution because it does not use external l
       + [Custom baseline](#custom-baseline)
       + [Inverted Y-axis](#inverted-y-axis)
       + [Opposing dual-axis graphs](#opposing-dual-axis-graphs)
+      + [Negative "scale" value_factor](#negative-scale-value-factor)
       + [Grouping by date](#grouping-by-date)
       + [Data aggregation functions](#data-aggregation-functions)
       + [Using state_map](#using-state_map)
@@ -1474,6 +1475,54 @@ baseline: 0
 y_axis:
   zero_position: 0.75
   secondary:
+    invert: true
+```
+
+---
+
+### Negative "scale" value_factor
+
+As was described [above](#value-factor), a negative "scale" factor may cause an unexpected visual result:
+
+<img width="436" height="207" alt="image" src="https://github.com/user-attachments/assets/9e914c14-9af2-44be-885c-8fc5729de114" />
+
+```yaml
+type: custom:mini-graph-card
+entities:
+  - entity: input_number.testing_number_2
+show:
+  labels: true
+  points: true
+...
+y_axis:
+  primary:
+    value_factor:
+      type: scale
+      factor: -1
+```
+
+Applying an `invert: true` option flips a graph:
+
+<img width="434" height="203" alt="image" src="https://github.com/user-attachments/assets/9f2cc8ab-52ff-4d73-b44c-d8661b301901" />
+
+Adding a `baseline: 500` option places a fill area to a bottom:
+
+<img width="434" height="203" alt="image" src="https://github.com/user-attachments/assets/d5f11564-99f2-4f65-91d7-0f4117248cef" />
+
+```yaml
+type: custom:mini-graph-card
+entities:
+  - entity: input_number.testing_number_2
+baseline: 500
+show:
+  labels: true
+  points: true
+...
+y_axis:
+  primary:
+    value_factor:
+      type: scale
+      factor: -1
     invert: true
 ```
 
