@@ -249,7 +249,7 @@ properties of the Entity object detailed in the following table (as per `sensor.
 | show_points | boolean |         | Set to false to hide the points (see a note below).
 | show_legend | boolean |         | Set to false to turn hide from the legend.
 | show_static_value_label | boolean | v0.14.0 | Set to false to hide the [static value line label](#static-values).
-| show_static_inactive | boolean |         | Set to true to disable hiding the line when a point of a line of another entity selected; meaningful for a [static value](#static-values) only.
+| show_static_inactive | boolean |         | Set to true to disable hiding the line when a point of a line (or a bar) or a legend entry of another entity selected; meaningful for a [static value](#static-values) only.
 | state_adaptive_color | boolean |         | Make the color of the state & the [static value line label](#static-values) adapt to the entity/static value color.
 | y_axis | string |         | If 'secondary', displays using the secondary Y-axis on the right.
 | fixed_value | boolean |         | Set to true to graph the entity's current state as a fixed value instead of graphing its state history.
@@ -655,6 +655,7 @@ Notes:
 2. When a `static_value` entry has a `bar` type (either individually set or inherited from a global `show.graph` option), a `static_value` entry is rendered as a set of constant bars.
 3. Displaying extrema/average values is not supported for `static_value` entries.
 4. It is possible to display a static value's badge on a corresponding static line: the `show.static_value_labels` option (see [Available show options](#available-show-options)) allows to display the badge either on the left or on the right side of the card; the per-entity `show_static_value_label` option (see [Entities object](#entities-object)) can be used to hide a label for a particular static line; the `static_value_label_offset` global option can be used to define a custom horizontal offset for the static value line label. Also, if a `static_value` entry has a `bar` type (either individually set or inherited from a global `show.graph` option) then a static label cannot not displayed.
+5. It is possible to disable hiding a static line when a point of a line (or a bar) or a legend entry of another entity selected: set a `show_static_inactive: true` for this `static_value` entry.
 
 See examples [below](#displaying-static-values).
 
