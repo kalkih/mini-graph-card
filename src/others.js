@@ -114,7 +114,7 @@ const getFactor = (config, index = undefined) => {
   /* if (validIndex && config.entities[index].value_factor !== undefined) {
     // provided a per-entity value_factor
     ({ value_factor } = config.entities[index]);
-  } else*/ if ((validIndex && config.entities[index].y_axis === 'secondary')
+  } else */ if ((validIndex && config.entities[index].y_axis === 'secondary')
    || index === -1) {
     // use value_factor for secondary Y-axis labels for entities
     // with 'y_axis: secondary' (y_axis='secondary'),
