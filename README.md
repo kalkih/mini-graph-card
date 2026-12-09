@@ -196,6 +196,7 @@ We recommend looking at the [Example usage section](#example-usage) to understan
 | smoothing | boolean/string | `true`<br>(see note) | v0.8.0 | Set the graph line shape: `false` (straight lines), `true` (smoothed curve; same as `cubic`), `quadratic` (smoothed curve).<br>Note: for non-numeric entity domains, the default value is `false`.<br>See more details [here](#smoothing-methods). |
 | tension | number (0.1 .. 1.2) | `0.9` | v0.14.0-dev.4 | Controls the curve smoothness (tangent tension) when `smoothing: true` or `smoothing: cubic` is used (bigger value = more smoothness).
 | state_map | [state map object](#state-map-object) |  | v0.8.0 | List of entity states to convert.
+| value_factor | number or object |   | v0.9.4 | Scale a value, see [Value factor](#value-factor).
 | logarithmic | boolean | `false` | v0.10.0 | Use a logarithmic scale for the graph (see [Logarithmic options](#logarithmic-options)).
 | baseline | number |  | v0.14.0 | Set a custom baseline for the graph (see [Baseline](#baseline)).
 | static_value_label_offset | number |  `20` | v0.14.0 | Set a custom horizontal offset for the [static value line label](#static-values), as percentage of the graph area's width.
@@ -213,7 +214,6 @@ These options are legacy and moved into [Y-axis config object](#y-axis-object):
 | lower_bound_secondary | number *or* string |  | v0.5.0 | Set a fixed lower bound for the graph secondary Y-axis. String value starting with ~ (e.g. `~50`) specifies soft bound.
 | upper_bound_secondary | number *or* string |  | v0.5.0 | Set a fixed upper bound for the graph secondary Y-axis. String value starting with ~ (e.g. `~50`) specifies soft bound.
 | min_bound_range_secondary | number |  | v0.x.x | Applied after everything, makes sure there's a minimum range that the secondary Y-axis will have. Useful for not making small changes look large because of scale.
-| value_factor | number or object |   | v0.9.4<br>v0.14.0-dev.1 | Scale a value, see [Value factor](#value-factor).
 | value_factor_secondary | number or object |   | v0.14.0-dev.1  | Scale a value, see [Value factor](#value-factor).
 
 Card config can still keep legacy options, yet it is recommended to upgrade.
@@ -552,12 +552,14 @@ See examples [below](#using-state_map).
 
 ### Value factor
 
-Defines a coefficient (factor) applied to displayed values (including Y-axis labels).
-There are two available options per each Y-axis - `y_axis.primary.value_factor` & `y_axis.secondary.value_factor`:
-1. If none option is defined, a default "1" factor is used (values are shown w/o any conversion).
-2. If only `y_axis.primary.value_factor` is defined - it is applied to all entities except entities with `y_axis: secondary`; for other entities a default "1" factor is used.
-3. If only `y_axis.secondary.value_factor` is defined - it is applied to all entities with `y_axis: secondary`; for other entities a default "1" factor is used.
-4. If both `y_axis.primary.value_factor` & `y_axis.secondary.value_factor` are defined - they are applied to entities without `y_axis: secondary` & with `y_axis: secondary` correspondingly.
+Defines a coefficient (factor) applied to displayed values (including Y-axis labels & static values).
+There are three available options - a global `value_factor` option and two options per each Y-axis - `y_axis.primary.value_factor` & `y_axis.secondary.value_factor`:
+1. If none of these options is defined, a default "1" factor is used (values are displayed w/o any conversion).
+2. If only `y_axis.primary.value_factor` is defined - it is applied to the primary Y-axis and all entries assigned to it (entries w/o `y_axis: secondary`); a default "1" factor is used for the secondary Y-axis.
+2. If only `y_axis.secondary.value_factor` is defined - it is applied to the secondary Y-axis and all entries assigned to it (entries with `y_axis: secondary`); a default "1" factor is used for the primary Y-axis.
+4. If both `y_axis.primary.value_factor` & `y_axis.secondary.value_factor` are defined - they are applied to its corresponding Y-axis and assigned entries.
+5. If a global `value_factor` is defined - it defines a factor for entities in other cases (not covered by listed above).
+6. If the global `value_factor` is defined, it is used as a fallback for any Y-axis and its assigned entries that does not have its own `value_factor` defined.
 
 Each option can be defined either as a `number` or an `object` (see below).
 
@@ -573,7 +575,7 @@ An `object` value can be used to define either an "exponent" factor or a "scale"
 
 Invalid values (absent/undefined/invalid `type` or `factor`) passed in the object lead to a fallback to a default "1" factor.
 
-Note: a value_factor is applied only to displayed labels and is not used when building a graph geometry. Because of this, using a negative "scale" factor (e.g. `-1`) may produce an unexpected visual result: original bounds like `50` and `100` will be displayed as `-50` and `-100` (as expected), but the `100` point will still be plotted higher than `50` (even though `-100` is mathematically smaller than `-50`). This can be compensated by combining `invert: true` (to flip the graph - `-100` is at the bottom and `-50` is at the top) with a `baseline` option value greater than the unscaled maximum (e.g. `baseline: 500` which is bigger than `100`) to keep the area fill placed at the bottom — see the [example](#negative-scale-value_factor) below.
+Note: a `value_factor` is applied only to displayed labels and is not used when building a graph geometry. Because of this, using a negative "scale" factor (e.g. `-1`) may produce an unexpected visual result: original bounds like `50` and `100` will be displayed as `-50` and `-100` (as expected), but the `100` point will still be plotted higher than `50` (even though `-100` is mathematically smaller than `-50`). This can be compensated by combining `invert: true` (to flip the graph - `-100` is at the bottom and `-50` is at the top) with a `baseline` option value greater than the unscaled maximum (e.g. `baseline: 500` which is bigger than `100`) to keep the area fill placed at the bottom — see the [example](#negative-scale-value_factor) below.
 
 ---
 
