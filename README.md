@@ -558,8 +558,7 @@ There are three available options - a global `value_factor` option and two optio
 2. If only `y_axis.primary.value_factor` is defined - it is applied to the primary Y-axis and all entries assigned to it (entries w/o `y_axis: secondary`); a default "1" factor is used for the secondary Y-axis.
 2. If only `y_axis.secondary.value_factor` is defined - it is applied to the secondary Y-axis and all entries assigned to it (entries with `y_axis: secondary`); a default "1" factor is used for the primary Y-axis.
 4. If both `y_axis.primary.value_factor` & `y_axis.secondary.value_factor` are defined - they are applied to its corresponding Y-axis and assigned entries.
-5. If a global `value_factor` is defined - it defines a factor for entities in other cases (not covered by listed above).
-6. If the global `value_factor` is defined, it is used as a fallback for any Y-axis and its assigned entries that does not have its own `value_factor` defined.
+5. If the global `value_factor` is defined, it is used as a fallback for any Y-axis and its assigned entries that does not have its own `value_factor` defined.
 
 Each option can be defined either as a `number` or an `object` (see below).
 
