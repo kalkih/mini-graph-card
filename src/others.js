@@ -6,6 +6,17 @@
  */
 
 import { log } from './utils';
+import { X, Y } from './const';
+
+/**
+ * Check if a value is 'undefined' or 'null'; fallback to a provided fallback value if true
+ * @param {any} value Value to check
+ * @param {any} fallback Fallback value
+ * @returns {any}
+ */
+const fallbackUndefinedNull = (value, fallback) => (value !== null && value !== undefined
+  ? value
+  : fallback);
 
 const isString = value => typeof value === 'string' && value.trim() !== '';
 
@@ -70,34 +81,52 @@ const logStringWarning = (value, option) => {
   */
 const getFactor = (config, index = undefined) => {
   if (!config) {
-    // fallback to a default factor
+    // fallback to a default factor (safe guard just in case)
     return 1;
   }
 
   let value_factor;
-  const validIndex = typeof index === 'number'
+  const validIndex = isNumber(index)
     && index >= 0
     && Array.isArray(config.entities)
     && config.entities[index];
 
+  const selectValueFactor = (cfg, axis) => {
+    let vf;
+    let place;
+    if (cfg.y_axis
+      && cfg.y_axis[axis]
+      && cfg.y_axis[axis].value_factor !== undefined) {
+      vf = cfg.y_axis[axis].value_factor;
+      place = axis;
+    } else {
+      // use global value_factor
+      vf = cfg.value_factor;
+      place = 'global';
+    }
+    return { vf, place };
+  };
+
+
   let yAxis;
-  if (validIndex && config.entities[index].value_factor !== undefined) {
+  // Note that per-entity value_factor options are not supported yet,
+  // so a corresponding logic is temporarily disabled
+  /* if (validIndex && config.entities[index].value_factor !== undefined) {
     // provided a per-entity value_factor
     ({ value_factor } = config.entities[index]);
-  } else if (validIndex && config.entities[index].y_axis === 'secondary') {
-    // use value_factor for secondary Y-axis labels for entities with 'y_axis: secondary'
+  } else */ if ((validIndex && config.entities[index].y_axis === 'secondary')
+   || index === -1) {
+    // use value_factor for secondary Y-axis labels for entities
+    // with 'y_axis: secondary' (y_axis='secondary'),
+    // use value_factor for secondary Y-axis labels (index=-1),
+    // or fallback to a global option;
     // if value_factor = undefined, then later it will fallback to 1
-    value_factor = config.y_axis && config.y_axis.secondary && config.y_axis.secondary.value_factor;
-    yAxis = 'secondary';
-  } else if (index === -1) {
-    // use value_factor for secondary Y-axis labels
-    // if value_factor = undefined, then later it will fallback to 1
-    value_factor = config.y_axis && config.y_axis.secondary && config.y_axis.secondary.value_factor;
-    yAxis = 'secondary';
+    ({ vf: value_factor, place: yAxis } = selectValueFactor(config, 'secondary'));
   } else {
-    // use value_factor for primary Y-axis labels
-    value_factor = config.y_axis && config.y_axis.primary && config.y_axis.primary.value_factor;
-    yAxis = 'primary';
+    // use value_factor for primary Y-axis labels,
+    // or fallback to a global option;
+    // if value_factor = undefined, then later it will fallback to 1
+    ({ vf: value_factor, place: yAxis } = selectValueFactor(config, 'primary'));
   }
 
   if (value_factor === undefined || value_factor === null) {
@@ -106,7 +135,9 @@ const getFactor = (config, index = undefined) => {
   }
 
   const displayOption = yAxis
-    ? `${yAxis}.value_factor`
+    ? yAxis !== 'global'
+      ? `y_axis.${yAxis}.value_factor`
+      : 'value_factor'
     : `entities[${index}].value_factor`;
 
   const getExponent = factor => 10 ** factor;
@@ -115,7 +146,8 @@ const getFactor = (config, index = undefined) => {
   if (typeof value_factor === 'object') {
     const { type, factor } = value_factor;
     if (type === undefined || factor === undefined
-      || typeof type !== 'string' || !isNumeric(factor, true)) {
+      || type === null || factor === null // also covered by isString & isNumeric
+      || !isString(type) || !isNumeric(factor, true)) {
       // invalid options, fallback to a default factor
       logInvalidValueFactor(value_factor);
       return 1;
@@ -130,7 +162,7 @@ const getFactor = (config, index = undefined) => {
           return Number(factor);
       }
     }
-    // invalid 'type' option
+    // invalid 'type' option, fallback to a default factor
     logInvalidValueFactor(value_factor);
     return 1;
   }
@@ -230,6 +262,60 @@ const getBoundsForCustomZeroPosition = (boundary, zeroPos, invert) => {
 };
 
 /**
+ * Recalculate boundaries accounting a 'minRange' value
+ * @param {Array<number>} boundary Boundaries for recalculation
+ * @param {number|undefined} lowerBound User-defined min boundary (clean number)
+ * @param {number|undefined} upperBound User-defined max boundary (clean number)
+ * @param {boolean} isSoftLowerBound "Soft" flag for user-defined min boundary
+ * @param {boolean} isSoftUpperBound "Soft" flag for user-defined max boundary
+ * @param {number|undefined} minRange Constraint to define a minimal range
+ * @returns {Array<number>} Recalculated boundaries
+ */
+const getBoundsForMinRange = (
+  boundary,
+  lowerBound,
+  upperBound,
+  isSoftLowerBound,
+  isSoftUpperBound,
+  minRange,
+) => {
+  let newBoundary = [...boundary];
+  if (!minRange) {
+    return newBoundary;
+  }
+
+  const currentRange = Math.abs(boundary[0] - boundary[1]);
+  const diff = parseFloat(minRange) - currentRange;
+
+  if (diff > 0) {
+    // if (minRange <= range), then boundaries are NOT recalculated
+    const weights = [
+      lowerBound !== undefined && !isSoftLowerBound
+        ? 0
+        : 1,
+      upperBound !== undefined && !isSoftUpperBound
+        ? 0
+        : 1,
+    ];
+    const sum = weights[0] + weights[1];
+    if (sum > 0) {
+      newBoundary = [
+        boundary[0] - diff * weights[0] / sum,
+        boundary[1] + diff * weights[1] / sum,
+      ];
+    } else {
+      // increase a range symmetrically
+      newBoundary = [
+        boundary[0] - diff / 2,
+        boundary[1] + diff / 2,
+      ];
+    }
+  }
+
+  return newBoundary;
+};
+
+/**
  * Checks if animation is enabled for a specific entry in config.entities.
  * @param {object} config Config object
  * @param {number} index Index of an entry in config.entities
@@ -266,6 +352,15 @@ const getIntervalEndDate = (date, groupBy) => {
       date.setDate(date.getDate() + 1);
       date.setHours(0, 0, 0, 0);
       break;
+    case '12h': {
+      if (date.getHours() < 12) {
+        date.setHours(12, 0, 0, 0);
+      } else {
+        date.setDate(date.getDate() + 1);
+        date.setHours(0, 0, 0, 0);
+      }
+      break;
+    }
     case 'hour':
       date.setHours(date.getHours() + 1, 0, 0, 0);
       break;
@@ -299,7 +394,7 @@ const isOverallState = (stateOption) => {
 };
 
 /**
- * Parses the 'show.state' option to determine a method for 'overall' calculation
+ * Parse the 'show.state' option to determine a method for 'overall' calculation
  * @param {string} stateOption config.show.state option value
  * @returns {string|undefined} Aggregate function name
  */
@@ -310,7 +405,98 @@ const parseOverallFuncName = (stateOption) => {
   return stateOption.substring(8);
 };
 
+/**
+* Return an object attribute value
+* @returns {any} Value of an attribute/subattribute
+* @param obj stateObj.attributes
+* @param path Attribute defined as either a singular attribute or a tree-like path
+*/
+const getObjectAttr = (obj, path) => {
+  if (!obj) {
+    return;
+  }
+  return path.split('.').reduce((res, key) => res && res[key], obj);
+};
+
+/**
+* Check if an attribute path represents a nested object path (contains a dot separator)
+* @returns {boolean} True if a path contains a dot separator, false otherwise
+* @param {string} path Attribute defined as either a singular attribute or a tree-like path
+*/
+const isObjectAttr = path => path.includes('.');
+
+/**
+* Convert a raw historic value using a state_map option.
+* Strict mapping converts a raw value into an index.
+* Relaxed mapping keeps original data untouched
+* @param {object} res Record from a history
+* @param {object} stateMapConfig state_map config object
+* @returns {void}
+*/
+const convertStateByMap = (res, stateMapConfig) => {
+  const stateMapArray = stateMapConfig.map;
+  const keepValues = stateMapConfig.keep_values;
+  if (stateMapArray.length === 0 || keepValues === true) {
+    // the "stateMapArray.length === 0" check is only needed for tests
+    // comment when not debugging
+    return;
+  }
+  const stringState = String(res.state);
+  const resultIndex = stateMapArray.findIndex(s => String(s.value) === stringState);
+  if (resultIndex !== -1) {
+    res.state = resultIndex;
+  } else {
+    res.state = NaN;
+  }
+};
+
+/**
+ * Calculate tangent at some point
+ * (Monotone Piecewise Cubic Interpolation of Fritsch–Butland)
+ * @param {Array<number>} pA Previous point [X, Y, Value]
+ * @param {Array<number>} pB Target point [X, Y, Value]
+ * @param {Array<number>} pC Next point [X, Y, Value]
+ * @returns {number} Tangent dy/dx at point B
+ */
+const getMonotoneTangent = (pA, pB, pC) => {
+  // note: only X & Y components are used from pA, pB, pC
+  const dx1 = pB[X] - pA[X];
+  const dx2 = pC[X] - pB[X];
+  const d1 = dx1 > 0 // prevent division by 0
+    ? (pB[Y] - pA[Y]) / dx1 // tangent
+    : 0;
+  const d2 = dx2 > 0 // prevent division by 0
+    ? (pC[Y] - pB[Y]) / dx2 // tangent
+    : 0;
+
+  // if local peak (different signs), flatline (some tangent = 0)
+  // or boundary (prev or next point is same as target point)
+  if (d1 * d2 <= 0) {
+    return 0; // zero tangent
+  }
+
+  // harmonic tangent
+  const w1 = 2 * dx2 + dx1;
+  const w2 = dx2 + 2 * dx1;
+  return (w1 + w2) / (w1 / d1 + w2 / d2);
+};
+
+/**
+ * Calculate a medium point
+ * @param {number} Ax X coord for point 1
+ * @param {number} Ay Y coord for point 1
+ * @param {number} Bx X coord for point 2
+ * @param {number} By Y coord for point 2
+ * @returns {[number,number]} Coords of midpoint
+ */
+const getMidPoint = (Ax, Ay, Bx, By) => {
+  const Zx = (Ax + Bx) / 2;
+  const Zy = (Ay + By) / 2;
+  return [Zx, Zy];
+};
+
 export {
+  fallbackUndefinedNull,
   isString,
   isNumber,
   isNumeric,
@@ -319,8 +505,13 @@ export {
   getFactor,
   getBound,
   getBoundsForCustomZeroPosition,
+  getBoundsForMinRange,
   isEntryAnimated,
   getIntervalEndDate,
   parseOverallFuncName,
   isOverallState,
+  getObjectAttr,
+  isObjectAttr,
+  convertStateByMap,
+  getMonotoneTangent, getMidPoint,
 };

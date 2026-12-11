@@ -2,20 +2,49 @@ import { interpolateRGB } from './color';
 import {
   X, Y, V,
   ONE_HOUR,
+  DEFAULT_GRAPH_HEIGHT,
+  DEFAULT_GRAPH_WIDTH,
   DEFAULT_BAR_SPACING,
+  DEFAULT_LINE_WIDTH,
+  DEFAULT_BEZIERC_TENSION,
 } from './const';
 import {
   getLog10,
   log,
 } from './utils';
+import {
+  getMidPoint,
+  getMonotoneTangent,
+} from './others';
 import { aggregateFuncMap } from './aggregate';
 
 export default class Graph {
+  /**
+   * Constructor of Graph class
+   * @param {{
+   * graphType?: string,
+   * width?: number,
+   * height?: number,
+   * margin?: [number, number],
+   * hours_to_show?: number,
+   * points_per_hour?: number,
+   * aggregateFuncName?: string,
+   * calculateOverall?: boolean,
+   * overallAggregateFuncName?: string,
+   * smoothing?: boolean|string,
+   * logarithmic?: boolean,
+   * bar_spacing?: number,
+   * bar_spacing_group?: number,
+   * total_bars_in_group?: number,
+   * baseline?: number,
+   * tension?: number,
+   * invert?: boolean }} [options={}] Graph configuration options
+   */
   constructor({
     graphType = 'line',
-    width,
-    height,
-    margin,
+    width = DEFAULT_GRAPH_WIDTH,
+    height = DEFAULT_GRAPH_HEIGHT,
+    margin = [DEFAULT_LINE_WIDTH, DEFAULT_LINE_WIDTH],
     hours_to_show = 24,
     points_per_hour = 1,
     aggregateFuncName = 'avg',
@@ -27,11 +56,12 @@ export default class Graph {
     bar_spacing_group = DEFAULT_BAR_SPACING, // spacing between groups of bars
     total_bars_in_group = 1, // number of bars (i.e. number of entities with a shown bar graph)
     baseline = undefined,
+    tension = DEFAULT_BEZIERC_TENSION, // tension for Bezier C curve
     invert = false,
-  }) {
+  } = {}) {
     this._graphType = graphType;
     this._history = undefined;
-    this.coords = [];
+    this._coords = [];
     this._width = width - margin[X] * 2;
     this._height = height - margin[Y] * 4;
     this._margin = margin;
@@ -42,14 +72,14 @@ export default class Graph {
 
     this._aggregateFuncName = aggregateFuncName;
     this._calcPoint = aggregateFuncMap[aggregateFuncName]
-     || aggregateFuncMap.avg; // fallback in case a wrong func is passed
+      || aggregateFuncMap.avg; // fallback in case a wrong func is passed
 
     // calculating "overall" aggregated values:
     this._calculateOverall = calculateOverall;
     this._overall = undefined;
     this._overallAggregateFuncName = overallAggregateFuncName;
     this._overallAggregateFunc = aggregateFuncMap[overallAggregateFuncName]
-     || this._calcPoint; // fallback in case a wrong func is passed
+      || this._calcPoint; // fallback in case a wrong func is passed
 
     this._smoothing = smoothing;
     this._logarithmic = logarithmic;
@@ -58,6 +88,7 @@ export default class Graph {
     this._total_bars_in_group = total_bars_in_group;
     this._endTime = 0;
     this._baseline = baseline;
+    this._tension = tension;
     this._invert = invert;
   }
 
@@ -85,20 +116,23 @@ export default class Graph {
     if (this._baseline !== undefined) {
       // calculate Y coord
       const [baselineCoord] = this.calcY([[0, 0, this._baseline]]);
-      [, baselineY] = baselineCoord;
+      const [, calculatedBaselineY] = baselineCoord;
+      if (!Number.isNaN(calculatedBaselineY)) {
+        baselineY = calculatedBaselineY;
 
-      // if the baseline is inside a top "margins area"
-      // - then shift the baseline to the top edge (0)
-      const gridTop = this._margin[Y] * 2;
-      if (baselineY <= gridTop) {
-        baselineY = absoluteTop;
-      }
+        // if the baseline is inside a top "margins area"
+        // - then shift the baseline to the top edge (0)
+        const gridTop = this._margin[Y] * 2;
+        if (baselineY <= gridTop) {
+          baselineY = absoluteTop;
+        }
 
-      // if the baseline is inside a bottom "margins area"
-      // - then shift the baseline to the bottom edge
-      const gridBottom = this._height + this._margin[Y] * 2;
-      if (baselineY >= gridBottom) {
-        baselineY = absoluteBottom;
+        // if the baseline is inside a bottom "margins area"
+        // - then shift the baseline to the bottom edge
+        const gridBottom = this._height + this._margin[Y] * 2;
+        if (baselineY >= gridBottom) {
+          baselineY = absoluteBottom;
+        }
       }
     }
 
@@ -124,8 +158,8 @@ export default class Graph {
   /**
    * Update the graph data: group history into time buckets,
    * calculate coordinates, define new value boundaries
-   * @param {Date} endTime Current interval's end time
-   * @param {Array} [history] Array of historical data
+   * @param {number} endTime Current interval's end time (timestamp in ms)
+   * @param {Array<object>} [history=undefined] Array of historical data objects
    * @returns {void}
    */
   update(endTime, history = undefined) {
@@ -137,35 +171,34 @@ export default class Graph {
     // update interval end date
     this._endTime = endTime;
 
-    // calculate "overall" value
-    if (this._calculateOverall) {
-      this._overall = this._calcOverall();
-    }
-
     // group history into time buckets
     const histGroups = this._history.reduce((res, item) => this._reducer(res, item), []);
+
+    // calculate "overall" value
+    if (this._calculateOverall) {
+      this._overall = this._calcOverall(histGroups);
+    }
 
     // extend length to fill missing history
     const requiredNumOfPoints = Math.ceil(this._hours_to_show * this._points_per_hour);
     histGroups.length = requiredNumOfPoints;
 
     // calculate coordinates
-    this.coords = this._calcPoints(histGroups);
+    this._coords = this._calcPoints(histGroups);
 
     // reduce for bars
     if (this._graphType === 'bar') {
-      this.coords = this.coords.slice(1);
+      this._coords = this._coords.slice(1);
     }
 
     // define new value boundaries
-    this.min = Math.min(...this.coords.map(item => Number(item[V])));
-    this.max = Math.max(...this.coords.map(item => Number(item[V])));
+    ({ min: this.min, max: this.max } = this._calcBounds());
   }
 
   /**
    * Group historical data into time buckets based on their age
    * @param {Array} res Array of time buckets being populated
-   * @param {Object} item Current history item
+   * @param {object} item Current history item
    * @returns {Array} Updated array of grouped time buckets
    */
   _reducer(res, item) {
@@ -192,64 +225,104 @@ export default class Graph {
   }
 
   /**
-   * Сalculate coordinates (X, Y = 0, aggregated Value)
-   * @param {Array} history Array of grouped time buckets
+   * Calculate coordinates (X, Y = 0, aggregated Value)
+   * @param {Array<Array<object>|undefined>} buckets Array of grouped time buckets
    * @returns {Array<Array<number>>} Array of [X, Y, Value] coordinates
    */
-  _calcPoints(history) {
-    let xRatio = this._width / history.length;
-    xRatio = Number.isFinite(xRatio) ? xRatio : this._width; // prevent "divide by 0"
+  _calcPoints(buckets) {
+    let xRatio = this._width / buckets.length;
+    xRatio = Number.isFinite(xRatio) // prevent division by 0
+      ? xRatio
+      : this._width;
 
     const coords = [];
-    let lastValue = 0;
+    let lastValue = NaN;
     let x;
 
-    for (let i = 0; i <= history.length; i += 1) {
+    for (let i = 0; i <= buckets.length; i += 1) {
       x = xRatio * i + this._margin[X];
+      let currentPointValue;
 
       if (i === 0) {
         // left border
-        const firstBucket = history[0];
+        const firstBucket = buckets[0];
         if (firstBucket && firstBucket[0]) {
-          const zeroStartFuncs = ['sum', 'delta', 'diff'];
-          if (zeroStartFuncs.includes(this._aggregateFuncName)) {
-            lastValue = 0;
+          // state - either a number or NaN
+          const firstValue = firstBucket[0].state;
+          if (!Number.isNaN(firstValue)) {
+            const zeroStartFuncs = ['sum', 'delta', 'diff'];
+            if (zeroStartFuncs.includes(this._aggregateFuncName)) {
+              lastValue = 0;
+            } else {
+              lastValue = firstValue;
+            }
           } else {
-            lastValue = parseFloat(firstBucket[0].state);
+            lastValue = NaN;
           }
         }
-        coords.push([x, 0, lastValue]);
+        currentPointValue = lastValue;
       } else {
-        const bucket = history[i - 1];
+        const bucket = buckets[i - 1];
         if (bucket && bucket.length > 0) {
-          const numberBucket = bucket.map(item => parseFloat(item.state));
-          lastValue = this._calcPoint(numberBucket);
+          // calc aggregated value
+          lastValue = this._calcPoint(bucket);
+          currentPointValue = lastValue;
+        } else {
+          // no points in this bucket, use prev. point
+          currentPointValue = lastValue;
         }
-        coords.push([x, 0, lastValue]);
       }
+      coords.push([x, 0, currentPointValue]);
     }
     return coords;
   }
 
+  get hasCoords() { return this._coords.length > 0; }
+
   /**
-   * Recalculates a point's coords based on min & max thresholds
-   * @param {Array<Array<number>>} coords Array of X, Y, Value
-   * @returns {Array<Array<number>>} Array of X, Y, Value,
+   * Calculate and store Y coordinates for all points
+   * @returns {void}
+   */
+  updateCoords() {
+    this._coords = this.calcY(this._coords);
+  }
+
+  /**
+   * Recalculate a point's coords based on min & max thresholds
+   * @param {Array<Array<number>>} coords Array of [X, Y, Value]
+   * @returns {Array<Array<number>>} Array of [X, Y, Value],
    * where Y - recalculated based on min/max thresholds
    */
   calcY(coords) {
     // account for logarithmic graph
-    const max = this._logarithmic ? getLog10(this.max) : this.max;
-    const min = this._logarithmic ? getLog10(this.min) : this.min;
+    const max = !Number.isNaN(this.max)
+      ? this._logarithmic
+        ? getLog10(this.max)
+        : this.max
+      : NaN;
+    const min = !Number.isNaN(this.min)
+      ? this._logarithmic
+        ? getLog10(this.min)
+        : this.min
+      : NaN;
+
+    if (Number.isNaN(max) || Number.isNaN(min)) {
+      return coords.map(coord => [coord[X], NaN, coord[V]]);
+    }
 
     const delta = Math.abs(max - min);
     let yRatio;
     if (max === min || delta < Number.EPSILON) {
-      yRatio = 1; // anyway, a whole "((val - min) / yRatio)" part would be 0
+      yRatio = 1;
     } else {
       yRatio = delta / this._height;
     }
-    const coords2 = coords.map((coord) => {
+
+    return coords.map((coord) => {
+      if (Number.isNaN(coord[V])) {
+        return [coord[X], NaN, NaN];
+      }
+
       const val = this._logarithmic ? getLog10(coord[V]) : coord[V];
       let coordY;
       if (this._invert) {
@@ -259,8 +332,6 @@ export default class Graph {
       }
       return [coord[X], coordY, coord[V]];
     });
-
-    return coords2;
   }
 
   /**
@@ -268,51 +339,181 @@ export default class Graph {
    * @returns {Array<Array<number>>} Array of points [X, Y, Value, index]
    */
   getPoints() {
-    const coords = this.calcY(this.coords); // set Y coord
-    if (this._smoothing) {
-      const [first, ...rest] = coords;
-      let last = first;
-      return rest.map((point, i) => {
-        const Z = this._midPoint(last[X], last[Y], point[X], point[Y]);
-        const sum = (last[V] + point[V]) / 2; // 2-points smoothing
-        last = point;
-        return [Z[X], Z[Y], sum, i + 1];
-      });
-    } else {
-      return coords.map((point, i) => [point[X], point[Y], point[V], i]);
+    if (!this.hasCoords) return []; // safety guard
+
+    const points = [];
+    const is2pointsSmoothing = this._smoothing === 'quadratic';
+    const len = this._coords.length;
+
+    for (let i = 0; i < len; i += 1) {
+      const point = this._coords[i];
+      if (!Number.isNaN(point[Y])) {
+        if (is2pointsSmoothing) {
+          const prev = i > 0
+            ? this._coords[i - 1]
+            : null;
+          const next = i < len - 1
+            ? this._coords[i + 1]
+            : null;
+          const hasValidPrev = prev && !Number.isNaN(prev[Y]);
+          const hasValidNext = next && !Number.isNaN(next[Y]);
+
+          if (hasValidPrev) {
+            const Z = getMidPoint(prev[X], prev[Y], point[X], point[Y]);
+            const avgValue = (prev[V] + point[V]) / 2;
+            points.push([Z[X], Z[Y], avgValue, i]);
+          } else if (!hasValidNext) {
+            // single point between two gaps
+            points.push([point[X], point[Y], point[V], i]);
+          }
+        } else {
+          points.push([point[X], point[Y], point[V], i]);
+        }
+      }
     }
+
+    return points;
   }
 
   /**
-   * Get SVG path for line chart with optional smoothing
-   * @returns {string} SVG path
+   * Generate a single Cubic Bezier curve command for step from (i - 1) to i
+   * @param {number} i Current point index in this._coords
+   * @param {Array<number>} lastPoint Previous valid point [X, Y, Value]
+   * @param {Array<number>} currPoint Current valid point [X, Y, Value]
+   * @returns {string} SVG command fragment
    */
-  getPath() {
-    const coords = this.calcY(this.coords); // set Y coord
+  _getBezierCStep(i, lastPoint, currPoint) {
+    const arr = this._coords;
+    const len = arr.length;
+    const tension = this._tension;
 
-    let next; let Z;
-    let path = '';
-    let last = coords[0];
-    path += `M${last[X]},${last[Y]}`; // move to 1st point
+    const p0 = (i - 2 >= 0 && !Number.isNaN(arr[i - 2][Y]))
+      ? arr[i - 2]
+      : lastPoint;
+    const p1 = lastPoint;
+    const p2 = currPoint;
+    const p3 = (i + 1 < len && !Number.isNaN(arr[i + 1][Y]))
+      ? arr[i + 1]
+      : currPoint;
 
-    coords.forEach((point) => {
-      next = point;
-      Z = this._smoothing
-        ? this._midPoint(last[X], last[Y], next[X], next[Y])
-        : next;
-      path += ` ${Z[X]},${Z[Y]}`; // either a midPoint (smoothing = true) or "next"
-      // does not affect if "next" was added before, otherwise makes a quadratic curve
-      path += ` Q ${next[X]},${next[Y]}`;
-      last = next;
-    });
-    path += ` ${next[X]},${next[Y]}`; // add last point
-    return path;
+    // We need to prevent 'overshoot' glitches.
+    // It is done by calculating tangents & applying a "Fritsch-Carlson guard".
+    // More info here:
+    // https://en.wikipedia.org/wiki/Monotone_cubic_interpolation
+    // https://en.wikipedia.org/wiki/Overshoot_(signal)
+
+    // slope between p1 and p2
+    const dx = p2[X] - p1[X];
+    const d = dx > 0 // prevent division by 0
+      ? (p2[Y] - p1[Y]) / dx
+      : 0;
+
+    // tangents on the beginning & at the end
+    let m1 = getMonotoneTangent(p0, p1, p2) * tension;
+    let m2 = getMonotoneTangent(p1, p2, p3) * tension;
+
+    // Fritsch-Carlson guard to prevent 'overshoot'
+    if (d !== 0) {
+      const alpha = m1 / d;
+      const beta = m2 / d;
+      const sq = alpha * alpha + beta * beta;
+      if (sq > 9) {
+        const tau = 3 / Math.sqrt(sq);
+        m1 *= tau;
+        m2 *= tau;
+      }
+    }
+
+    const cp1x = p1[X] + dx / 3;
+    const cp1y = p1[Y] + (m1 * dx) / 3;
+    const cp2x = p2[X] - dx / 3;
+    const cp2y = p2[Y] - (m2 * dx) / 3;
+
+    return ` C ${cp1x},${cp1y} ${cp2x},${cp2y} ${p2[X]},${p2[Y]}`;
   }
 
   /**
-   * Returns a gradient used to set a gradiented color for a line & fill
-   * @param {Array<Object>} thresholds color_thresholds array
-   * @returns {Array<Object>} Gradient
+   * Generate paths for line and/or fill
+   * @param {object} options Path generation options
+   * @param {boolean} options.buildLine True to build a path for line, false otherwise
+   * @param {boolean} options.buildFill True to build a path for fill, false otherwise
+   * @returns {{line: string, fill: string}} Generated paths
+   */
+  getLineAndFill({ buildLine, buildFill }) {
+    if (!this.hasCoords || (!buildLine && !buildFill)) {
+      return { line: '', fill: '' };
+    }
+
+    const isBezierC = this._smoothing === 'cubic' || this._smoothing === true;
+    const height = buildFill
+      ? this.baselineY
+      : 0;
+    const len = this._coords.length;
+
+    let line = '';
+    let fill = '';
+    let firstX = 0;
+    let lastPoint = null;
+    let segmentLength = 0;
+
+    // one loop for calculating both lines & fill
+    for (let i = 0; i <= len; i += 1) {
+      const currPoint = i < len
+        ? this._coords[i]
+        : null;
+      const isGap = !currPoint || Number.isNaN(currPoint[Y]); // either a NaN gap or beyond coords
+
+      if (!isGap) {
+        let step = '';
+        if (segmentLength === 0) {
+          if (buildFill) {
+            firstX = currPoint[X];
+          }
+          const cmd = (line || fill) // not equal to ''
+            ? ' M ' // add a command
+            : 'M '; // start with a command
+          step = `${cmd}${currPoint[X]},${currPoint[Y]}`;
+        } else if (isBezierC) {
+          step = this._getBezierCStep(i, lastPoint, currPoint);
+        } else {
+          // continue processing a current segment
+          const Z = this._smoothing === 'quadratic'
+            ? getMidPoint(lastPoint[X], lastPoint[Y], currPoint[X], currPoint[Y])
+            : currPoint;
+          step = ` ${Z[X]},${Z[Y]} Q ${currPoint[X]},${currPoint[Y]}`;
+        }
+
+        if (buildLine) line += step;
+        if (buildFill) fill += step;
+
+        lastPoint = currPoint;
+        segmentLength += 1;
+      } else if (segmentLength > 0) {
+        // either a NaN gap or beyond coords; finishing the last segment
+        const endStep = segmentLength === 1
+          ? ` L ${lastPoint[X]},${lastPoint[Y]}` // single point
+          : !isBezierC
+            ? ` ${lastPoint[X]},${lastPoint[Y]}` // line to last point
+            : ''; // already processed in _getBezierCStep()
+
+        if (buildLine) line += endStep;
+        if (buildFill) {
+          // adding a closed line for a fill (go down, go left)
+          fill += `${endStep} L ${lastPoint[X]},${height} L ${firstX},${height} z`;
+        }
+
+        lastPoint = null;
+        segmentLength = 0;
+      }
+    }
+
+    return { line, fill };
+  }
+
+  /**
+   * Return a gradient used to set a gradiented color for a line & fill
+   * @param {Array<object>} thresholds color_thresholds array
+   * @returns {Array<object>} Gradient
    */
   computeGradient(thresholds) {
     const scale = this._logarithmic
@@ -329,7 +530,7 @@ export default class Graph {
         color = interpolateRGB(arr[index - 1].color, stop.color, factor);
       }
       let offset;
-      if (scale <= 0) {
+      if (Number.isNaN(scale) || scale <= 0) {
         offset = 0;
       } else {
         // limit stopValue within max/min
@@ -356,34 +557,26 @@ export default class Graph {
   }
 
   /**
-   * Get an SVG path for a fill
-   * @param {string} path SVG path for a line
-   * @returns {string} SVG path for a fill
-   */
-  getFill(path) {
-    const height = this.baselineY;
-    let fill = path;
-    // note that currently this._margin[X] = 0 when fill is defined
-    fill += ` L ${this._width + this._margin[X]}, ${height}`;
-    fill += ` L ${this.coords[0][X]}, ${height} z`;
-    return fill;
-  }
-
-  /**
    * Get bars for an entity
    * @param {number} position Index of a bar (0,1,..)
    * (i.e. index of an entity with a shown bar graph)
-   * @returns {Array<Object>} Bars for an entity to be shown at a `position` index
+   * @returns {{width: number, items: Array<object>}} Bars for an entity
+   * to be shown at a `position` index
    */
   getBars(position) {
+    if (!this.hasCoords) { // safety guard
+      return {
+        width: 0,
+        items: [],
+      };
+    }
+
     const spacing = this._bar_spacing;
     const spacing_group = this._bar_spacing_group;
     const total = this._total_bars_in_group;
 
-    const coords = this.calcY(this.coords); // set Y coord
-
     // number of measures
-    const total_groups = coords.length;
+    const total_groups = this._coords.length;
 
     // width of a group of bars
     const group_width = (this._width - spacing_group * (total_groups - 1))
@@ -403,15 +596,21 @@ export default class Graph {
 
     const { baselineY } = this;
 
-    const items = coords.map((coord, i) => {
+    const items = this._coords.map((coord, i) => {
       let y;
+      let height;
       const realY = coord[Y];
-      if (realY <= baselineY) {
-        y = realY;
+      if (!Number.isNaN(realY)) {
+        if (realY <= baselineY) {
+          y = realY;
+        } else {
+          y = baselineY;
+        }
+        height = Math.abs(baselineY - realY);
       } else {
         y = baselineY;
+        height = 0;
       }
-      const height = Math.abs(baselineY - realY);
 
       const x = this._margin[X]
         + (group_width + spacing_group) * i
@@ -431,21 +630,34 @@ export default class Graph {
     };
   }
 
-  _midPoint(Ax, Ay, Bx, By) {
-    const Zx = (Ax - Bx) / 2 + Bx;
-    const Zy = (Ay - By) / 2 + By;
-    return [Zx, Zy];
-  }
-
   /**
    * Return "overall" value calculated for a whole period
    * using the overall aggregate function
+   * @param {Array<Array<object>>} histGroups Grouped time buckets
    * @returns {number|undefined} "Overall" value
    */
-  _calcOverall() {
-    const numberHistStates = this._history.map(item => parseFloat(item.state));
-    return numberHistStates.length > 0
-      ? this._overallAggregateFunc(numberHistStates)
+  _calcOverall(histGroups) {
+    const history = histGroups.flat();
+    return history.length > 0
+      ? this._overallAggregateFunc(history)
       : undefined;
+  }
+
+  /**
+   * Calculate min/max bounds based on "coords" array
+   * @returns {{min: number, max: number}} Min/max bounds (can be NaN for empty or NaN coords)
+   */
+  _calcBounds() {
+    let max = NaN;
+    let min = NaN;
+    for (let i = 0; i < this._coords.length; i += 1) {
+      const val = this._coords[i][V];
+      if (!Number.isNaN(val)) {
+        // process only numeric values
+        if (Number.isNaN(max) || val > max) max = val;
+        if (Number.isNaN(min) || val < min) min = val;
+      }
+    }
+    return { max, min };
   }
 }

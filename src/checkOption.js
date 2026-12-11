@@ -1,3 +1,4 @@
+import { DEFAULT_STATIC_VALUE_LABEL_OFFSET_X } from './const';
 import {
   log,
   getStringifiedValue,
@@ -9,6 +10,34 @@ import {
   getBound,
   isEntryAnimated,
 } from './others';
+
+const invOptMsgPreamble = optName => `Invalid option "${optName}"`;
+
+/**
+ * Compose a message.
+ * @param {string} optName Detailed option name
+ * @param {any} value Value to be logged
+ * @param {any} fallback Fallback value
+ * @param {object} [params={}] Optional parameters
+ * @param {string} [params.action='adjusting'] Optional action name
+ * @param {string} [params.details] Optional details
+ * @returns {void}
+ */
+const logInvalidValue = (
+  optName,
+  value,
+  fallback,
+  params = {},
+) => {
+  const {
+    action = 'adjusting',
+    details = undefined,
+  } = params;
+  log(`${invOptMsgPreamble(optName)}:`
+    + ` [${getStringifiedValue(value)}]`
+    + `${details ? ` (${details})` : ''};`
+    + ` ${action} value to [${fallback}]`);
+};
 
 /**
  * Check if entities are properly defined.
@@ -42,13 +71,17 @@ const checkEntities = (configEntities) => {
  * fallback to a default value if not numeric or out of bounds.
  * @param {object} config Config object
  * @param {string} option Name of option to be checked
- * @param {number} defaultValue Default fallback value
+ * @param {number|undefined} defaultValue Default fallback value
  * @param {object} [params={}] Optional parameters
  * @param {number} [params.minBound] Optional minimum allowed value
  * @param {number} [params.maxBound] Optional maximum allowed value
  * @param {boolean} [params.allowString=false] Optional flag
  * to allow string representations of numbers
  * @param {string} [params.logOptionName] Optional custom option name for detailed log output
+ * @param {boolean} [params.allowUndefined=true] Optional flag
+ * to treat 'undefined' as valid and return undefined
+ * @param {boolean} [params.silentUndefined=false] Optional flag
+ * to suppress logging when falling back from 'undefined' (if allowUndefined is false)
  * @returns {number|undefined} Cleared value, or undefined
  */
 const checkNumericOption = (
@@ -57,19 +90,30 @@ const checkNumericOption = (
   defaultValue,
   params = {},
 ) => {
-  const value = config[option];
-
-  if (value === undefined || value === null) {
-    return undefined;
-  }
-
   const {
     minBound = undefined,
     maxBound = undefined,
     allowString = false,
+    allowUndefined = true,
+    silentUndefined = false,
     logOptionName = undefined,
   } = params;
   const displayOption = logOptionName || option;
+  const value = config[option];
+
+  if (value === undefined) {
+    if (allowUndefined) {
+      return undefined;
+    }
+    if (!silentUndefined) {
+      logInvalidValue(
+        displayOption,
+        value,
+        defaultValue,
+      );
+    }
+    return defaultValue;
+  }
 
   if (isNumeric(value, allowString)) {
     // log a warning in case of a string presentation of a number
@@ -84,8 +128,9 @@ const checkNumericOption = (
   }
 
   const clearedValue = defaultValue;
-  const invalidValue = getStringifiedValue(value);
-  let errorDescr = 'not a numeric value';
+  let errorDescr = value !== null
+    ? 'not a numeric value'
+    : undefined;
   if (isNumeric(value, allowString)) {
     const valueNumeric = Number(value);
     if (minBound !== undefined && valueNumeric < minBound) {
@@ -94,7 +139,12 @@ const checkNumericOption = (
       errorDescr = `out of bounds, maximum allowed: ${maxBound}`;
     }
   }
-  log(`Invalid option "${displayOption}": [${invalidValue}] (${errorDescr}); adjusting value to ${clearedValue}`);
+  logInvalidValue(
+    displayOption,
+    value,
+    clearedValue,
+    { details: errorDescr },
+  );
   return clearedValue;
 };
 
@@ -104,13 +154,17 @@ const checkNumericOption = (
  * round to an integer if needed.
  * @param {object} config Config object
  * @param {string} option Name of option to be checked
- * @param {number} defaultValue Default fallback value
+ * @param {number|undefined} defaultValue Default fallback value
  * @param {object} [params={}] Optional parameters
  * @param {number} [params.minBound] Optional minimum allowed value
  * @param {number} [params.maxBound] Optional maximum allowed value
  * @param {boolean} [params.allowString=false] Optional flag
  * to allow string representations of numbers
  * @param {string} [params.logOptionName] Optional custom option name for detailed log output
+ * @param {boolean} [params.allowUndefined=true] Optional flag
+ * to treat 'undefined' as valid and return undefined
+ * @param {boolean} [params.silentUndefined=false] Optional flag
+ * to suppress logging when falling back from 'undefined' (if allowUndefined is false)
  * @returns {number|undefined} Cleared value, or undefined
  */
 const checkIntegerOption = (
@@ -123,11 +177,273 @@ const checkIntegerOption = (
   if (value !== undefined && !Number.isInteger(value)) {
     const roundedValue = Math.round(value) + 0; // prevent "-0" value
     const displayOption = params.logOptionName || option;
-    log(`Invalid integer option "${displayOption}": [${value}]; rounding value to ${roundedValue}`);
+    logInvalidValue(
+      displayOption,
+      value,
+      roundedValue,
+      { action: 'rounding' },
+    );
     return roundedValue;
   }
   return value;
 };
+
+/**
+ * Check option which is a "boolean"
+ * @param {object} config Config object
+ * @param {string} option Name of option to be checked
+ * @param {boolean|undefined} defaultValue Default fallback value
+ * @param {object} [params={}] Optional parameters
+ * @param {boolean} [params.allowString=false] Optional flag
+ * to allow string representations of boolean
+ * @param {string} [params.logOptionName] Optional custom option name for detailed log output
+ * @param {boolean} [params.allowUndefined=true] Optional flag
+ * to treat 'undefined' as valid and return undefined
+ * @param {boolean} [params.silentUndefined=false] Optional flag
+ * to suppress logging when falling back from 'undefined' (if allowUndefined is false)
+ * @returns {boolean|undefined} Cleared value, or undefined
+ */
+const checkBoolOption = (
+  config,
+  option,
+  defaultValue,
+  params = {},
+) => {
+  const {
+    allowString = false,
+    allowUndefined = true,
+    silentUndefined = false,
+    logOptionName = undefined,
+  } = params;
+  const displayOption = logOptionName || option;
+  const value = config[option];
+
+  if (value === undefined) {
+    if (allowUndefined) {
+      return undefined;
+    }
+    if (!silentUndefined) {
+      logInvalidValue(
+        displayOption,
+        value,
+        defaultValue,
+      );
+    }
+    return defaultValue;
+  }
+
+  const isBool = typeof value === 'boolean';
+  const isStr = allowString && typeof value === 'string';
+  const possibleSubstitutes = allowString
+    ? ['false', 'true']
+    : [];
+
+  if (value === null
+    || !(isBool || isStr)) {
+    logInvalidValue(
+      displayOption,
+      value,
+      defaultValue,
+      { details: (typeof value) },
+    );
+    return defaultValue;
+  }
+
+  if (isBool) {
+    return value;
+  }
+
+  const lowercased = value.toLowerCase();
+  if (!possibleSubstitutes.includes(lowercased)) {
+    logInvalidValue(
+      displayOption,
+      value,
+      defaultValue,
+      { details: (typeof value) },
+    );
+    return defaultValue;
+  }
+  return lowercased === 'true';
+};
+
+/**
+ * Check option which is a "string" for permitted values
+ * @param {object} config Config object
+ * @param {string} option Name of option to be checked
+ * @param {Array<string>} permittedValues Permitted values
+ * @param {string|undefined} defaultValue Default fallback value
+ * @param {object} [params={}] Optional parameters
+ * @param {string} [params.logOptionName] Optional custom option name for detailed log output
+ * @param {boolean} [params.allowUndefined=true] Optional flag
+ * to treat 'undefined' as valid and return undefined
+ * @param {boolean} [params.silentUndefined=false] Optional flag
+ * to suppress logging when falling back from 'undefined' (if allowUndefined is false)
+ * @returns {string|undefined} Cleared value, or undefined
+ */
+const checkStringOption = (
+  config,
+  option,
+  permittedValues,
+  defaultValue,
+  params = {},
+) => {
+  const {
+    allowUndefined = true,
+    silentUndefined = false,
+    logOptionName = undefined,
+  } = params;
+  const displayOption = logOptionName || option;
+  const value = config[option];
+
+  if (value === undefined) {
+    if (allowUndefined) {
+      return undefined;
+    }
+    if (!silentUndefined) {
+      logInvalidValue(
+        displayOption,
+        value,
+        defaultValue,
+      );
+    }
+    return defaultValue;
+  }
+
+  const isStr = isString(value);
+  if (value === null
+    || !isStr
+  ) {
+    logInvalidValue(
+      displayOption,
+      value,
+      defaultValue,
+      { details: (typeof value) },
+    );
+    return defaultValue;
+  }
+
+  if (!permittedValues.includes(value)) {
+    logInvalidValue(
+      displayOption,
+      value,
+      defaultValue,
+      { details: (typeof value) },
+    );
+    return defaultValue;
+  }
+  return value;
+};
+
+/**
+ * Check option which is a "boolean" or "string" for permitted values
+ * @param {object} config Config object
+ * @param {string} option Name of option to be checked
+ * @param {Array<string>} permittedValues Permitted values
+ * @param {boolean|string|undefined} defaultValue Default fallback value
+ * @param {object} [params={}] Optional parameters
+ * @param {boolean} [params.allowString=false] Optional flag
+ * to allow string representations of boolean
+ * @param {string} [params.logOptionName] Optional custom option name for detailed log output
+ * @param {boolean} [params.allowUndefined=true] Optional flag
+ * to treat 'undefined' as valid and return undefined
+ * @param {boolean} [params.silentUndefined=false] Optional flag
+ * to suppress logging when falling back from 'undefined' (if allowUndefined is false)
+ * @returns {boolean|string|undefined} Cleared value, or undefined
+ */
+const checkBoolStringOption = (
+  config,
+  option,
+  permittedValues,
+  defaultValue,
+  params = {},
+) => {
+  const {
+    allowString = false,
+    allowUndefined = true,
+    silentUndefined = false,
+    logOptionName = undefined,
+  } = params;
+  const displayOption = logOptionName || option;
+  const value = config[option];
+
+  if (value === undefined) {
+    if (allowUndefined) {
+      return undefined;
+    }
+    if (!silentUndefined) {
+      logInvalidValue(
+        displayOption,
+        value,
+        defaultValue,
+      );
+    }
+    return defaultValue;
+  }
+
+  const isBoolLike = typeof value === 'boolean'
+    || (allowString && typeof value === 'string'
+      && ['false', 'true'].includes(value.toLowerCase()));
+  if (isBoolLike) {
+    return checkBoolOption(
+      config,
+      option,
+      defaultValue,
+      params,
+    );
+  }
+
+  return checkStringOption(
+    config,
+    option,
+    permittedValues,
+    defaultValue,
+    params,
+  );
+};
+
+/* eslint-disable no-param-reassign */
+/**
+ * Check values of options for static_value.
+ * @param {object} config Config object
+ * @returns {void}
+ */
+const checkStaticConfig = (config) => {
+  const validateStatic = (conf, defaultValue, prefix = '') => {
+    if (conf.static === undefined) {
+      return;
+    }
+
+    if (conf.static === null || typeof conf.static !== 'object' || Array.isArray(conf.static)) {
+      // invalid "static" object
+      logInvalidValue(
+        `${prefix}static`,
+        conf.static,
+        undefined,
+        { details: (typeof conf.static), action: 'unsetting' },
+      );
+      conf.static = undefined;
+      return;
+    }
+
+    conf.static.label_offset_x = checkNumericOption(
+      conf.static,
+      'label_offset_x',
+      defaultValue,
+      {
+        minBound: 0,
+        maxBound: 100,
+        allowString: true,
+        logOptionName: `${prefix}static.label_offset_x`,
+      },
+    );
+  };
+
+  validateStatic(config, DEFAULT_STATIC_VALUE_LABEL_OFFSET_X);
+  config.entities.forEach(
+    (entityConfig, index) => validateStatic(entityConfig, undefined, `entities[${index}].`),
+  );
+};
+/* eslint-enable no-param-reassign */
 
 /**
  * Check if a bound option is valid (accounting for an optional "~" prefix).
@@ -156,8 +472,12 @@ const checkBoundOption = (config, option, logOptionName) => {
   }
 
   // invalid type or value of the option
-  const invalidValue = getStringifiedValue(value);
-  log(`Invalid option "${logOptionName}": [${invalidValue}] (not a numeric value); unsetting value to undefined`);
+  logInvalidValue(
+    logOptionName,
+    value,
+    undefined,
+    { details: 'not a numeric value', action: 'unsetting' },
+  );
   return undefined;
 };
 
@@ -191,7 +511,8 @@ const checkBounds = (config, yAxis) => {
     const cleanLowerBound = lowerBoundParsed.value;
     const cleanUpperBound = upperBoundParsed.value;
     if (cleanUpperBound <= cleanLowerBound) {
-      log(`Invalid ${yAxis} lower & upper bounds: [${formatBound(lowerBoundParsed)}, ${formatBound(upperBoundParsed)}];`
+      log(`Invalid ${yAxis} lower & upper bounds:`
+        + ` [${formatBound(lowerBoundParsed)}, ${formatBound(upperBoundParsed)}];`
         + ` unsetting value of "${yAxis}.upper_bound" to undefined`);
       upperBoundParsed = undefined;
     }
@@ -201,7 +522,7 @@ const checkBounds = (config, yAxis) => {
     // lowerBound & upperBound are only used to update the config
     lowerBound: lowerBoundParsed && formatBound(lowerBoundParsed),
     upperBound: upperBoundParsed && formatBound(upperBoundParsed),
-    // parsed objects are used to calcalate bounds
+    // parsed objects are used to calculate bounds
     lowerBoundParsed,
     upperBoundParsed,
   };
@@ -226,8 +547,12 @@ const checkYaxisLabels = (axisConfig, yAxis) => {
         log(`Option "y_axis.${yAxis}.labels": [${oldLabels}] reduced to [${axisConfig.labels}]`);
       }
     } else if (rawLabels !== undefined) {
-      const invalidValue = getStringifiedValue(rawLabels);
-      log(`Invalid option "y_axis.${yAxis}.labels": [${invalidValue}]; unsetting to undefined`);
+      logInvalidValue(
+        `y_axis.${yAxis}.labels`,
+        rawLabels,
+        undefined,
+        { action: 'unsetting' },
+      );
       axisConfig.labels = undefined;
     }
   }
@@ -253,7 +578,8 @@ const checkColorThresholds = (config, configName) => {
 
   if (!Array.isArray(thresholds)) {
     // color_thresholds not a list
-    log(`Invalid option "${configName}.color_thresholds": expected a list; unsetting to []`);
+    log(`${invOptMsgPreamble(`${configName}.color_thresholds`)}:`
+      + ' expected a list; unsetting to []');
     config.color_thresholds = [];
     return;
   }
@@ -272,13 +598,15 @@ const checkColorThresholds = (config, configName) => {
         let { color, value } = threshold;
 
         if (color === undefined || typeof color !== 'string') {
-          log(`Invalid option "${configName}.color_thresholds[${index}]": "color" is missing or not a string; adjusting to "var(--primary-text-color)"`);
+          log(`${invOptMsgPreamble(`${configName}.color_thresholds[${index}]`)}:`
+            + ' "color" is missing or not a string; adjusting to "var(--primary-text-color)"');
           color = 'var(--primary-text-color)';
         }
 
         if (value !== undefined && value !== null) {
           if (!isNumeric(value, true)) {
-            log(`Invalid option "${configName}.color_thresholds[${index}]": "value" is not a numeric value; unsetting to undefined`);
+            log(`${invOptMsgPreamble(`${configName}.color_thresholds[${index}]`)}:`
+              + ' "value" is not a numeric value; unsetting to undefined');
             value = undefined;
           } else {
             // log a warning in case of a string presentation of a number
@@ -286,7 +614,8 @@ const checkColorThresholds = (config, configName) => {
             value = Number(value);
           }
         } else if (value === null) {
-          log(`Invalid option "${configName}.color_thresholds[${index}]": "value" is null, unsetting to undefined`);
+          log(`${invOptMsgPreamble(`${configName}.color_thresholds[${index}]`)}:`
+            + ' "value" is null, unsetting to undefined');
           value = undefined;
         }
         const result = { color };
@@ -297,7 +626,8 @@ const checkColorThresholds = (config, configName) => {
       }
 
       // other invalid content
-      log(`Invalid option "${configName}.color_thresholds[${index}]": expected an object or a color string`);
+      log(`${invOptMsgPreamble(`${configName}.color_thresholds[${index}]`)}:`
+        + ' expected an object or a color string');
       return null;
     })
     .filter(threshold => threshold !== null);
@@ -314,8 +644,8 @@ const checkColorThresholds = (config, configName) => {
  */
 const checkMinMaxBounds = (min, max, configName) => {
   if (!isNumeric(min, true) || !isNumeric(max, true)) {
-    const error = `Invalid option "${configName}": `
-      + '"min" and "max" must be numeric values; removing the entry';
+    const error = `${invOptMsgPreamble(configName)}:`
+      + ' "min" and "max" must be numeric values; removing the entry';
     log(error);
     return null; // whole map entry is dropped
   }
@@ -324,8 +654,8 @@ const checkMinMaxBounds = (min, max, configName) => {
   const numMin = Number(min);
   const numMax = Number(max);
   if (numMax <= numMin) {
-    const error = `Invalid option "${configName}": `
-      + `"max" (${numMax}) must be greater than "min" (${numMin}); removing the entry`;
+    const error = `${invOptMsgPreamble(configName)}:`
+      + ` "max" (${numMax}) must be greater than "min" (${numMin}); removing the entry`;
     log(error);
     return null; // whole map entry is dropped
   }
@@ -343,7 +673,7 @@ const checkTolerance = (tolerance, configName) => {
   logStringWarning(tolerance, `${configName}.tolerance`);
   let numTolerance = Number(tolerance);
   if (!Number.isFinite(numTolerance) || numTolerance < 0) {
-    log(`Invalid option "${configName}": "tolerance" must be a positive number`);
+    log(`${invOptMsgPreamble(configName)}: "tolerance" must be a positive number`);
     numTolerance = undefined;
   }
   return numTolerance;
@@ -402,9 +732,9 @@ const checkRangesCrossing = (configArray, configName) => {
       : current.high > next.low;
 
     if (hasOverlap) {
-      const error = `Invalid option "${configName}": `
-        + `zones overlap between elements [${current.index}] and [${next.index}]! `
-        + `Removing the overlapping element [${next.index}] from config`;
+      const error = `${invOptMsgPreamble(configName)}:`
+        + ` zones overlap between elements [${current.index}] and [${next.index}]!`
+        + ` Removing the overlapping element [${next.index}] from config`;
       log(error);
       indexesToRemove.add(next.index); // drop a duplicate entry which overlaps with the prev one
     } else {
@@ -434,7 +764,7 @@ const checkStateMap = (config, configName) => {
   const stateMap = config.state_map && config.state_map.map;
   if (!Array.isArray(stateMap)) { // also works for undefined/null
     // stateMap not a list
-    log(`Invalid option "${configName}.state_map.map": expected a list; unsetting to []`);
+    log(`${invOptMsgPreamble(`${configName}.state_map.map`)}: expected a list; unsetting to []`);
     config.state_map = { map: [] };
     return;
   }
@@ -480,21 +810,21 @@ const checkStateMap = (config, configName) => {
           && min !== null && max !== null;
 
         if (!hasValue && !keepValues) {
-          const error = `Invalid option "${configName}.state_map.map[${index}]": `
-            + '"value" must be specified; removing the entry';
+          const error = `${invOptMsgPreamble(`${configName}.state_map.map[${index}]`)}:`
+            + ' "value" must be specified; removing the entry';
           log(error);
           return null;
         }
         if (!hasValue && !hasMinMax && keepValues) {
-          const error = `Invalid option "${configName}.state_map.map[${index}]": `
-            + '"value" or both "min" and "max" must be specified; removing the entry';
+          const error = `${invOptMsgPreamble(`${configName}.state_map.map[${index}]`)}:`
+            + ' "value" or both "min" and "max" must be specified; removing the entry';
           log(error);
           return null;
         }
         if (hasValue) {
           if (typeof value !== 'string' && typeof value !== 'number') {
-            const error = `Invalid option "${configName}.state_map.map[${index}]": `
-              + '"value" is missing or not a string/number; removing the entry';
+            const error = `${invOptMsgPreamble(`${configName}.state_map.map[${index}]`)}:`
+              + ' "value" is missing or not a string/number; removing the entry';
             log(error);
             return null;
           }
@@ -525,7 +855,7 @@ const checkStateMap = (config, configName) => {
           || !isNumeric(tolerance, true)) {
           tolerance = undefined;
         } else {
-          tolerance = checkTolerance(tolerance, `${configName}.map[${index}]`);
+          tolerance = checkTolerance(tolerance, `${configName}.state_map.map[${index}]`);
         }
 
         if (hideUnit !== undefined && hideUnit !== null) {
@@ -555,7 +885,8 @@ const checkStateMap = (config, configName) => {
       }
 
       // other invalid content
-      log(`Invalid option "${configName}.state_map.map[${index}]": expected an object or a string/number`);
+      log(`${invOptMsgPreamble(`${configName}.state_map.map[${index}]`)}:`
+        + ' expected an object or a string/number');
       return null;
     })
     .filter(entry => entry !== null);
@@ -601,8 +932,8 @@ const checkGroupBy = (config) => {
   }
 
   const logReset = (requiredUnit) => {
-    log(`group_by "${groupBy}" requires hours_to_show to be a multiple of ${requiredUnit} `
-      + `(current: ${hoursToShow}); unsetting group_by to "interval"`);
+    log(`group_by "${groupBy}" requires hours_to_show to be a multiple of ${requiredUnit}`
+      + ` (current: ${hoursToShow}); unsetting group_by to "interval"`);
   };
 
   if (groupBy === 'week') {
@@ -613,6 +944,11 @@ const checkGroupBy = (config) => {
   } else if (groupBy === 'date') {
     if (hoursToShow < 24 || hoursToShow % 24 !== 0) {
       logReset('24 (1 day)');
+      return 'interval';
+    }
+  } else if (groupBy === '12h') {
+    if (hoursToShow < 12 || hoursToShow % 12 !== 0) {
+      logReset('12 (12 hours)');
       return 'interval';
     }
   } else if (groupBy === 'hour') {
@@ -654,6 +990,10 @@ const checkPointsPerHour = (config) => {
       newPointsPerHour = 1 / 24;
       pointsPerHourAdjusted = true;
       break;
+    case '12h':
+      newPointsPerHour = 1 / 12;
+      pointsPerHourAdjusted = true;
+      break;
     case 'hour':
       newPointsPerHour = 1;
       pointsPerHourAdjusted = true;
@@ -684,12 +1024,19 @@ const checkPointsPerHour = (config) => {
  * @returns {void}
  */
 const checkName = (config) => {
-  if (config.name !== undefined && config.name !== null && typeof config.name !== 'object') {
-    config.name = String(config.name);
-  } else if (typeof config.name === 'object') {
-    const invalidValue = getStringifiedValue(config.name);
-    log(`Invalid option "name": [${invalidValue}]; unsetting value to undefined`);
+  if (config.name === undefined) {
+    return;
+  }
+  if (config.name === null || typeof config.name === 'object') {
+    logInvalidValue(
+      'name',
+      config.name,
+      undefined,
+      { action: 'unsetting' },
+    );
     config.name = undefined;
+  } else {
+    config.name = String(config.name);
   }
 };
 /* eslint-enable no-param-reassign */
@@ -698,6 +1045,10 @@ export {
   checkEntities,
   checkNumericOption,
   checkIntegerOption,
+  checkBoolOption,
+  checkStringOption,
+  checkBoolStringOption,
+  checkStaticConfig,
   checkBoundOption,
   checkBounds,
   checkYaxisLabels,

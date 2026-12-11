@@ -2,10 +2,10 @@ import {
   DEFAULT_FONT_SIZE,
   DEFAULT_FONT_SIZE_HEADER,
   DEFAULT_BAR_SPACING,
-  DEFAULT_MARGIN,
+  DEFAULT_LINE_WIDTH,
   DEFAULT_HOURS_TO_SHOW,
   DEFAULT_POINTS_PER_HOUR,
-  DEFAULT_STATIC_VALUE_LABEL_OFFSET,
+  DEFAULT_BEZIERC_TENSION,
   DEFAULT_COLORS,
   DEFAULT_SHOW,
 } from './const';
@@ -13,6 +13,7 @@ import {
   checkEntities,
   checkNumericOption,
   checkIntegerOption,
+  checkBoolStringOption,
   checkBounds,
   checkYaxisLabels,
   checkColorThresholds,
@@ -21,13 +22,17 @@ import {
   checkGroupBy,
   checkPointsPerHour,
   checkName,
+  checkStaticConfig,
 } from './checkOption';
 import { getFactor } from './others';
 import {
   migrateYaxisConfig,
   migrateStateMapConfig,
+  migrateStaticConfig,
 } from './migrate';
 import { log } from './utils';
+
+const PERMITTED_SMOOTHING = ['cubic', 'quadratic'];
 
 /**
  * Starting from the given index, increment the index until an array element with a
@@ -150,12 +155,16 @@ export default (config) => {
     );
   }
 
-  // migrate legacy options, currently belonging to y_axis object
-  let migratedConfig = migrateYaxisConfig(config);
+  const clonedConfig = JSON.parse(JSON.stringify(config));
+
+  // migrate legacy options, currently belonging to "y_axis" object
+  let migratedConfig = migrateYaxisConfig(clonedConfig);
+  // migrate "state_map" array to an object structure
   migratedConfig = migrateStateMapConfig(migratedConfig);
 
-  const conf = {
+  let conf = {
     animate: false,
+    font_size: 100,
     font_size_header: DEFAULT_FONT_SIZE_HEADER,
     hours_to_show: DEFAULT_HOURS_TO_SHOW,
     points_per_hour: DEFAULT_POINTS_PER_HOUR,
@@ -164,10 +173,9 @@ export default (config) => {
     line_color: [...DEFAULT_COLORS],
     color_thresholds: [],
     color_thresholds_transition: 'smooth',
-    line_width: DEFAULT_MARGIN,
+    line_width: DEFAULT_LINE_WIDTH,
     bar_spacing: DEFAULT_BAR_SPACING,
     compress: false,
-    smoothing: true,
     cache: true,
     tap_action: {
       action: 'more-info',
@@ -177,7 +185,7 @@ export default (config) => {
   };
 
   // check numeric options for validity
-  conf.font_size = checkNumericOption(migratedConfig, 'font_size', 100, { minBound: 0.1, allowString: true });
+  conf.font_size = checkNumericOption(conf, 'font_size', 100, { minBound: 0.1, allowString: true });
   conf.font_size_header = checkNumericOption(conf, 'font_size_header', DEFAULT_FONT_SIZE_HEADER, { minBound: 0.1, allowString: true });
 
   conf.bar_spacing = checkNumericOption(conf, 'bar_spacing', DEFAULT_BAR_SPACING, { minBound: -1, allowString: true });
@@ -185,7 +193,7 @@ export default (config) => {
 
   conf.height = checkNumericOption(conf, 'height', undefined, { minBound: 0, allowString: true });
 
-  conf.line_width = checkNumericOption(conf, 'line_width', DEFAULT_MARGIN, { minBound: 0, allowString: true });
+  conf.line_width = checkNumericOption(conf, 'line_width', DEFAULT_LINE_WIDTH, { minBound: 0, allowString: true });
 
   conf.hours_to_show = checkNumericOption(conf, 'hours_to_show', DEFAULT_HOURS_TO_SHOW, { minBound: 0.01, allowString: true });
   conf.points_per_hour = checkNumericOption(conf, 'points_per_hour', DEFAULT_POINTS_PER_HOUR, { minBound: 0.001, allowString: true });
@@ -255,18 +263,22 @@ export default (config) => {
 
   conf.decimals = checkIntegerOption(conf, 'decimals', undefined, { minBound: 0, allowString: true });
 
-  conf.static_value_label_offset = checkNumericOption(
-    conf,
-    'static_value_label_offset',
-    DEFAULT_STATIC_VALUE_LABEL_OFFSET,
-    { minBound: 0, maxBound: 100, allowString: true },
-  );
-  if (conf.static_value_label_offset === undefined
-    || conf.static_value_label_offset === null) {
-    conf.static_value_label_offset = DEFAULT_STATIC_VALUE_LABEL_OFFSET;
-  }
-
   conf.baseline = checkNumericOption(conf, 'baseline', undefined, { allowString: true });
+
+  conf.smoothing = checkBoolStringOption(
+    conf,
+    'smoothing',
+    PERMITTED_SMOOTHING,
+    undefined,
+    { allowString: true },
+  );
+
+  conf.tension = checkNumericOption(
+    conf,
+    'tension',
+    DEFAULT_BEZIERC_TENSION,
+    { minBound: 0.1, maxBound: 1.2, allowString: true },
+  );
 
   // process per-entity configs
   /* eslint-disable no-param-reassign */
@@ -293,6 +305,13 @@ export default (config) => {
         undefined,
         { allowString: true, logOptionName: `entities[${i}].baseline` },
       );
+      entity.smoothing = checkBoolStringOption(
+        entity,
+        'smoothing',
+        PERMITTED_SMOOTHING,
+        undefined,
+        { allowString: true, logOptionName: `entities[${i}].smoothing` },
+      );
 
       if (entity.color_thresholds) {
         // check color_thresholds
@@ -314,6 +333,10 @@ export default (config) => {
   });
   /* eslint-enable no-param-reassign */
 
+  // migrate "static" options to an object structure
+  conf = migrateStaticConfig(conf);
+  checkStaticConfig(conf);
+
   // prepare predefined factors
   const entityFactors = conf.entities.map((_, index) => getFactor(conf, index));
   const axisFactors = {
@@ -324,8 +347,8 @@ export default (config) => {
   // check state_map
   checkStateMap(conf, 'config');
 
-  if (typeof config.line_color === 'string')
-    conf.line_color = [config.line_color, ...DEFAULT_COLORS];
+  if (typeof conf.line_color === 'string')
+    conf.line_color = [conf.line_color, ...DEFAULT_COLORS];
 
   conf.font_size = (conf.font_size / 100) * DEFAULT_FONT_SIZE;
 

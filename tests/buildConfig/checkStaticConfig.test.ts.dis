@@ -1,0 +1,120 @@
+/**
+ * Tests for checkStaticConfig().
+ *
+ * The file is disabled (renamed to *.dis) & thus is not used during a build process;
+ * remove the "dis" extension to use it locally in your VSCode devcontainer.
+ */
+
+import { expect, describe, it } from 'vitest';
+import { checkStaticConfig } from '../../src/checkOption';
+import { DEFAULT_STATIC_VALUE_LABEL_OFFSET_X } from '../../src/const';
+
+interface StaticType {
+  label_offset_x?: number | string | null | undefined | any;
+  show_inactive?: boolean;
+}
+
+interface EntityConfigType {
+  entity: string;
+  static?: StaticType | null | any;
+}
+
+interface ConfigType {
+  static?: StaticType | null | any;
+  entities: Array<EntityConfigType>;
+}
+
+describe('checkStaticConfig', () => {
+  it('static options are undefined (untouched)', () => {
+    const config: ConfigType = {
+      entities: [
+        { entity: 'sensor.xxx' },
+        { entity: 'sensor.xxx' },
+      ],
+    };
+    const originalConfig = config;
+    checkStaticConfig(config);
+    expect(config).toEqual({
+      entities: [
+        { entity: 'sensor.xxx' },
+        { entity: 'sensor.xxx' },
+      ],
+    });
+    expect(config).toBe(originalConfig); // same link
+    expect(config.entities).toBe(originalConfig.entities); // same link
+  });
+
+  it('invalid "static" object', () => {
+    const config: ConfigType = {
+      static: null,
+      entities: [
+        { entity: 'sensor.xxx', static: ['abc'] },
+        { entity: 'sensor.xxx', static: 'abc' },
+        { entity: 'sensor.xxx', static: 123 },
+      ],
+    };
+    checkStaticConfig(config);
+
+    expect(config.static).toBeUndefined();
+    // all options are invalid & thus undefined
+    expect(config.entities[0].static).toBeUndefined();
+    expect(config.entities[1].static).toBeUndefined();
+    expect(config.entities[2].static).toBeUndefined();
+  });
+
+  it('valid global zero option', () => {
+    const config: ConfigType = {
+      static: { label_offset_x: 0 },
+      entities: [
+        { entity: 'sensor.xxx' },
+      ],
+    };
+    checkStaticConfig(config);
+
+    expect(config.static.label_offset_x).toEqual(0);
+    expect(config.entities[0].static).toBeUndefined();
+  });
+
+  it('valid/invalid options', () => {
+    const config: ConfigType = {
+      static: { label_offset_x: 'abc' },
+      entities: [
+        { entity: 'sensor.xxx', static: { label_offset_x: 100 } },
+        { entity: 'sensor.xxx', static: { label_offset_x: 'abc' } }, // 1
+        { entity: 'sensor.xxx', static: { label_offset_x: 42.5 } },
+        { entity: 'sensor.xxx', static: { label_offset_x: 101 } }, // 3
+        { entity: 'sensor.xxx', static: { label_offset_x: '75' } },
+        { entity: 'sensor.xxx', static: { label_offset_x: -10 } }, // 5
+        { entity: 'sensor.xxx', static: { show_inactive: true } },
+        { entity: 'sensor.xxx', static: { label_offset_x: null } }, // 7
+      ],
+    };
+    checkStaticConfig(config);
+
+    expect(config.static.label_offset_x).toEqual(DEFAULT_STATIC_VALUE_LABEL_OFFSET_X);
+    //
+    expect(config.entities[0].static.label_offset_x).toEqual(100);
+    expect(config.entities[0].static.show_inactive).toBeUndefined();
+    //
+    expect(config.entities[1].static.label_offset_x).toBeUndefined();
+    expect(config.entities[1].static.show_inactive).toBeUndefined();
+    //
+    expect(config.entities[2].static.label_offset_x).toEqual(42.5);
+    expect(config.entities[2].static.show_inactive).toBeUndefined();
+    //
+    expect(config.entities[3].static.label_offset_x).toBeUndefined();
+    expect(config.entities[3].static.show_inactive).toBeUndefined();
+    //
+    expect(config.entities[4].static.label_offset_x).toEqual(75);
+    expect(config.entities[4].static.show_inactive).toBeUndefined();
+    //
+    expect(config.entities[5].static.label_offset_x).toBeUndefined();
+    expect(config.entities[5].static.show_inactive).toBeUndefined();
+    //
+    expect(config.entities[6].static.label_offset_x).toBeUndefined();
+    expect(config.entities[6].static.show_inactive).toEqual(true);
+    //
+    expect(config.entities[7].static.label_offset_x).toBeUndefined();
+    expect(config.entities[7].static.show_inactive).toBeUndefined();
+  });
+});

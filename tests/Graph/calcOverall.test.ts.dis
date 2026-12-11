@@ -1,5 +1,5 @@
 /**
- * Tests for Graph._calcOverall() method.
+ * Tests for Graph::_calcOverall() method.
  *
  * The file is disabled (renamed to *.dis) & thus is not used during a build process;
  * remove the "dis" extension to use it locally in your VSCode devcontainer.
@@ -8,29 +8,41 @@
 import { expect, describe, it, beforeEach } from 'vitest';
 import Graph from '../../src/graph';
 import { aggregateFuncMap } from '../../src/aggregate';
-import { GRAPH_SETTINGS } from './graph';
+import { GRAPH_SETTINGS } from '../common/graph';
+import {
+  HISTORY_NUMERIC,
+  HISTORY_JUNK,
+  HISTORY_ALL_NUMERIC,
+  AGGREGATED_EXPECTED,
+  AGGREGATED_EXPECTED_JUNK,
+} from '../common/history';
+import type { AggregateKey } from '../types/aggregate';
+import { AGGREGATE_FUNCS } from '../types/aggregate';
+import type { HistoryItemType } from '../types/historyItemType';
 
-type AggregateKey = keyof typeof aggregateFuncMap;
+const RESULT_AVG = AGGREGATED_EXPECTED.avg;
 
-const RESULT_AVG = 5.1;
-
-const EXPECTED: Record<AggregateKey, number> = {
-  avg: RESULT_AVG,
-  median: 15.15,
-  min: -50.3,
-  max: 40.4,
-  sum: 20.4,
-  first: 10.1,
-  last: 40.4,
-  delta: 90.7,
-  diff: 30.3,
+const CONVERT_TO_BUCKETS = (
+  history: HistoryItemType[],
+): HistoryItemType[][] => {
+  if (!history.length) {
+    return [];
+  }
+  const mid = Math.ceil(history.length / 2);
+  const buckets: HistoryItemType[][] = [];
+  buckets[0] = history.slice(0, mid);
+  // create empty buckets[1]
+  if (mid < history.length) {
+    buckets[2] = history.slice(mid);
+  }
+  return buckets;
 };
 
-const FUNCS = Object.keys(aggregateFuncMap) as AggregateKey[];
-
-describe("Graph._calcOverall()", () => {
+describe("Graph::_calcOverall()", () => {
   let graph: any;
-  const setAggregateFunc = (func?: any, funcOverall?: any) => {
+  let history: HistoryItemType[][];
+
+  const setAggregateFunc = (func?: string, funcOverall?: string) => {
     graph._aggregateFuncName = func;
     graph._calcPoint = aggregateFuncMap[func as AggregateKey] || aggregateFuncMap['avg'];
 
@@ -44,39 +56,57 @@ describe("Graph._calcOverall()", () => {
       height: GRAPH_SETTINGS.height,
       margin: GRAPH_SETTINGS.margin,
     });
-    graph._history = [{ state: "10.1" }, { state: "20.2" }, { state: "-50.3" }, { state: "40.4" }];
   });
 
   it("empty history", () => {
-    graph._history = [];
-    const result = graph._calcOverall();
+    history = [];
+    const result = graph._calcOverall(history);
     expect(result).toBeUndefined();
   });
 
+  it("history with NaN only", () => {
+    history = CONVERT_TO_BUCKETS(HISTORY_JUNK);
+    const result = graph._calcOverall(history);
+    expect(Number.isNaN(result)).toBe(true);
+  });
+
   it("default aggregateFunc", () => {
-    const result = graph._calcOverall();
-    expect(result).toEqual(RESULT_AVG);
+    history = CONVERT_TO_BUCKETS(HISTORY_NUMERIC);
+    const result = graph._calcOverall(history);
+    expect(result).toBeCloseTo(RESULT_AVG, 6);
   });
 
   it("invalid aggregateFunc", () => {
+    history = CONVERT_TO_BUCKETS(HISTORY_NUMERIC);
     setAggregateFunc('xxx');
-    const result = graph._calcOverall();
-    expect(result).toEqual(RESULT_AVG);
+    const result = graph._calcOverall(history);
+    expect(result).toBeCloseTo(RESULT_AVG, 6);
   });
 
   describe("use aggregateFuncName if overallAggregateFuncName is not defined", () => {
-    for (let funcIndex = 0; funcIndex < FUNCS.length; funcIndex += 1) {
-      const funcName = FUNCS[funcIndex];
-      const expected = EXPECTED[funcName];
+    beforeEach(() => {
+      history = CONVERT_TO_BUCKETS(HISTORY_ALL_NUMERIC);
+    });
+
+    for (let funcIndex = 0; funcIndex < AGGREGATE_FUNCS.length; funcIndex += 1) {
+      const funcName = AGGREGATE_FUNCS[funcIndex];
+      const expected = AGGREGATED_EXPECTED_JUNK[funcName];
 
       it(`common ${funcName}, overall undefined`, () => {
         setAggregateFunc(funcName);
-        // console.log(graph);
-        const result = graph._calcOverall();
+        const result = graph._calcOverall(history);
         if (['max', 'min', 'last', 'first'].includes(funcName)) {
-          expect(result).toEqual(expected);
+          if (!Number.isNaN(expected)) {
+            expect(result).toEqual(expected);
+          } else {
+            expect(Number.isNaN(result)).toBe(true);
+          }
         } else {
-          expect(result).toBeCloseTo(expected, 6);
+          if (!Number.isNaN(expected)) {
+            expect(result).toBeCloseTo(expected, 6);
+          } else {
+            expect(Number.isNaN(result)).toBe(true);
+          }
         }
         expect(graph._aggregateFuncName).toEqual(funcName);
         expect(graph._calcPoint).toEqual(aggregateFuncMap[funcName]);
@@ -86,19 +116,64 @@ describe("Graph._calcOverall()", () => {
     }
   });
 
+  describe("use aggregateFuncName if overallAggregateFuncName is invalid", () => {
+    beforeEach(() => {
+      history = CONVERT_TO_BUCKETS(HISTORY_ALL_NUMERIC);
+    });
+
+    for (let funcIndex = 0; funcIndex < AGGREGATE_FUNCS.length; funcIndex += 1) {
+      const funcName = AGGREGATE_FUNCS[funcIndex];
+      const overallFuncName = 'lastttt';
+      const expected = AGGREGATED_EXPECTED_JUNK[funcName];
+
+      it(`common ${funcName}, overall invalid (${overallFuncName})`, () => {
+        setAggregateFunc(funcName, overallFuncName);
+        const result = graph._calcOverall(history);
+        if (['max', 'min', 'last', 'first'].includes(funcName)) {
+          if (!Number.isNaN(expected)) {
+            expect(result).toEqual(expected);
+          } else {
+            expect(Number.isNaN(result)).toBe(true);
+          }
+        } else {
+          if (!Number.isNaN(expected)) {
+            expect(result).toBeCloseTo(expected, 6);
+          } else {
+            expect(Number.isNaN(result)).toBe(true);
+          }
+        }
+        expect(graph._aggregateFuncName).toEqual(funcName);
+        expect(graph._calcPoint).toEqual(aggregateFuncMap[funcName]);
+        expect(graph._overallAggregateFuncName).toEqual(overallFuncName);
+        expect(graph._overallAggregateFunc).toEqual(aggregateFuncMap[funcName]);
+      });
+    }
+  });
+
   describe("use overallAggregateFuncName if defined, aggregateFuncName is default", () => {
-    for (let overallFuncIndex = 0; overallFuncIndex < FUNCS.length; overallFuncIndex += 1) {
-      const overallFuncName = FUNCS[overallFuncIndex];
-      const expected = EXPECTED[overallFuncName];
+    beforeEach(() => {
+      history = CONVERT_TO_BUCKETS(HISTORY_ALL_NUMERIC);
+    });
+
+    for (let overallFuncIndex = 0; overallFuncIndex < AGGREGATE_FUNCS.length; overallFuncIndex += 1) {
+      const overallFuncName = AGGREGATE_FUNCS[overallFuncIndex];
+      const expected = AGGREGATED_EXPECTED_JUNK[overallFuncName];
 
       it(`common undefined, overall ${overallFuncName}`, () => {
         setAggregateFunc(undefined, overallFuncName);
-        // console.log(graph);
-        const result = graph._calcOverall();
+        const result = graph._calcOverall(history);
         if (['max', 'min', 'last', 'first'].includes(overallFuncName)) {
-          expect(result).toEqual(expected);
+          if (!Number.isNaN(expected)) {
+            expect(result).toEqual(expected);
+          } else {
+            expect(Number.isNaN(result)).toBe(true);
+          }
         } else {
-          expect(result).toBeCloseTo(expected, 6);
+          if (!Number.isNaN(expected)) {
+            expect(result).toBeCloseTo(expected, 6);
+          } else {
+            expect(Number.isNaN(result)).toBe(true);
+          }
         }
         expect(graph._aggregateFuncName).toEqual(undefined);
         expect(graph._calcPoint).toEqual(aggregateFuncMap['avg']);
@@ -109,20 +184,31 @@ describe("Graph._calcOverall()", () => {
   });
 
   describe("use different aggregateFuncName & overallAggregateFuncName", () => {
-    for (let funcIndex = 0; funcIndex < FUNCS.length; funcIndex += 1) {
-      const funcName = FUNCS[funcIndex];
-      for (let overallFuncIndex = 0; overallFuncIndex < FUNCS.length; overallFuncIndex += 1) {
-        const overallFuncName = FUNCS[overallFuncIndex];
-        const expected = EXPECTED[overallFuncName];
+    beforeEach(() => {
+      history = CONVERT_TO_BUCKETS(HISTORY_ALL_NUMERIC);
+    });
+
+    for (let funcIndex = 0; funcIndex < AGGREGATE_FUNCS.length; funcIndex += 1) {
+      const funcName = AGGREGATE_FUNCS[funcIndex];
+      for (let overallFuncIndex = 0; overallFuncIndex < AGGREGATE_FUNCS.length; overallFuncIndex += 1) {
+        const overallFuncName = AGGREGATE_FUNCS[overallFuncIndex];
+        const expected = AGGREGATED_EXPECTED_JUNK[overallFuncName];
 
         it(`common ${funcName}, overall ${overallFuncName}`, () => {
           setAggregateFunc(funcName, overallFuncName);
-          // console.log(graph);
-          const result = graph._calcOverall();
+          const result = graph._calcOverall(history);
           if (['max', 'min', 'last', 'first'].includes(overallFuncName)) {
-            expect(result).toEqual(expected);
+            if (!Number.isNaN(expected)) {
+              expect(result).toEqual(expected);
+            } else {
+              expect(Number.isNaN(result)).toBe(true);
+            }
           } else {
-            expect(result).toBeCloseTo(expected, 6);
+            if (!Number.isNaN(expected)) {
+              expect(result).toBeCloseTo(expected, 6);
+            } else {
+              expect(Number.isNaN(result)).toBe(true);
+            }
           }
           expect(graph._aggregateFuncName).toEqual(funcName);
           expect(graph._calcPoint).toEqual(aggregateFuncMap[funcName]);

@@ -5,22 +5,20 @@
  * remove the "dis" extension to use it locally in your VSCode devcontainer.
  */
 
-import { expect, describe, it, beforeEach } from 'vitest';
+import { expect, describe, it } from 'vitest';
 import { migrateYaxisConfig } from '../../src/migrate';
-import { OTHER_OPTIONS } from '../otherOptions';
+import { OTHER_OPTIONS } from '../common/otherOptions';
 
 const OPTIONS_PRIMARY = {
   old: {
     upper_bound: 345,
     min_bound_range: 10,
     decimals_primary_labels: 2,
-    value_factor: 1,
   },
   new: {
     upper_bound: 345,
     min_bound_range: 10,
     decimals: 2,
-    value_factor: 1,
   },
 };
 
@@ -53,8 +51,9 @@ const VARIANTS: any[] = [
   ////////////////////////////
   {
     descr: 'options for primary Y-axis',
-    conf: {...OPTIONS_PRIMARY.old},
+    conf: {...OPTIONS_PRIMARY.old, value_factor: 1 },
     expected: {
+      value_factor: 1,
       y_axis: {
         primary: {...OPTIONS_PRIMARY.new},
       },
@@ -74,8 +73,10 @@ const VARIANTS: any[] = [
     conf: {
       ...OPTIONS_PRIMARY.old,
       ...OPTIONS_SECONDARY.old,
+      value_factor: 1,
     },
     expected: {
+      value_factor: 1,
       y_axis: {
         primary: {...OPTIONS_PRIMARY.new},
         secondary: {...OPTIONS_SECONDARY.new},
@@ -86,11 +87,13 @@ const VARIANTS: any[] = [
   {
     descr: 'options are already migrated for primary Y-axis',
     conf: {
+      value_factor: 1,
       y_axis: {
         primary: {...OPTIONS_PRIMARY.new},
       },
     },
     expected: {
+      value_factor: 1,
       y_axis: {
         primary: {...OPTIONS_PRIMARY.new},
       },
@@ -99,11 +102,13 @@ const VARIANTS: any[] = [
   {
     descr: 'options are already migrated for secondary Y-axis',
     conf: {
+      value_factor: 1,
       y_axis: {
         secondary: {...OPTIONS_SECONDARY.new},
       },
     },
     expected: {
+      value_factor: 1,
       y_axis: {
         secondary: {...OPTIONS_SECONDARY.new},
       },
@@ -112,12 +117,14 @@ const VARIANTS: any[] = [
   {
     descr: 'options are already migrated for both Y-axes',
     conf: {
+      value_factor: 1,
       y_axis: {
         primary: {...OPTIONS_PRIMARY.new},
         secondary: {...OPTIONS_SECONDARY.new},
       },
     },
     expected: {
+      value_factor: 1,
       y_axis: {
         primary: {...OPTIONS_PRIMARY.new},
         secondary: {...OPTIONS_SECONDARY.new},
@@ -129,11 +136,13 @@ const VARIANTS: any[] = [
     descr: 'mixed options for primary Y-axis',
     conf: {
       ...OPTIONS_PRIMARY.old,
+      value_factor: 1,
       y_axis: {
         primary: {...OPTIONS_PRIMARY.new},
       },
     },
     expected: {
+      value_factor: 1,
       y_axis: {
         primary: {...OPTIONS_PRIMARY.new},
       },
@@ -143,11 +152,13 @@ const VARIANTS: any[] = [
     descr: 'one old option for primary Y-axis',
     conf: {
       lower_bound: '~456',
+      value_factor: 1,
       y_axis: {
         primary: {...OPTIONS_PRIMARY.new},
       },
     },
     expected: {
+      value_factor: 1,
       y_axis: {
         primary: {
           lower_bound: '~456',
@@ -160,11 +171,13 @@ const VARIANTS: any[] = [
     descr: 'one old option for secondary Y-axis',
     conf: {
       upper_bound_secondary: 1000,
+      value_factor: 1,
       y_axis: {
         secondary: {...OPTIONS_SECONDARY.new},
       },
     },
     expected: {
+      value_factor: 1,
       y_axis: {
         secondary: {
           upper_bound: 1000,
@@ -177,11 +190,13 @@ const VARIANTS: any[] = [
     descr: 'mixed options for secondary Y-axis',
     conf: {
       ...OPTIONS_SECONDARY.old,
+      value_factor: 1,
       y_axis: {
         secondary: {...OPTIONS_SECONDARY.new},
       },
     },
     expected: {
+      value_factor: 1,
       y_axis: {
         secondary: {...OPTIONS_SECONDARY.new},
       },
@@ -192,12 +207,14 @@ const VARIANTS: any[] = [
     conf: {
       ...OPTIONS_PRIMARY.old,
       ...OPTIONS_SECONDARY.old,
+      value_factor: 1,
       y_axis: {
         primary: {...OPTIONS_PRIMARY.new},
         secondary: {...OPTIONS_SECONDARY.new},
       },
     },
     expected: {
+      value_factor: 1,
       y_axis: {
         primary: {...OPTIONS_PRIMARY.new},
         secondary: {...OPTIONS_SECONDARY.new},
@@ -209,9 +226,11 @@ const VARIANTS: any[] = [
     descr: 'options for primary Y-axis, null option for secondary Y-axis',
     conf: {
       ...OPTIONS_PRIMARY.old,
+      value_factor: 1,
       upper_bound_secondary: null,
     },
     expected: {
+      value_factor: 1,
       y_axis: {
         primary: {...OPTIONS_PRIMARY.new},
       },
@@ -222,10 +241,34 @@ const VARIANTS: any[] = [
     conf: {
       ...OPTIONS_SECONDARY.old,
       lower_bound: null,
+      value_factor: 1,
     },
     expected: {
+      value_factor: 1,
       y_axis: {
         secondary: {...OPTIONS_SECONDARY.new},
+      },
+    },
+  },
+  ////////////////////////////
+  {
+    descr: 'option for primary Y-axis - null in object, global defined',
+    conf: {
+      upper_bound: 345,
+      value_factor: 1,
+      y_axis: {
+        primary: {
+          upper_bound: null,
+          min_bound_range: 10,
+          decimals: 2,
+          value_factor: 2,
+        },
+      },
+    },
+    expected: {
+      value_factor: 1,
+      y_axis: {
+        primary: {...OPTIONS_PRIMARY.new, value_factor: 2},
       },
     },
   },
@@ -234,7 +277,7 @@ const VARIANTS: any[] = [
 describe("migrateYaxisConfig()", () => {
   VARIANTS.forEach((variant) => {
     it(variant.descr, () => {
-      const config = {...variant.conf};
+      const config = structuredClone(variant.conf);
       const res = migrateYaxisConfig(config);
       expect(res).toEqual(variant.expected);
     });

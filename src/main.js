@@ -20,20 +20,29 @@ import {
   ONE_HOUR,
   MAX_BARS,
   DEFAULT_GRAPH_HEIGHT,
-  DEFAULT_MARGIN,
-  NBSP,
+  DEFAULT_GRAPH_WIDTH,
+  DEFAULT_LINE_WIDTH,
+  DEFAULT_STATIC_VALUE_LABEL_OFFSET_X,
+  NBSP, LONG_DASH,
 } from './const';
 import {
+  fallbackUndefinedNull,
   isNumeric,
   isNumericEntity,
   isEntryAnimated,
   getIntervalEndDate,
   getBoundsForCustomZeroPosition,
+  getBoundsForMinRange,
   parseOverallFuncName,
   isOverallState,
+  getObjectAttr,
+  isObjectAttr,
 } from './others';
 import {
-  getMin, getAvg, getMax,
+  getExtrema,
+  getAvg,
+} from './aggregate';
+import {
   getMilli,
   compress, decompress,
   getFirstDefinedItem,
@@ -45,6 +54,11 @@ import {
   computeEntityName,
   entityNamesChanged,
 } from './entityName';
+import {
+  prepareCachedHistory,
+  alignFetchedWithCurrent,
+  transformFetchedPoints,
+} from './history';
 
 const isUnavailableState = value => ['unavailable'].includes(value);
 
@@ -76,13 +90,13 @@ export default class MiniGraphCard extends LitElement {
     // array of erroneous entity_ids
     this._loggedEntityErrors = [];
 
-    // array of flags: true if an entity config contains a valid `static_value` option,
+    // array of flags: true if an entity config contains a valid 'static_value' option,
     // false otherwise
     this._isStaticValue = [];
     // set once to "true" when a history is set for a particular entry[index] with static_value
     this._staticValueUpdated = [];
 
-    // array of flags: true if an entry represents a static_value with `show_static_inactive: true`,
+    // array of flags: true if an entry represents a static_value with 'static.show_inactive: true',
     // false otherwise
     this._isShowStaticInactive = [];
 
@@ -105,7 +119,7 @@ export default class MiniGraphCard extends LitElement {
     this._preservedOrder = [];
 
     // margins for a graph container
-    this._graphMargin = [DEFAULT_MARGIN, DEFAULT_MARGIN];
+    this._graphMargin = [DEFAULT_LINE_WIDTH, DEFAULT_LINE_WIDTH];
 
     // array of hide_unit flags for mapped values (processing state_map)
     this._mappedHideUnit = [];
@@ -226,17 +240,19 @@ export default class MiniGraphCard extends LitElement {
   * @returns {object} min & max "line_width" values
   */
   _getMinMaxLineWidth() {
+    const defaultValue = fallbackUndefinedNull(this.config.line_width, DEFAULT_LINE_WIDTH);
     const arr = this.config.entities
       .filter(entityConfig => entityConfig.show_graph !== false)
       .map((entityConfig) => {
         const value = entityConfig.line_width;
         return isNumeric(value)
-          ? value : this.config.line_width;
+          ? value
+          : defaultValue;
       });
     if (arr.length === 0) {
       return ({
-        min: this.config.line_width,
-        max: this.config.line_width,
+        min: defaultValue,
+        max: defaultValue,
       });
     }
     return ({
@@ -361,10 +377,10 @@ export default class MiniGraphCard extends LitElement {
       entityConfig => isNumeric(entityConfig.static_value),
     );
 
-    // check if an entry represents a static_value with `show_static_inactive: true`
+    // check if an entry represents a static_value with 'static.show_inactive: true'
     this._isShowStaticInactive = this.config.entities.map(
-      (entityConfig, index) => this._isStaticValue[index]
-        && entityConfig.show_static_inactive === true,
+      (entityConfig, index) => Boolean(this._isStaticValue[index]
+        && entityConfig.static && entityConfig.static.show_inactive === true),
     );
 
     // check if an entry's graph is "bars"
@@ -432,7 +448,7 @@ export default class MiniGraphCard extends LitElement {
       max: max_line_width,
     } = this._getMinMaxLineWidth();
     this._graphMargin = this.visibleBarEntities.length === this.visibleEntities.length
-      ? [DEFAULT_MARGIN, DEFAULT_MARGIN]
+      ? [DEFAULT_LINE_WIDTH, DEFAULT_LINE_WIDTH]
       : this.config.show.fill
         ? [0, max_line_width]
         : [min_line_width, max_line_width];
@@ -450,7 +466,7 @@ export default class MiniGraphCard extends LitElement {
     return this.config.entities.map(
       (entityConfig, index) => new Graph({
         graphType: this._isBarGraph[index] ? 'bar' : 'line',
-        width: 500,
+        width: DEFAULT_GRAPH_WIDTH,
         height,
         margin: this._graphMargin,
         hours_to_show: this.config.hours_to_show,
@@ -471,6 +487,7 @@ export default class MiniGraphCard extends LitElement {
           entityConfig.baseline,
           this.config.baseline,
         ),
+        tension: this.config.tension,
         invert: this._isInverted[index],
       }),
     );
@@ -504,7 +521,7 @@ export default class MiniGraphCard extends LitElement {
       // Not a big problem since the method is needed in a very rare case
       return isNumericEntity(this._hass, entity);
     }
-    // processing a possible `static_value` entry
+    // processing a possible 'static_value' entry
     return false;
   }
 
@@ -855,7 +872,7 @@ export default class MiniGraphCard extends LitElement {
     const iconColor = icon_color || (icon_adaptive_color ? this.color : undefined);
     const stateObj = this.entity[0];
     // HA resolves an entity icon (incl. icon translations, e.g. for device classes);
-    // a static value without an `icon` option gets the default sensor icon
+    // a static value without an 'icon' option gets the default sensor icon
     const resolvedIcon = !stateObj && !icon ? 'mdi:eye' : icon;
 
     return html`
@@ -925,28 +942,6 @@ export default class MiniGraphCard extends LitElement {
     `;
   }
 
-  /**
-  * Returns an object attribute value
-  * @returns {any} Value of an attribute/subattribute
-  * @param obj stateObj.attributes
-  * @param path Attribute defined as either a singular attribute or a tree-like path
-  */
-  getObjectAttr(obj, path) {
-    if (!obj) {
-      return;
-    }
-    return path.split('.').reduce((res, key) => res && res[key], obj);
-  }
-
-  /**
-  * Check if an attribute path represents a nested object path (contains a dot separator)
-  * @returns {boolean} True if a path contains a dot separator, false otherwise
-  * @param {string} path Attribute defined as either a singular attribute or a tree-like path
-  */
-  isObjectAttr(path) {
-    return path.includes('.');
-  }
-
   /** Returns a state/attribute value or a static_value
   * @returns {any} value of a state/attribute or a static_value
   * @param {number} index Index of an entry in config.entities
@@ -954,7 +949,8 @@ export default class MiniGraphCard extends LitElement {
   getEntityState(index) {
     const { config } = this;
     const entityConfig = config.entities[index];
-    const isStateLast = config.show.state === 'last';
+    const isStateLast = config.show.state === 'last'
+      && entityConfig.show_graph !== false; // graph cannot be hidden
     const isStateOverall = isOverallState(config.show.state);
 
     // process "overall" value
@@ -1003,7 +999,7 @@ export default class MiniGraphCard extends LitElement {
     // process current attribute's value
     if (entityConfig.attribute) {
       // current attribute value
-      return this.getObjectAttr(stateObj.attributes, entityConfig.attribute);
+      return getObjectAttr(stateObj.attributes, entityConfig.attribute);
     }
     // process current state's value
     return stateObj.state;
@@ -1207,7 +1203,7 @@ export default class MiniGraphCard extends LitElement {
         ${this.config.entities.map((entityConfig, index) => {
           if (!this._isStaticValue[index]
             || entityConfig.show_static_value_label === false
-            || this._isBarGraph[index]) {
+            || this._isBarGraph[index] /* static labels not shown for bars */) {
             return html``;
           }
 
@@ -1221,7 +1217,11 @@ export default class MiniGraphCard extends LitElement {
             return html``;
           }
 
-          const offset = this.config.static_value_label_offset; // offset in %
+          const offset = getFirstDefinedItem( // offset in %
+            entityConfig.static && entityConfig.static.label_offset_x,
+            this.config.static && this.config.static.label_offset_x,
+            DEFAULT_STATIC_VALUE_LABEL_OFFSET_X,
+          );
 
           const color = this.config.entities[index].state_adaptive_color
             ? this.computeColor(staticValue, index)
@@ -1311,6 +1311,7 @@ export default class MiniGraphCard extends LitElement {
     const lineWidth = getFirstDefinedItem(
       this.config.entities[index].line_width,
       this.config.line_width,
+      DEFAULT_LINE_WIDTH,
     );
     const path = svg`
       <path
@@ -1393,6 +1394,7 @@ export default class MiniGraphCard extends LitElement {
     const radius = getFirstDefinedItem(
       this.config.entities[index].line_width,
       this.config.line_width,
+      DEFAULT_LINE_WIDTH,
     ) * 1.25;
 
     return svg`
@@ -1483,7 +1485,8 @@ export default class MiniGraphCard extends LitElement {
   /**
   * Renders bars for a particular entity/static value
   * @returns {SVGTemplateResult} SVG element
-  * @param {Array} bars Array of bars for a particular entity/static value
+  * @param {{ width: number, items: Array<object> }} bars Bars for a particular
+  * entity/static value
   * @param {number} index Index of an entry in config.entities
   */
   renderSvgBars(bars, index) {
@@ -1507,6 +1510,9 @@ export default class MiniGraphCard extends LitElement {
     barStyle += 'stroke-opacity: var(--mcg-bar-seam-opacity, 0.3);';
 
     const renderedItems = items.map((bar, i) => {
+      if (Number.isNaN(bar.value)) {
+        return svg``;
+      }
       const color = this.computeColor(bar.value, index);
       return svg`
         <rect class='bar' x=${bar.x} y=${bar.y}
@@ -1560,7 +1566,10 @@ export default class MiniGraphCard extends LitElement {
     const { show } = this.config;
     const reversed = show.graph_order === 'reversed';
     return svg`
-      <svg width='100%' height=${height !== 0 ? '100%' : 0} viewBox='0 0 500 ${height}'
+      <svg
+        width='100%'
+        height=${height !== 0 ? '100%' : 0}
+        viewBox='0 0 ${DEFAULT_GRAPH_WIDTH} ${height}'
         preserveAspectRatio="xMidYMin meet"
         @click=${e => e.stopPropagation()}>
         <g>
@@ -1619,9 +1628,10 @@ export default class MiniGraphCard extends LitElement {
       const oneMinute = group_by !== 'interval' ? 60000 : 0;
 
       const now = this.getIntervalEndDate();
-      // current time (not mutated)
+
+      // current time (not aligned to an interval)
       // needed to show a time with a yesterday's date if hours_to_show>=24
-      const nowPersistent = new Date(now.getTime());
+      const nowExact = this.getIntervalEndDate(true);
 
       now.setMilliseconds(now.getMilliseconds() - oneMinute - interval * count);
       end = formatDateTime(
@@ -1631,13 +1641,13 @@ export default class MiniGraphCard extends LitElement {
         this._datetimeFormatDateOptions,
         this._datetimeFormatTimeOptions,
         this._hass,
-        nowPersistent,
+        nowExact,
       );
 
       const smoothingType = this._graphSmoothing[entityIndex];
-      const isFirstPointAnInterval = isBar || smoothingType === true;
+      const isFirstPointAnInterval = isBar || smoothingType === 'quadratic';
 
-      // note that for a "2-points" smoothed line graph - bucketIndex is always >0
+      // note that for a "2-points" smoothed line graph ('quadratic') - bucketIndex is always >0
       if (bucketIndex > 0 || isFirstPointAnInterval) {
         now.setMilliseconds(now.getMilliseconds() + oneMinute - interval);
         start = formatDateTime(
@@ -1647,7 +1657,7 @@ export default class MiniGraphCard extends LitElement {
           this._datetimeFormatDateOptions,
           this._datetimeFormatTimeOptions,
           this._hass,
-          nowPersistent,
+          nowExact,
         );
       }
     }
@@ -1830,18 +1840,22 @@ export default class MiniGraphCard extends LitElement {
           <div class="info__item">
             <span class="info__item__type">${entry.type}</span>
             <span class="info__item__value">
-              ${this.computeStateWithUom(entry.state, { index: 0, origin: 'info' }, hideUnit)}
+              ${entry.state === null
+                ? LONG_DASH
+                : this.computeStateWithUom(entry.state, { index: 0, origin: 'info' }, hideUnit)}
             </span>
             <span class="info__item__time">
               ${entry.type !== 'avg'
-                ? formatDateTime(
-                    new Date(entry.last_changed),
-                    this.config,
-                    this.datetimeFormatFromCfgParsed,
-                    this._datetimeFormatDateOptions,
-                    this._datetimeFormatTimeOptions,
-                    this._hass,
-                  )
+                ? entry.last_changed === null
+                  ? LONG_DASH
+                  : formatDateTime(
+                      new Date(entry.last_changed),
+                      this.config,
+                      this.datetimeFormatFromCfgParsed,
+                      this._datetimeFormatDateOptions,
+                      this._datetimeFormatTimeOptions,
+                      this._hass,
+                    )
                 : ''}
             </span>
           </div>
@@ -2036,7 +2050,7 @@ export default class MiniGraphCard extends LitElement {
         } else {
           // retrieving a native unit
           const { attribute } = this.config.entities[index];
-          if (!attribute || !this.isObjectAttr(attribute)) {
+          if (!attribute || !isObjectAttr(attribute)) {
             // any cases except an object attribute
             let parts;
             if (attribute) {
@@ -2099,8 +2113,8 @@ export default class MiniGraphCard extends LitElement {
 
         // note: no usual need to map the "unavailable" word
         if (!stateMap && !isUnavailableState(inState)) {
-          log(`value [${inState}] not found in state_map: `
-            + `[${getStringifiedValue(stateMapArray)}]`); // ?? { isError: false }
+          log(`value [${inState}] not found in state_map:`
+            + ` [${getStringifiedValue(stateMapArray)}]`);
         }
       } else {
         // relaxed mode - state_map presumably contains particular values to be "re-labeled"
@@ -2349,7 +2363,7 @@ export default class MiniGraphCard extends LitElement {
           );
         }
 
-        if (attribute && !this.isObjectAttr(attribute)) {
+        if (attribute && !isObjectAttr(attribute)) {
           // formatting not-object attribute
           const attrParts = this._hass.formatEntityAttributeValueToParts(
             stateObj,
@@ -2359,7 +2373,7 @@ export default class MiniGraphCard extends LitElement {
           const partValue = attrParts.find(part => part.type === 'value');
           const value = partValue && partValue.value;
           return value;
-        } else if (attribute && this.isObjectAttr(attribute)) {
+        } else if (attribute && isObjectAttr(attribute)) {
           // formatting object attribute - similar to Y-axis labels
           return formatNumber(
             state,
@@ -2410,7 +2424,7 @@ export default class MiniGraphCard extends LitElement {
     if (!entityId && this._isStaticValue[index]) {
       // processing static_value
       return { directOrder: true, delimiter: '' };
-    } else if (!attribute || !this.isObjectAttr(attribute)) {
+    } else if (!attribute || !isObjectAttr(attribute)) {
       // processing entity, any cases except an object attribute
       const stateObj = this._hass.states[entityId];
       if (!stateObj || isUnavailableState(stateObj.state)) {
@@ -2477,6 +2491,10 @@ export default class MiniGraphCard extends LitElement {
 
     // get a state/attribute value or a static_value
     const state = this.computeState(inState, context);
+    if (Number.isNaN(inState)) {
+      // do not add a unit for "NaN"
+      return state;
+    }
 
     // get a unit
     // account a possible state_map.map.hide_unit option
@@ -2550,7 +2568,7 @@ export default class MiniGraphCard extends LitElement {
           // - reduce history arrays;
           // - calc coords[] data;
           // - calc max/min values
-          this.Graph[i].update(end);
+          this.Graph[i].update(end.getTime());
         }
       });
     }
@@ -2563,16 +2581,22 @@ export default class MiniGraphCard extends LitElement {
       // index of a bar (only used for bars & only increments if a particular graph to be shown)
       let graphPos = 0;
       this.entity.forEach((stateObj, i) => {
-        if ((!stateObj && !this._isStaticValue[i])
-          || this.Graph[i].coords.length === 0) {
+        const entityConfig = config.entities[i];
+        if ((!stateObj && !this._isStaticValue[i]) // static line
+          || !this.Graph[i].hasCoords // Graph coords are empty
+          // displaying of a graph is off
+          || entityConfig.show_graph === false) {
           return;
         }
 
         // renew max/min values in Graph[i] object
-        const bound = config.entities[i].y_axis === 'secondary'
+        const bound = entityConfig.y_axis === 'secondary'
           ? this.boundSecondary
           : this.bound;
         [this.Graph[i].min, this.Graph[i].max] = [bound[0], bound[1]];
+
+        // calculate Y coordinates
+        this.Graph[i].updateCoords();
 
         if (this._isBarGraph[i]) {
           // bar graph
@@ -2580,19 +2604,20 @@ export default class MiniGraphCard extends LitElement {
           graphPos += 1;
         } else {
           // line graph
-          const line = this.Graph[i].getPath();
-          if (config.entities[i].show_line !== false) this.line[i] = line;
-          if (config.show.fill
-            && config.entities[i].show_fill !== false) this.fill[i] = this.Graph[i].getFill(line);
-          if (config.show.points && (config.entities[i].show_points !== false)) {
+          const buildLine = entityConfig.show_line !== false;
+          const buildFill = !!(config.show.fill && entityConfig.show_fill !== false);
+          const { line, fill } = this.Graph[i].getLineAndFill({ buildLine, buildFill });
+          this.line[i] = line;
+          this.fill[i] = fill;
+          if (config.show.points && entityConfig.show_points !== false) {
             this.points[i] = this.Graph[i].getPoints();
           }
           if ((config.color_thresholds.length > 0
-            || (config.entities[i].color_thresholds
-                && config.entities[i].color_thresholds.length > 0))
-            && !config.entities[i].color)
+            || (entityConfig.color_thresholds && entityConfig.color_thresholds.length > 0))
+            && !entityConfig.color) {
             this.gradient[i] = this.Graph[i]
-              .computeGradient(config.entities[i].color_thresholds || config.color_thresholds);
+              .computeGradient(entityConfig.color_thresholds || config.color_thresholds);
+          }
         }
       });
       this.line = [...this.line]; // force the card's re-rendering
@@ -2606,7 +2631,7 @@ export default class MiniGraphCard extends LitElement {
   /**
    * Calculate a boundary
    * @param {'min'|'max'} type Type of boundary
-   * @param {Array<Object>} series Array of Graph objects
+   * @param {Array<object>} series Array of Graph objects
    * @param {number|undefined} configVal User-defined boundary (clean number)
    * @param {boolean} isSoft True if the boundary is soft, false otherwise
    * @param {number} fallback Default boundary if series is empty
@@ -2619,32 +2644,48 @@ export default class MiniGraphCard extends LitElement {
       throw new Error(error);
     }
 
+    // Max/min values from a Graph object can be NaN - filter them out
+    const validGraphValues = series
+      .map(ele => ele[type])
+      .filter(val => !Number.isNaN(val));
+
     if (configVal === undefined) {
       // dynamic boundary depending on values
+      if (validGraphValues.length === 0) {
+        // no valid coords in Graph - use a fallback
+        return fallback;
+      }
       // take a max/min value out of ["max/min value of each Graph object"]
-      const computed = Math[type](...series.map(ele => ele[type]));
-      return isNumeric(computed) ? computed : fallback;
+      const computed = Math[type](...validGraphValues);
+      return isNumeric(computed) // just in case
+        ? computed
+        : fallback;
     }
+
     if (!isSoft) {
-      // fixed boundary
-      // take a user defined boundary
+      // fixed boundary - take a user defined boundary
       return configVal;
     }
+
     // soft boundary (respecting out of range values)
+    if (validGraphValues.length === 0) {
+      // no valid coords in Graph - take a user defined boundary
+      return configVal;
+    }
     // take a max/min value out of ["user-defined boundary", "max/min value of each Graph object"]
-    return Math[type](configVal, ...series.map(ele => ele[type]));
+    return Math[type](configVal, ...validGraphValues);
   }
 
   /**
    * Calculate boundaries for a particular Y-axis
-   * @param {Array<Object>} series Array of Graph objects
+   * @param {Array<object>} series Array of Graph objects
    * associated with a particular Y-axis
    * @param {number|undefined} lowerBound User-defined min boundary (clean number)
    * @param {number|undefined} upperBound User-defined max boundary (clean number)
    * @param {boolean} isSoftLowerBound "Soft" flag for user-defined min boundary
    * @param {boolean} isSoftUpperBound "Soft" flag for user-defined max boundary
    * @param {Array<number>} fallback Default boundaries if series is empty
-   * @param {number} minRange Constraint to define a minimal range
+   * @param {number|undefined} minRange Constraint to define a minimal range
    * @returns {Array<number>} Calculated boundaries
    */
   getBoundaries(
@@ -2657,38 +2698,32 @@ export default class MiniGraphCard extends LitElement {
     minRange,
   ) {
     // calculate max/min boundaries
-    let boundary = [
+    let [lower, upper] = [
       this.getBoundary('min', series, lowerBound, isSoftLowerBound, fallback[0]),
       this.getBoundary('max', series, upperBound, isSoftUpperBound, fallback[1]),
     ];
 
+    // prevent "upper < lower" case:
+    // may only happen when user defined either lower_bound or upper_bound
+    if (lower > upper) {
+      if (lowerBound !== undefined) {
+        upper = lower;
+      } else if (upperBound !== undefined) {
+        lower = upper;
+      }
+    }
+    let boundary = [lower, upper];
+
     // re-calculate boundaries using a defined constraint
     if (minRange) {
-      const currentRange = Math.abs(boundary[0] - boundary[1]);
-      const diff = parseFloat(minRange) - currentRange;
-
-      if (diff > 0) {
-        const weights = [
-          lowerBound !== undefined && !isSoftLowerBound || upperBound === undefined
-            ? 0
-            : 1,
-          upperBound !== undefined && !isSoftUpperBound || lowerBound === undefined
-            ? 0
-            : 1,
-        ];
-        const sum = weights[0] + weights[1];
-        if (sum > 0) {
-          boundary = [
-            boundary[0] - diff * weights[0] / sum,
-            boundary[1] + diff * weights[1] / sum,
-          ];
-        } else {
-          boundary = [
-            boundary[0] - diff / 2,
-            boundary[1] + diff / 2,
-          ];
-        }
-      }
+      boundary = getBoundsForMinRange(
+        boundary,
+        lowerBound,
+        upperBound,
+        isSoftLowerBound,
+        isSoftUpperBound,
+        minRange,
+      );
     }
 
     return boundary;
@@ -2697,10 +2732,10 @@ export default class MiniGraphCard extends LitElement {
   /**
    * Update boundaries for all Y-axes: analyze max/min values from Graph objects,
    * account user-defined lower/upper_bound values
-   * @param {object} config Config object
    * @returns {void}
    */
-  updateBounds({ config } = this) {
+  updateBounds() {
+    const { config } = this;
     // function to extract user-defined bounds
     const extract = boundObj => ([
       boundObj ? boundObj.value : undefined,
@@ -2777,14 +2812,21 @@ export default class MiniGraphCard extends LitElement {
    */
   async updateEntity(stateObj, index, start, end) {
     const entityConfig = this.config.entities[index];
+    const entityId = entityConfig.entity;
+    const stateMapConfig = this._entityStateMap[index];
+    const isStateMapStrictMode = stateMapConfig && stateMapConfig.keep_values !== true;
+    // "overall" value is shown for this entity
+    const isStateOverall = (index === 0 || entityConfig.show_state)
+      && isOverallState(this.config.show.state);
 
     if ((!stateObj && !this._isStaticValue[index])
       // skip static values which are not queued
       || (!stateObj && this._isStaticValue[index] && !this.updateQueue.includes(`static_value-${index}`))
       // skip entities which are not queued
-      || (stateObj && !this.updateQueue.includes(`${stateObj.entity_id}-${index}`))
+      || (stateObj && !this.updateQueue.includes(`${entityId}-${index}`))
       // do not process a history if no graph is displayed
-      || entityConfig.show_graph === false
+      // unless "overall" value is displayed
+      || (entityConfig.show_graph === false && !isStateOverall)
     ) return;
 
     if (this._isStaticValue[index]) {
@@ -2799,53 +2841,35 @@ export default class MiniGraphCard extends LitElement {
 
     // process an entity
     // remove a corresponding entry from a queue for a processed entity
-    this.updateQueue = this.updateQueue.filter(entry => entry !== `${stateObj.entity_id}-${index}`);
+    this.updateQueue = this.updateQueue.filter(entry => entry !== `${entityId}-${index}`);
 
     let stateHistory = [];
     let fetchStart = start;
     let skipInitialState = false;
-
-    // cache is converted with state_map
-    let isCacheConverted = false;
+    let isCacheConverted = false; // is cache converted with state_map
 
     const history = this.config.cache
-      ? await this.getCache(`${stateObj.entity_id}_${index}`, this.config.compress)
+      ? await this.getCache(`${entityId}_${index}`, this.config.compress)
       : undefined;
     if (history && history.hours_to_show === this.config.hours_to_show) {
-      // process a cached history
-      stateHistory = history.data;
-      isCacheConverted = history.state_map_converted === true;
-
-      let currDataIndex = stateHistory.findIndex(item => new Date(item.last_changed) > start);
-      if (currDataIndex !== -1) {
-        if (currDataIndex > 0) {
-          // include previous item
-          currDataIndex -= 1;
-          // but change it's last changed time
-          stateHistory[currDataIndex].last_changed = start;
-        }
-
-        // delete everything before the found point
-        stateHistory = stateHistory.slice(currDataIndex);
-        // skip initial state when fetching recent/not-cached data
-        skipInitialState = true;
-
-        const lastFetched = new Date(history.last_fetched);
-        fetchStart = new Date(lastFetched - 1);
-      } else {
-        // there were no states which could be used in current graph so clearing
-        stateHistory = [];
-      }
+      // process a сached history
+      ({
+        history: stateHistory,
+        isCacheConverted, // is cache converted with state_map
+        skipInitialState,
+        fetchStart, // reviewed "fetch start" time
+      } = prepareCachedHistory(history, start));
     }
 
     // fetch recent history
     let fetchedHistory = await this.fetchRecent(
-      stateObj.entity_id,
+      entityId,
       fetchStart,
       end,
       entityConfig.attribute ? false : skipInitialState,
       !!entityConfig.attribute,
     );
+    // console.log("hist: fetchedHistory", fetchedHistory);
 
     // just in case
     if (!fetchedHistory || fetchedHistory.length === 0 || fetchedHistory[0].length === 0) {
@@ -2853,104 +2877,34 @@ export default class MiniGraphCard extends LitElement {
     }
 
     // check if the latest point corresponds to the current state
-    let isLastItemTakenFromCache = false;
-    let lastHistoryItem;
-    if (fetchedHistory[0].length > 0) {
-      // taken from fetched history
-      lastHistoryItem = fetchedHistory[0][fetchedHistory[0].length - 1];
-    } else {
-      // taken from cache
-      isLastItemTakenFromCache = stateHistory.length > 0;
-      lastHistoryItem = isLastItemTakenFromCache
-        ? stateHistory[stateHistory.length - 1]
-        : null;
-    }
-
-    // current value of state/attribute
-    let currentValue = entityConfig.attribute
-      ? this.getObjectAttr(stateObj.attributes, entityConfig.attribute)
-      : stateObj.state;
-
-    // process state_map
-    // null if state_map is undefined or has an empty map array
-    const stateMapConfig = this._entityStateMap[index];
-    const isStateMapStrictMode = stateMapConfig && stateMapConfig.keep_values !== true;
-    if (isCacheConverted && isStateMapStrictMode) {
-      const mock = { state: currentValue };
-      this._convertState(mock, stateMapConfig);
-      // get a converted currentValue (index)
-      currentValue = mock.state;
-    }
-
-    // last value of state/attribute from history
-    let lastHistoryValue = lastHistoryItem
-      ? entityConfig.attribute && lastHistoryItem.attributes
-        ? this.getObjectAttr(lastHistoryItem.attributes, entityConfig.attribute)
-        : lastHistoryItem.state
-      : null;
-    if (lastHistoryValue && isLastItemTakenFromCache
-      && isCacheConverted && isStateMapStrictMode) {
-      const mock = { state: lastHistoryValue };
-      this._convertState(mock, stateMapConfig);
-      // get a converted last value (index)
-      lastHistoryValue = mock.state;
-    }
-
-    // if the latest record from the history does not correspond to the current state/attribute
-    // - add the current state/attribute to the history
-    // (may happen since data in recorder may be not ready yet)
-    if (lastHistoryValue !== currentValue) {
-      fetchedHistory[0].push({
-        entity_id: stateObj.entity_id,
-        state: stateObj.state,
-        last_changed: stateObj.last_changed,
-        last_updated: stateObj.last_updated,
-        attributes: stateObj.attributes,
-      });
-    }
+    // manually add the current state if latest point & current state are different
+    alignFetchedWithCurrent(
+      fetchedHistory[0],
+      stateHistory,
+      stateObj,
+      entityConfig.attribute,
+      stateMapConfig,
+      isStateMapStrictMode,
+      isCacheConverted,
+    );
 
     if (fetchedHistory[0] && fetchedHistory[0].length > 0) {
-      /**
-       * Seems that some old HA versions could not handle properly
-       * a combination of "retrieve a history for attributes" & "skipInitialState=true".
-       * As a workaround, it was implemented a hack: pass "skipInitialState=false" when
-       * requesting a history for attributes, and then delete the 1st point ("initial state")
-       * if skipInitialState=true.
-       * In newer versions of HA (at least in 2026.8), the workaround is not required,
-       * the mentioned combination is handled properly.
-       * Yet the workaround stays for a compatibility with old HA versions.
-       */
-      if (entityConfig.attribute && skipInitialState) {
-        fetchedHistory[0].shift();
-      }
-
-      // check if we should convert states to numeric values
-      if (stateMapConfig || entityConfig.attribute) {
-        fetchedHistory[0].forEach((item) => {
-          if (entityConfig.attribute) {
-            // eslint-disable-next-line no-param-reassign
-            item.state = this.getObjectAttr(item.attributes, entityConfig.attribute);
-            // eslint-disable-next-line no-param-reassign
-            delete item.attributes;
-          }
-          if (stateMapConfig && isStateMapStrictMode) {
-            this._convertState(item, stateMapConfig);
-          }
-        });
-      }
-
-      const processedPoints = fetchedHistory[0]
-        .filter(item => !Number.isNaN(parseFloat(item.state)));
-      const formattedPoints = processedPoints.map(item => ({
-        last_changed: entityConfig.attribute ? item.last_updated : item.last_changed,
-        state: item.state,
-      }));
+      // transform a fetched history to an array of valid values
+      const formattedPoints = transformFetchedPoints(
+        fetchedHistory[0],
+        entityConfig.attribute,
+        stateMapConfig,
+        isStateMapStrictMode,
+        skipInitialState,
+      );
+      // join with a cached history
       stateHistory = [...stateHistory, ...formattedPoints];
 
       if (this.config.cache) {
+        // save a total history in a cache
         const data = {
           hours_to_show: this.config.hours_to_show,
-          last_fetched: new Date(),
+          last_fetched: new Date(), // current date
           data: stateHistory,
           version,
         };
@@ -2959,7 +2913,7 @@ export default class MiniGraphCard extends LitElement {
         }
         this
           .setCache(
-            `${stateObj.entity_id}_${index}`,
+            `${entityId}_${index}`,
             data,
             this.config.compress,
           )
@@ -2972,7 +2926,7 @@ export default class MiniGraphCard extends LitElement {
 
     if (stateHistory.length === 0) return; // no history - nothing to pass to Graph
 
-    if (this.entity[0] && stateObj.entity_id === this.entity[0].entity_id) {
+    if (index === 0) {
       this.updateExtrema(stateHistory);
     }
 
@@ -2995,45 +2949,47 @@ export default class MiniGraphCard extends LitElement {
     return this._hass.callApi('GET', url);
   }
 
+  /**
+   * Update extrema (min, max) and average values based on state history
+   * @param {Array<object>} history Array of historical data objects
+   * @returns {void}
+   */
   updateExtrema(history) {
     const { extrema, average } = this.config.show;
+    const avg = average ? getAvg(history) : NaN;
+    const minObj = extrema
+      ? getExtrema(history, 'min')
+      : {};
+    const maxObj = extrema
+      ? getExtrema(history, 'max')
+      : {};
+
     this.abs = [
       ...(extrema ? [{
         type: 'min',
-        ...getMin(history, 'state'),
+        state: minObj.state !== undefined
+          ? minObj.state
+          : null,
+        last_changed: minObj.last_changed !== undefined
+          ? minObj.last_changed
+          : null,
       }] : []),
       ...(average ? [{
         type: 'avg',
-        state: getAvg(history, 'state'),
+        state: Number.isNaN(avg)
+          ? null
+          : avg,
       }] : []),
       ...(extrema ? [{
         type: 'max',
-        ...getMax(history, 'state'),
+        state: maxObj.state !== undefined
+          ? maxObj.state
+          : null,
+        last_changed: maxObj.last_changed !== undefined
+          ? maxObj.last_changed
+          : null,
       }] : []),
     ];
-  }
-
-  /**
-  * Convert a raw historic value using a state_map option
-  * @param {object} res Record from a history
-  * @param {object} stateMapConfig state_map config object
-  * @returns {void}
-  */
-  _convertState(res, stateMapConfig) {
-    const stateMapArray = stateMapConfig.map;
-    const keepValues = stateMapConfig.keep_values;
-    if (stateMapArray.length === 0 || keepValues === true) {
-      // the "stateMapArray.length === 0" check is only needed for tests
-      // comment when not debugging
-      return;
-    }
-    const stringState = String(res.state);
-    const resultIndex = stateMapArray.findIndex(s => s.value === stringState);
-    if (resultIndex !== -1) {
-      res.state = resultIndex;
-    } else {
-      res.state = NaN;
-    }
   }
 
   /**
@@ -3055,10 +3011,14 @@ export default class MiniGraphCard extends LitElement {
 
   /**
   * Get a datetime of the interval's end
+  * @param {boolean} [doNotAlign=false] If true - returns time without interval alignment
   * @returns {Date} Datetime of the interval's end
   */
-  getIntervalEndDate() {
-    return getIntervalEndDate(new Date(), this.config.group_by);
+  getIntervalEndDate(doNotAlign = false) {
+    const groupBy = doNotAlign
+      ? 'interval'
+      : this.config.group_by;
+    return getIntervalEndDate(new Date(), groupBy);
   }
 
   getCardSize() {
