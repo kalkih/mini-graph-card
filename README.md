@@ -259,7 +259,7 @@ properties of the Entity object detailed in the following table (as per `sensor.
 | show_fill | boolean | | | Set to false to hide the fill.
 | show_points | boolean | | | Set to false to hide the points (see a note below).
 | show_legend | boolean | | | Set to false to turn hide from the legend.
-| state_adaptive_color | boolean | | Make the color of the state & the [static value line label](#static-values) adapt to the entity/static value color.
+| state_adaptive_color | boolean | | | Make the color of the state & the [static value line label](#static-values) adapt to the entity/static value color.
 | static | [static object](#static-values) | | v0.14.0-dev.5 | Static line related options (overriding global `static` options).
 | y_axis | string | | | If 'secondary', displays using the secondary Y-axis on the right.
 | fixed_value | boolean | | | Set to true to graph the entity's current state as a fixed value instead of graphing its state history.
