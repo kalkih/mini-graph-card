@@ -23,12 +23,13 @@ import {
   checkGroupBy,
   checkPointsPerHour,
   checkName,
-  checkStaticValue,
+  checkStaticConfig,
 } from './checkOption';
 import { getFactor } from './others';
 import {
   migrateYaxisConfig,
   migrateStateMapConfig,
+  migrateStaticConfig,
 } from './migrate';
 import { log } from './utils';
 
@@ -155,11 +156,12 @@ export default (config) => {
     );
   }
 
-  // migrate legacy options, currently belonging to y_axis object
+  // migrate legacy options, currently belonging to "y_axis" object
   let migratedConfig = migrateYaxisConfig(config);
+  // migrate "state_map" array to an object structure
   migratedConfig = migrateStateMapConfig(migratedConfig);
 
-  const conf = {
+  let conf = {
     animate: false,
     font_size_header: DEFAULT_FONT_SIZE_HEADER,
     height: DEFAULT_GRAPH_HEIGHT,
@@ -260,8 +262,6 @@ export default (config) => {
 
   conf.decimals = checkIntegerOption(conf, 'decimals', undefined, { minBound: 0, allowString: true });
 
-  checkStaticValue(conf);
-
   conf.baseline = checkNumericOption(conf, 'baseline', undefined, { allowString: true });
 
   conf.smoothing = checkBoolStringOption(
@@ -331,6 +331,10 @@ export default (config) => {
     }
   });
   /* eslint-enable no-param-reassign */
+
+  // migrate "static" options to an object structure
+  conf = migrateStaticConfig(conf);
+  checkStaticConfig(conf);
 
   // prepare predefined factors
   const entityFactors = conf.entities.map((_, index) => getFactor(conf, index));

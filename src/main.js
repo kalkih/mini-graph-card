@@ -22,7 +22,7 @@ import {
   DEFAULT_GRAPH_HEIGHT,
   DEFAULT_GRAPH_WIDTH,
   DEFAULT_LINE_WIDTH,
-  DEFAULT_STATIC_VALUE_LABEL_OFFSET,
+  DEFAULT_STATIC_VALUE_LABEL_OFFSET_X,
   NBSP, LONG_DASH,
 } from './const';
 import {
@@ -90,13 +90,13 @@ export default class MiniGraphCard extends LitElement {
     // array of erroneous entity_ids
     this._loggedEntityErrors = [];
 
-    // array of flags: true if an entity config contains a valid `static_value` option,
+    // array of flags: true if an entity config contains a valid 'static_value' option,
     // false otherwise
     this._isStaticValue = [];
     // set once to "true" when a history is set for a particular entry[index] with static_value
     this._staticValueUpdated = [];
 
-    // array of flags: true if an entry represents a static_value with `show_static_inactive: true`,
+    // array of flags: true if an entry represents a static_value with 'static.show_inactive: true',
     // false otherwise
     this._isShowStaticInactive = [];
 
@@ -356,10 +356,10 @@ export default class MiniGraphCard extends LitElement {
       entityConfig => isNumeric(entityConfig.static_value),
     );
 
-    // check if an entry represents a static_value with `show_static_inactive: true`
+    // check if an entry represents a static_value with 'static.show_inactive: true'
     this._isShowStaticInactive = this.config.entities.map(
-      (entityConfig, index) => this._isStaticValue[index]
-        && entityConfig.show_static_inactive === true,
+      (entityConfig, index) => Boolean(this._isStaticValue[index]
+        && entityConfig.static && entityConfig.static.show_inactive === true),
     );
 
     // check if an entry's graph is "bars"
@@ -488,7 +488,7 @@ export default class MiniGraphCard extends LitElement {
       // Not a big problem since the method is needed in a very rare case
       return isNumericEntity(this._hass, entity);
     }
-    // processing a possible `static_value` entry
+    // processing a possible 'static_value' entry
     return false;
   }
 
@@ -715,7 +715,7 @@ export default class MiniGraphCard extends LitElement {
     const iconColor = icon_color || (icon_adaptive_color ? this.color : undefined);
     const stateObj = this.entity[0];
     // HA resolves an entity icon (incl. icon translations, e.g. for device classes);
-    // a static value without an `icon` option gets the default sensor icon
+    // a static value without an 'icon' option gets the default sensor icon
     const resolvedIcon = !stateObj && !icon ? 'mdi:eye' : icon;
 
     return html`
@@ -1061,9 +1061,10 @@ export default class MiniGraphCard extends LitElement {
             return html``;
           }
 
-          const offset = fallbackUndefinedNull( // offset in %
-            this.config.static_value_label_offset,
-            DEFAULT_STATIC_VALUE_LABEL_OFFSET,
+          const offset = getFirstDefinedItem( // offset in %
+            entityConfig.static && entityConfig.static.label_offset_x,
+            this.config.static && this.config.static.label_offset_x,
+            DEFAULT_STATIC_VALUE_LABEL_OFFSET_X,
           );
 
           const color = this.config.entities[index].state_adaptive_color

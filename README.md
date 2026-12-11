@@ -91,7 +91,7 @@ This card is available in HA Marketplace.
 
 1. Download and copy `mini-graph-card-bundle.js` from the [latest release](https://github.com/kalkih/mini-graph-card/releases/latest) into your `config/www` directory.
 
-2. Add the resource reference as decribed below.
+2. Add the resource reference as described below.
 
 
 ### CLI install
@@ -100,9 +100,9 @@ This card is available in HA Marketplace.
 
 2. Grab `mini-graph-card-bundle.js`:
 
-  ```console
-  $ wget https://github.com/kalkih/mini-graph-card/releases/download/v0.13.0/mini-graph-card-bundle.js
-  ```
+```console
+$ wget https://github.com/kalkih/mini-graph-card/releases/download/v0.13.0/mini-graph-card-bundle.js
+```
 
 3. Add the resource reference as described below.
 
@@ -112,11 +112,11 @@ Note: If you install the card via HA Marketplace (former HACS), you do not need 
 
 If you configure Lovelace via YAML, add a reference to `mini-graph-card-bundle.js` inside your `configuration.yaml`:
 
-  ```yaml
-  resources:
-    - url: /local/mini-graph-card-bundle.js?v=0.13.0
-      type: module
-  ```
+```yaml
+resources:
+  - url: /local/mini-graph-card-bundle.js?v=0.13.0
+    type: module
+```
 
 Else, if you prefer the graphical editor, use the menu to add the resource:
 
@@ -134,11 +134,11 @@ Else, if you prefer the graphical editor, use the menu to add the resource:
 
 3. Add the new version number to the end of the cards reference url in your `ui-lovelace.yaml` like below:
 
-  ```yaml
-  resources:
-    - url: /local/mini-graph-card-bundle.js?v=0.13.0
-      type: module
-  ```
+```yaml
+resources:
+  - url: /local/mini-graph-card-bundle.js?v=0.13.0
+    type: module
+```
 
 > [!NOTE]
 > It is highly recommended to empty a browser's cache after updating the card to avoid possible issues with cached histories: by default, historical data for an entity are kept in a browser's cache for a better performance to reduce a number of queries to a HA server, and a structure of the cached history may be different in a newer version of the card causing glitches.
@@ -160,64 +160,74 @@ We recommend looking at the [Example usage section](#example-usage) to understan
 ### Card options
 | Name | Type | Default | Since | Description |
 |------|:----:|:-------:|:-----:|-------------|
-| type ***(required)*** | string |  | v0.0.1 | `custom:mini-graph-card`.
-| entities ***(required)*** | list |  | v0.2.0 | One or more sensor entities (along with [static values](#static-values)) in a list, see [entities object](#entities-object) for additional entity/static value options.
-| icon | string |  | v0.0.1 | Set a custom icon from any of the available mdi icons.
-| icon_color | string |  | v0.14.0 | Set a custom icon color. Takes precedence over `icon_adaptive_color`. See [Supported color formats](#supported-color-formats).
-| icon_image | string |  | v0.12.0 | Override icon with an image url.
-| name | string |  | v0.0.1 | Set a custom name which is displayed beside the icon.
-| unit | string |  | v0.0.1 | Set a custom unit of measurement (`''` value for an empty unit).
-| tap_action | [action object](#action-object-options) |  | v0.7.0 | Action on click/tap.
+| type ***(required)*** | string | | v0.0.1 | `custom:mini-graph-card`.
+| entities ***(required)*** | list | | v0.2.0 | One or more sensor entities (along with [static values](#static-values)) in a list, see [entities object](#entities-object) for additional entity/static value options.
+| icon | string | | v0.0.1 | Set a custom icon from any of the available mdi icons.
+| icon_color | string | | v0.14.0-dev.2 | Set a custom icon color. Takes precedence over `icon_adaptive_color`. See [Supported color formats](#supported-color-formats).
+| icon_image | string | | v0.12.0 | Override icon with an image url.
+| name | string | | v0.0.1 | Set a custom name which is displayed beside the icon.
+| unit | string | | v0.0.1 | Set a custom unit of measurement (`''` value for an empty unit).
+| tap_action | [action object](#action-object-options) | | v0.7.0 | Action on click/tap.
 | group | boolean | `false` | v0.2.0 | Disable paddings and box-shadow, useful when nesting the card.
 | hours_to_show | integer | `24` | v0.0.2 | Specify how many hours of history the graph should present.
 | points_per_hour | number | `0.5` | v0.2.0 | Specify amount of data points the graph should display for each hour *(basically the detail/accuracy/smoothing of the graph)*.
 | aggregate_func | string | `avg` | v0.8.0 | Specify [aggregate function](#aggregate-functions) used to calculate point/bar in the graph.
 | group_by | string | `interval` | v0.8.0 | Specify type of grouping of data, dynamic `interval`, `week`, `date`, `12h`, `hour`, `30min` or `15min`.
-| update_interval | number |  | v0.4.0 | Specify a custom update interval of the history data (in seconds), instead of on every state change.
+| update_interval | number | | v0.4.0 | Specify a custom update interval of the history data (in seconds), instead of on every state change.
 | cache | boolean | `true` | v0.9.0 | Enable/disable local caching of history data.
-| show | [show object](#available-show-options) |  | v0.2.0 | UI elements display/hide options.
-| y_axis | [Y-axis config object](#y-axis-object) |  | v0.14.0 | Settings related to Y-axes.
+| show | [show object](#available-show-options) | | v0.2.0 | UI elements display/hide options.
+| y_axis | [Y-axis config object](#y-axis-object) | | v0.14.0-dev.2 | Settings related to Y-axes.
 | animate | boolean | `false` | v0.2.0 | Add a reveal animation to the graph.
 | height | number | `150` | v0.0.1 | Set a custom height of the line graph.
 | bar_spacing | number | `4` | v0.9.0 | Set the spacing between bars in bar graph. Value `-1` is used to place bars on each other. See [examples](#bar-spacing-examples).
-| bar_spacing_group | number |   | 0.14.0 | Set an additional spacing between bar groups (multiple entities) in bar graph. Fallback to `bar_spacing` if undefined; if `bar_spacing: -1` - then a default `4` value is used. See [examples](#bar-spacing-examples).
+| bar_spacing_group | number | | 0.14.0 | Set an additional spacing between bar groups (multiple entities) in bar graph. Fallback to `bar_spacing` if undefined; if `bar_spacing: -1` - then a default `4` value is used. See [examples](#bar-spacing-examples).
 | line_width | number | `5` | v0.0.1 | Set the thickness of the line.
-| line_style | string |  | v0.14.0 | Set the style of the line (see [Line styles](#line-styles)).
+| line_style | string | | v0.14.0-dev.1 | Set the style of the line (see [Line styles](#line-styles)).
 | line_color | string/list | `var(--accent-color)` | v0.0.1 | Set a custom color for the graph line, provide a list of colors for multiple graph entries. See [Supported color formats](#supported-color-formats).
-| color_thresholds | list |  | v0.2.3 | Set thresholds for dynamic graph colors, see [Line color object](#line-color-object).
+| color_thresholds | list | | v0.2.3 | Set thresholds for dynamic graph colors, see [Line color object](#line-color-object).
 | color_thresholds_transition | string | `smooth` | v0.4.3 | Color threshold transition, `smooth` or `hard`.
-| decimals | integer |  | v0.0.9 | Specify the exact number of decimals to show for number values, see [Number format](#number-format).
-| hour24 | boolean |  | v0.2.1 | Set to `true` to display times in 24-hour format. See more details [here](#custom-format-for-datetime-values).
-| datetime_format | string | | v.0.14.0 | Set a custom [format](#custom-format-for-datetime-values) for datetime values.
+| decimals | integer | | v0.0.9 | Specify the exact number of decimals to show for number values, see [Number format](#number-format).
+| hour24 | boolean | | v0.2.1 | Set to `true` to display times in 24-hour format. See more details [here](#custom-format-for-datetime-values).
+| datetime_format | string | | v0.14.0-dev.1 | Set a custom [format](#custom-format-for-datetime-values) for datetime values.
 | font_size | number | `100` | v0.0.3 | Adjust the font size of the state, as percentage of the original size.
 | font_size_header | number | `14` | v0.3.1 | Adjust the font size of the header, size in pixels.
-| align_header | string |  | v0.2.0 | Set the alignment of the name in the header, `left`, `right` or `center`. See more details [here](#alignment-for-name--icon-elements).
+| align_header | string | | v0.2.0 | Set the alignment of the name in the header, `left`, `right` or `center`. See more details [here](#alignment-for-name--icon-elements).
 | align_icon | string | `right` | v0.2.0 | Set the alignment of the icon, `left`, `right` or `state`. See more details [here](#alignment-for-name--icon-elements).
 | align_state | string | `left` | v0.2.0 | Set the alignment of the current state, `left`, `right` or `center`.
 | smoothing | boolean/string | `true`<br>(see note) | v0.8.0 | Set the graph line shape: `false` (straight lines), `true` (smoothed curve; same as `cubic`), `quadratic` (smoothed curve).<br>Note: for non-numeric entity domains, the default value is `false`.<br>See more details [here](#smoothing-methods). |
 | tension | number (0.1 .. 1.2) | `0.9` | v0.14.0-dev.4 | Controls the curve smoothness (tangent tension) when `smoothing: true` or `smoothing: cubic` is used (bigger value = more smoothness).
-| state_map | [state_map object](#state_map-object) |  | v0.8.0 | List of entity states to convert.
-| value_factor | number or object |   | v0.9.4 | Scale a value, see [Value factor](#value-factor).
+| state_map | [state_map object](#state_map-object) | | v0.8.0 | List of entity states to convert.
+| value_factor | number or object | | v0.9.4 | Scale a value, see [Value factor](#value-factor).
+| static | [static object](#static-values) | | v0.14.0-dev.5 | Static line related options.
 | logarithmic | boolean | `false` | v0.10.0 | Use a logarithmic scale for the graph (see [Logarithmic options](#logarithmic-options)).
-| baseline | number |  | v0.14.0 | Set a custom baseline for the graph (see [Baseline](#baseline)).
-| static_value_label_offset | number |  `20` | v0.14.0 | Set a custom horizontal offset for the [static value line label](#static-values), as percentage of the graph area's width.
+| baseline | number | | v0.14.0-dev.2 | Set a custom baseline for the graph (see [Baseline](#baseline)).
 
+<details>
+<summary>Legacy options</summary>
 
 These options are legacy and moved into [Y-axis config object](#y-axis-object):
 
 | Name | Type | Default | Since | Description |
 |------|:----:|:-------:|:-----:|-------------|
-| decimals_primary_labels | integer |  | v0.14.0-dev.1  | Specify the exact number of decimals to show for primary Y-axis labels, see [Number format](#number-format).
-| decimals_secondary_labels | integer |  | v0.14.0-dev.1  | Specify the exact number of decimals to show for secondary Y-axis labels, see [Number format](#number-format).
-| lower_bound | number *or* string |  | v0.2.3 | Set a fixed lower bound for the graph Y-axis. String value starting with ~ (e.g. `~50`) specifies soft bound.
-| upper_bound | number *or* string |  | v0.2.3 | Set a fixed upper bound for the graph Y-axis. String value starting with ~ (e.g. `~50`) specifies soft bound.
-| min_bound_range | number |  | v0.x.x | Applied after everything, makes sure there's a minimum range that the Y-axis will have. Useful for not making small changes look large because of scale.
-| lower_bound_secondary | number *or* string |  | v0.5.0 | Set a fixed lower bound for the graph secondary Y-axis. String value starting with ~ (e.g. `~50`) specifies soft bound.
-| upper_bound_secondary | number *or* string |  | v0.5.0 | Set a fixed upper bound for the graph secondary Y-axis. String value starting with ~ (e.g. `~50`) specifies soft bound.
-| min_bound_range_secondary | number |  | v0.x.x | Applied after everything, makes sure there's a minimum range that the secondary Y-axis will have. Useful for not making small changes look large because of scale.
-| value_factor_secondary | number or object |   | v0.14.0-dev.1  | Scale a value, see [Value factor](#value-factor).
+| decimals_primary_labels | integer | | v0.14.0-dev.1 | Specify the exact number of decimals to show for primary Y-axis labels, see [Number format](#number-format).
+| decimals_secondary_labels | integer | | v0.14.0-dev.1 | Specify the exact number of decimals to show for secondary Y-axis labels, see [Number format](#number-format).
+| lower_bound | number *or* string | | v0.2.3 | Set a fixed lower bound for the graph Y-axis. String value starting with ~ (e.g. `~50`) specifies soft bound.
+| upper_bound | number *or* string | | v0.2.3 | Set a fixed upper bound for the graph Y-axis. String value starting with ~ (e.g. `~50`) specifies soft bound.
+| min_bound_range | number | | v0.x.x | Applied after everything, makes sure there's a minimum range that the Y-axis will have. Useful for not making small changes look large because of scale.
+| lower_bound_secondary | number *or* string | | v0.5.0 | Set a fixed lower bound for the graph secondary Y-axis. String value starting with ~ (e.g. `~50`) specifies soft bound.
+| upper_bound_secondary | number *or* string | | v0.5.0 | Set a fixed upper bound for the graph secondary Y-axis. String value starting with ~ (e.g. `~50`) specifies soft bound.
+| min_bound_range_secondary | number | | v0.x.x | Applied after everything, makes sure there's a minimum range that the secondary Y-axis will have. Useful for not making small changes look large because of scale.
+| value_factor_secondary | number or object | | v0.14.0-dev.1 | Scale a value, see [Value factor](#value-factor).
+
+This option is legacy and moved into [Static object](#static-values):
+
+| Name | Type | Default | Since | Description |
+|------|:----:|:-------:|:-----:|-------------|
+| static_value_label_offset | number | 20 | v0.14.0-dev.2 | Set a custom horizontal offset for the [static value line label](#static-values), as percentage of the graph area's width.
 
 Card config can still keep legacy options, yet it is recommended to upgrade.
+</details>
+
 
 ---
 
@@ -225,39 +235,38 @@ Card config can still keep legacy options, yet it is recommended to upgrade.
 Entities may be listed directly (as per `sensor.temperature` in the example below), or defined using
 properties of the Entity object detailed in the following table (as per `sensor.pressure` in the example below).
 
-| Name | Type | Default | Description |
-|------|:----:|:-------:|-------------|
-| entity ***(required)*** | string |         | Entity id of the sensor. Either `entity` or `static_value` must be defined.
-| attribute | string |         | Retrieves an attribute or [sub-attribute (attr1.attr2...)](#accessing-attributes-in-complex-structures) instead of the state
-| static_value | number |         | Set a value for a [static line or bar](#static-values). Either `entity` or `static_value` must be defined.
-| name | string / list |         | Set a custom display name, defaults to entity's name or a `Static` label for a [static value](#static-values). Accepts a [structured name](#structured-names) on Home Assistant 2026.4 and later.
-| animate    | boolean |        | Override for a reveal animation to the graph.
-| graph | string |         | Override for a graph type, `line` or `bar` (see [Graph types](#graph-types)).
-| line_width | number |         | Override for a thickness of the line.
-| line_style | string |   | Override the style of the line (see [Line styles](#line-styles)).
-| color | string |         | Set a custom color, overrides all other color options including thresholds. See [Supported color formats](#supported-color-formats).
-| color_thresholds | list |  | v0.14.0 | Override the thresholds for dynamic graph colors.
-| color_thresholds_transition | string |  | v0.14.0 | Override the color threshold transition.
-| unit | string |         | Set a custom unit of measurement, overrides `unit` set in base config (`''` value for an empty unit).
-| aggregate_func | string |         | Override for [aggregate function](#aggregate-functions) used to calculate point on the graph, `avg`, `median`, `min`, `max`, `first`, `last`, `sum`.
-| decimals | integer |    | Override the exact number of decimals to show for number values, see [Number format](#number-format).
-| show_state | boolean |         | Display the current state.
-| show_legend_state | boolean |  `false`  | Display the current state as part of the legend.
-| show_indicator | boolean |   `false`      | Display a color indicator next to the state.
-| show_graph | boolean |         | Set to false to completely hide the graph.
-| show_line | boolean |         | Set to false to hide the line.
-| show_fill | boolean |         | Set to false to hide the fill.
-| show_points | boolean |         | Set to false to hide the points (see a note below).
-| show_legend | boolean |         | Set to false to turn hide from the legend.
-| show_static_value_label | boolean | v0.14.0 | Set to false to hide the [static value line label](#static-values).
-| show_static_inactive | boolean |         | Set to true to disable hiding the line when a point of a line (or a bar) or a legend entry of another entity selected; meaningful for a [static value](#static-values) only.
-| state_adaptive_color | boolean |         | Make the color of the state & the [static value line label](#static-values) adapt to the entity/static value color.
-| y_axis | string |         | If 'secondary', displays using the secondary Y-axis on the right.
-| fixed_value | boolean |         | Set to true to graph the entity's current state as a fixed value instead of graphing its state history.
-| smoothing | boolean/string |         | Set a custom graph line shape or override a global `smoothing` option.
-| state_map | [state_map object](#state_map-object) |         | List of entity states to convert.
-| logarithmic | boolean |         | Override logarithmic scaling for this entity only (see [Logarithmic options](#logarithmic-options)).
-| baseline | number |   | Set a custom baseline for the graph or override a global `baseline` option (see [Baseline](#baseline)).
+| Name | Type | Default | Since | Description |
+|------|:----:|:-------:|:-----:|-------------|
+| entity ***(required)*** | string | | | Entity id of the sensor. Either `entity` or `static_value` must be defined.
+| attribute | string | | | Retrieves an attribute or [sub-attribute (attr1.attr2...)](#accessing-attributes-in-complex-structures) instead of the state
+| static_value | number | | v0.14.0-dev.1 | Set a value for a [static line or bar](#static-values). Either `entity` or `static_value` must be defined.
+| name | string / list | | | Set a custom display name, defaults to entity's name or a `Static` label for a [static value](#static-values). Accepts a [structured name](#structured-names) on Home Assistant 2026.4 and later.
+| animate | boolean | | v0.14.0-dev.2 | Override for a reveal animation to the graph.
+| graph | string | | v0.14.0-dev.2 | Override for a graph type, `line` or `bar` (see [Graph types](#graph-types)).
+| line_width | number | | v0.14.0-dev.1 | Override for a thickness of the line.
+| line_style | string | | v0.14.0-dev.1 | Override the style of the line (see [Line styles](#line-styles)).
+| color | string | | | Set a custom color, overrides all other color options including thresholds. See [Supported color formats](#supported-color-formats).
+| color_thresholds | list | | v0.14.0-dev.2 | Override the thresholds for dynamic graph colors.
+| color_thresholds_transition | string | | v0.14.0-dev.2 | Override the color threshold transition.
+| unit | string | | | Set a custom unit of measurement, overrides `unit` set in base config (`''` value for an empty unit).
+| aggregate_func | string | | | Override for [aggregate function](#aggregate-functions) used to calculate point on the graph, `avg`, `median`, `min`, `max`, `first`, `last`, `sum`.
+| decimals | integer | | v0.14.0-dev.1 | Override the exact number of decimals to show for number values, see [Number format](#number-format).
+| show_state | boolean | | | Display the current state.
+| show_legend_state | boolean | `false` | | Display the current state as part of the legend.
+| show_indicator | boolean | `false` | | Display a color indicator next to the state.
+| show_graph | boolean | | | Set to `false` to completely hide the graph.
+| show_line | boolean | | | Set to `false` to hide the line.
+| show_fill | boolean | | | Set to `false` to hide the fill.
+| show_points | boolean | | | Set to `false` to hide the points (see a note below).
+| show_legend | boolean | | | Set to `false` to turn hide from the legend.
+| state_adaptive_color | boolean | | | Make the color of the state & the [static value line label](#static-values) adapt to the entity/static value color.
+| static | [static object](#static-values) | | v0.14.0-dev.5 | Static line related options (overriding global `static` options).
+| y_axis | string | | | If `secondary`, displays using the secondary Y-axis on the right.
+| fixed_value | boolean | | | Set to `true` to graph the entity's current state as a fixed value instead of graphing its state history.
+| smoothing | boolean/string | | | Set a custom graph line shape or override a global `smoothing` option.
+| state_map | [state_map object](#state_map-object) | | v0.14.0-dev.4 | List of entity states to convert.
+| logarithmic | boolean | | v0.14.0-dev.1 | Override logarithmic scaling for this entity only (see [Logarithmic options](#logarithmic-options)).
+| baseline | number | | v0.14.0-dev.2 | Set a custom baseline for the graph or override a global `baseline` option (see [Baseline](#baseline)).
 
 Note: the "points" term is only applicable to a "line" graph, not to a "bar" graph.
 
@@ -270,32 +279,43 @@ entities:
   - sensor.humidity
 ```
 
+<details>
+<summary>Legacy options</summary>
+
+These options are legacy and moved into [Static object](#static-values):
+
+| Name | Type | Default | Since | Description |
+|------|:----:|:-------:|:-----:|-------------|
+| show_static_value_label | boolean | | v0.14.0-dev.2 | Set to `false` to hide the [static value](#static-values) line label.
+| show_static_inactive | boolean | | v0.14.0-dev.1 | Set to `true` to disable hiding the line when a point of a line (or a bar) or a legend entry of another entity selected; meaningful for a [static value](#static-values) only.
+
+Card config can still keep legacy options, yet it is recommended to upgrade.
+</details>
+
 ---
 
 ### Available show options
 All properties are optional.
 
-| Name | Default | Options | Description |
-|------|:-------:|:-------:|-------------|
-| name | `true` | `true` / `false` | Display name.
-| icon | `true` | `true` / `false` | Display icon.
-| state | `true` | `true` / `false` / `last` | Display current state.<br>`last` will show the last graph point's or bar's value (fallback to `true` if points are not shown for a line graph, or a line graph is hidden for an entity).<br>`overall` will show an [aggregated value](#aggregate-functions) for the entire period calculated. More variants of aggregation are supported, see more details [here](#overall-aggregated-value).
-| graph | `line` | `line` / `bar` / `false` | Display option for the graph. If set to `bar` a maximum of `96` bars will be displayed. See [Graph types](#graph-types).
-| fill | `true` | `true` / `false` / `fade` | Display the line graph fill.
-| points | `hover` | `true` / `false` / `hover` | Display graph data points (for a line graph only).
-| legend | `true` | `true` / `false` / `below` | Display the graph legend (only shown when graph contains multiple entities); `below` - place below a graph.
-| average | `false` | `true` / `false` / `below` | Display average information; `below` - place below a graph.
-| extrema | `false` | `true` / `false` / `below` | Display max/min information; `below` - place below a graph.
-| info_hide_unit | `false` | `true` / `false` | Do not show a unit for the average & max/min information.
-| labels | `hover` | `true` / `false` / `hover` | Display Y-axis labels.
-| labels_secondary | `hover` | `true` / `false` / `hover` | Display secondary Y-axis labels.
-| static_value_labels | `false` | `left` / `right` / `false` | Display [static value lines labels](#static-values) either on the left or right side, or do not display.
-| name_adaptive_color | `false` | `true` / `false` | Make the name color adapt with the primary entity/static value color.
-| icon_adaptive_color | `false` | `true` / `false` | Make the icon color adapt with the primary entity/static value color.
-| loading_indicator | `true` | `true` / `false` | Show loading indicator while attempting to retrieve a history.
-| graph_order | `direct` | `direct` / `reversed` | Define an order of displaying graphs (see [Graphs order](#graphs-order)).
-
-
+| Name | Default | Options | Since | Description |
+|------|:-------:|:-------:|:-----:|-------------|
+| name | `true` | `true` / `false` | | Display name.
+| icon | `true` | `true` / `false` | | Display icon.
+| state | `true` | `true` / `false` / `last` | | Display current state.<br>`last` will show the last graph point's or bar's value (fallback to `true` if points are not shown for a line graph, or a line graph is hidden for an entity).<br>`overall` will show an [aggregated value](#aggregate-functions) for the entire period calculated. More variants of aggregation are supported, see more details [here](#overall-aggregated-value).
+| graph | `line` | `line` / `bar` / `false` | | Display option for the graph. If set to `bar` a maximum of `96` bars will be displayed. See [Graph types](#graph-types).
+| fill | `true` | `true` / `false` / `fade` | | Display the line graph fill.
+| points | `hover` | `true` / `false` / `hover` | | Display graph data points (for a line graph only).
+| legend | `true` | `true` / `false` / `below` | | Display the graph legend (only shown when graph contains multiple entities); `below` - place below a graph.
+| average | `false` | `true` / `false` / `below` | | Display average information; `below` - place below a graph.
+| extrema | `false` | `true` / `false` / `below` | | Display max/min information; `below` - place below a graph.
+| info_hide_unit | `false` | `true` / `false` | v0.14.0-dev.1 | Do not show a unit for the average & max/min information.
+| labels | `hover` | `true` / `false` / `hover` | | Display Y-axis labels.
+| labels_secondary | `hover` | `true` / `false` / `hover` | | Display secondary Y-axis labels.
+| static_value_labels | `false` | `left` / `right` / `false` | v0.14.0-dev.2 | Display [static value lines labels](#static-values) either on the left or right side, or do not display.
+| name_adaptive_color | `false` | `true` / `false` | | Make the name color adapt with the primary entity/static value color.
+| icon_adaptive_color | `false` | `true` / `false` | | Make the icon color adapt with the primary entity/static value color.
+| loading_indicator | `true` | `true` / `false` | | Show loading indicator while attempting to retrieve a history.
+| graph_order | `direct` | `direct` / `reversed` | v0.14.0-dev.1 | Define an order of displaying graphs (see [Graphs order](#graphs-order)).
 
 ---
 
@@ -347,22 +367,22 @@ The `y_axis` option has an object structure with optional `zero_position`, `prim
 
 | Name | Type | Default | Description |
 |------|:----:|:-------:|-------------|
-| zero_position | number |  | Set a vertical position of a zero baseline (0..1, measured from a top edge of a graph area), see [Force a zero vertical position](#force-a-zero-vertical-position).
-| primary | object |  | Specify options for a `primary` axis, see below.
-| secondary | object |  | Specify options for a `secondary` axis, see below.
+| zero_position | number | | Set a vertical position of a zero baseline (0..1, measured from a top edge of a graph area), see [Force a zero vertical position](#force-a-zero-vertical-position).
+| primary | object | | Specify options for a `primary` axis, see below.
+| secondary | object | | Specify options for a `secondary` axis, see below.
 
 The `primary` & `secondary` keys may contain optional properties listed below:
 
 | Name | Type | Default | Description |
 |------|:----:|:-------:|-------------|
-| invert | boolean |  `false` | Make the Y-axis inverted, see [Inverted graphs](#inverted-graphs).
-| decimals | integer |  | Specify the exact number of decimals to show for the Y-axis labels, see [Number format](#number-format).
-| state_map | [state_map object](#state_map-object) |   | List of entity states to convert.
-| value_factor | number or object |   | Scale a value, see [Value factor](#value-factor).
-| lower_bound | number *or* string |   | Set a fixed lower bound for the Y-axis. String value starting with ~ (e.g. `~50`) specifies soft bound.
-| upper_bound | number *or* string |   | Set a fixed upper bound for the Y-axis. String value starting with ~ (e.g. `~50`) specifies soft bound.
-| min_bound_range | number |   | Applied after everything, makes sure there's a minimum range that the Y-axis will have. Useful for not making small changes look large because of scale.
-| labels | list | `['min', 'max']`  | Set types of Y-axis labels to display. Possible values are `max`, `min`, `zero`, `all` (includes all of them); `max` & `min` stand for a max & min Y-axis labels correspondingly, `zero` - for a 0 label. The 0 label is only shown if max & min labels have different signs.
+| invert | boolean | `false` | Make the Y-axis inverted, see [Inverted graphs](#inverted-graphs).
+| decimals | integer | | Specify the exact number of decimals to show for the Y-axis labels, see [Number format](#number-format).
+| state_map | [state_map object](#state_map-object) | | List of entity states to convert.
+| value_factor | number or object | | Scale a value, see [Value factor](#value-factor).
+| lower_bound | number *or* string | | Set a fixed lower bound for the Y-axis. String value starting with ~ (e.g. `~50`) specifies soft bound.
+| upper_bound | number *or* string | | Set a fixed upper bound for the Y-axis. String value starting with ~ (e.g. `~50`) specifies soft bound.
+| min_bound_range | number | | Applied after everything, makes sure there's a minimum range that the Y-axis will have. Useful for not making small changes look large because of scale.
+| labels | list | `['min', 'max']` | Set types of Y-axis labels to display. Possible values are `max`, `min`, `zero`, `all` (includes all of them); `max` & `min` stand for a max & min Y-axis labels correspondingly, `zero` - for a 0 label. The 0 label is only shown if max & min labels have different signs.
 
 ```yaml
 y_axis:
@@ -395,7 +415,7 @@ See [dynamic line color](#dynamic-line-color) for example usage.
 | Name | Type | Default | Description |
 |------|:----:|:-------:|-------------|
 | value ***(required [except in interpolation (see below)](#line-color-interpolation-of-stop-values))*** | number |  | The threshold for the color stop.
-| color ***(required)*** | string |  | Color. See [Supported color formats](#supported-color-formats).
+| color ***(required)*** | string | | Color. See [Supported color formats](#supported-color-formats).
 
 Line color interpolation of stop values:
 As long as the first and last threshold stops have `value` properties, intermediate stops can exclude `value`; they will be interpolated linearly. For example, given stops like:
@@ -452,12 +472,12 @@ By default, tapping on an element opens a `more-info` dialog:
 
 | Name | Type | Default | Options | Description |
 |------|:----:|:-------:|:-----------:|-------------|
-| action | string | `more-info` | `more-info` / `navigate` / `call-service`  / `url` / `none` | Action to perform.
-| entity | string |  | Any entity id | Override default entity of `more-info`, when  `action` is defined as `more-info`.<br>Note that this override is not applied when a "state" or a "legend" elements are tapped - in these cases always a corresponding graph entity is processed.
-| service | string |  | Any service | Service to call (e.g. `media_player.toggle`) when `action` is defined as `call-service`.
-| service_data | object |  | Any service data | Service data to include with the service call (e.g. `entity_id: media_player.office`).
-| navigation_path | string |  | Any path | Path to navigate to (e.g. `/lovelace/0/`) when `action` is defined as `navigate`.
-| url | string |  | Any URL | URL to open when `action` is defined as `url`.
+| action | string | `more-info` | `more-info` / `navigate` / `call-service` / `url` / `none` | Action to perform.
+| entity | string | | Any entity id | Override default entity of `more-info`, when `action` is defined as `more-info`.<br>Note that this override is not applied when a "state" or a "legend" elements are tapped - in these cases always a corresponding graph entity is processed.
+| service | string | | Any service | Service to call (e.g. `media_player.toggle`) when `action` is defined as `call-service`.
+| service_data | object | | Any service data | Service data to include with the service call (e.g. `entity_id: media_player.office`).
+| navigation_path | string | | Any path | Path to navigate to (e.g. `/lovelace/0/`) when `action` is defined as `navigate`.
+| url | string | | Any URL | URL to open when `action` is defined as `url`.
 
 ---
 
@@ -485,10 +505,10 @@ The `state_map` option in a "full syntax" has an object structure with mandatory
 
 | Name | Type | Default | Description |
 |------|:----:|:-------:|-------------|
-| map | list |  | Array of mappings between a historical value and a graph coordinate or a displayed label.
-| keep_values | boolean |  `false` | Set to `true` for the "relaxed" mapping.
-| hide_unit | boolean |  `false` | Set to `true` to hide a native or a custom unit for a mapped value (e.g. to show a `Danger` label instead of `Danger %`) for ALL mappings (unless it is overridden by setting the `hide_unit` option for a particular mapping).
-| label | string |   | Set to define a common label for all mappings (see more details about labels below).
+| map | list | | Array of mappings between a historical value and a graph coordinate or a displayed label.
+| keep_values | boolean | `false` | Set to `true` for the "relaxed" mapping.
+| hide_unit | boolean | `false` | Set to `true` to hide a native or a custom unit for a mapped value (e.g. to show a `Danger` label instead of `Danger %`) for ALL mappings (unless it is overridden by setting the `hide_unit` option for a particular mapping).
+| label | string | | Set to define a common label for all mappings (see more details about labels below).
 
 The `map` key contains a list of entries.
 When `keep_values` is not `true` (or in case of the "short/legacy syntax") - the **order of entries matters** as the entry's index determines its position (Y-value) on the graph.
@@ -496,11 +516,11 @@ Each entry may contain properties listed below:
 
 | Name | Type | Default | Description |
 |------|:----:|:-------:|-------------|
-| value ***(required)*** | string |  | Value to convert.
+| value ***(required)*** | string | | Value to convert.
 | label | string | same as value | String to show as a label, overrides a common `label` if defined.
-| tolerance | number |  | Absolute numeric deviation allowed when matching values, e.g. a value `3.14` in a history & a `value` option's value `3.142` are matched with a `tolerance: 0.005`. Only accounted when `keep_values: true`.
-| min | number |  | Left bound of a range of matching values. Only accounted when `keep_values: true`.
-| max | number |  | Right bound of a range of matching values. Only accounted when `keep_values: true`.
+| tolerance | number | | Absolute numeric deviation allowed when matching values, e.g. a value `3.14` in a history & a `value` option's value `3.142` are matched with a `tolerance: 0.005`. Only accounted when `keep_values: true`.
+| min | number | | Left bound of a range of matching values. Only accounted when `keep_values: true`.
+| max | number | | Right bound of a range of matching values. Only accounted when `keep_values: true`.
 | hide_unit | boolean | `false` | Hide a unit for a mapped value (overrides a common `hide_unit` if defined).
 
 Example of a "short/legacy syntax":
@@ -590,8 +610,8 @@ An `object` value can be used to define either an "exponent" factor or a "scale"
 
 | Name | Type | Default | Description |
 |------|:----:|:-------:|-------------|
-| type ***(required)*** | string |  | `exponent` or `scale`.<br>`exponent` - factor is an exponent (can be negative to scale down).<br>`scale` - factor is a multiplier (can be negative to get a negative value).
-| factor ***(required)*** | number |  | A value of an exponent or a scale.
+| type ***(required)*** | string | | `exponent` or `scale`.<br>`exponent` - factor is an exponent (can be negative to scale down).<br>`scale` - factor is a multiplier (can be negative to get a negative value).
+| factor ***(required)*** | number | | A value of an exponent or a scale.
 
 Invalid values (absent/undefined/invalid `type` or `factor`) passed in the object lead to a fallback to a default "1" factor.
 
@@ -673,10 +693,20 @@ Can be used in various applications like drawing a threshold line or a zeroth X-
 
 Notes:
 1. Like a dynamic graph for an entity (defined by an `entity` option), a static value (defined by a `static_value` option) can use other applicable options: `name`, `line_width`, `line_style`, `color`, `unit`, `decimals`, `show_...`, `state_adaptive_color`, `y_axis`.
-2. When a `static_value` entry has a `bar` type (either individually set or inherited from a global `show.graph` option), a `static_value` entry is rendered as a set of constant bars.
+2. When a `static_value` entry has a `bar` type (either individually set or inherited from a global `show.graph` option), a `static_value` entry is rendered as a set of constant bars instead of a static line.
 3. Displaying extrema/average values is not supported for `static_value` entries.
-4. It is possible to display a static value's badge on a corresponding static line: the `show.static_value_labels` option (see [Available show options](#available-show-options)) allows to display the badge either on the left or on the right side of the card; the per-entity `show_static_value_label` option (see [Entities object](#entities-object)) can be used to hide a label for a particular static line; the `static_value_label_offset` global option can be used to define a custom horizontal offset for the static value line label. Also, if a `static_value` entry has a `bar` type (either individually set or inherited from a global `show.graph` option) then a static label cannot not displayed.
-5. It is possible to disable hiding a static line when a point of a line (or a bar) or a legend entry of another entity selected: set a `show_static_inactive: true` for this `static_value` entry.
+4. It is possible to display a static value's badge on a corresponding static line: the `show.static_value_labels` option (see [Available show options](#available-show-options)) allows to display the badge either on the left or on the right side of the card; the per-entity `static.show_label` option (see [Entities object](#entities-object)) can be used to hide a label for a particular static line; the `static.label_offset_x` global or per_entity option can be used to define a custom horizontal offset for the static value line label. Also, if a `static_value` entry has a `bar` type (either individually set or inherited from a global `show.graph` option) then a static label cannot not displayed.
+5. It is possible to disable hiding a static line when a point of a line (or a bar) or a legend entry of another entity selected: set a per-entity `static.show_inactive: true` option for this `static_value` entry.
+
+Static value related options are defined in a `static` option which has an object structure with optional `label_offset_x`, `show_label` & `show_inactive` keys:
+
+| Name | Type | Default | Description |
+|------|:----:|:-------:|-------------|
+| label_offset_x | number | 20 | Set a custom horizontal offset for the static value line label, as percentage of the graph area's width.
+| show_label | boolean | | Set to `false` to hide the static value line label.
+| show_inactive | boolean | | Set to `true` to disable hiding the line when a point of a line (or a bar) or a legend entry of another entity selected.
+
+Note that `show_label` & `show_inactive` keys can only be defined on a per-entity level.
 
 See examples [below](#displaying-static-values).
 
@@ -701,7 +731,7 @@ Options `decimals` defined "card-wide" and/or for some entity/[static value](#st
 - if "card-wide" `decimals` & `y_axis.secondary.decimals` options are not defined - a default presentation is used;
 - if `y_axis.secondary.decimals` option is defined - this value is used;
 - if "card-wide" `decimals` option is defined - this value is used.
-  
+
 A "default presentation" refers to a default look in HA:
 1. For a state value (also for extrema & average): if accuracy settings are defined for an entity - these settings are used, otherwise some default HA settings (depend on many factors incl. a `device_class`; for template sensors - a user-defined accuracy set in jinja templates is used).
 2. For an attribute value (also for extrema & average): default HA settings are used (for template sensors - a user-defined accuracy set in jinja templates is used).
@@ -725,7 +755,7 @@ YYYY/MM/DD HH:mm  YYYY.MM.DD HH:mm  YYYY-MM-DD HH:mm
 where can be used `YYYY` or `YY`, `MM` or `M`, `DD` or `D`, `HH` or `H`.
 A singular whitespace must be used to separate date & time formats. Letter case does matter.
 
-Any values which do not match the pattern - lead to a fallback to a "day weekday" format (used as the only and default format till v.0.13).
+Any values which do not match the pattern - lead to a fallback to a "day weekday" format (used as the only and default format till v0.13).
 For clarity, it is recommended to explicitly define a `day_weekday` value in case the legacy "day weekday" format is needed.
 
 ---
@@ -835,7 +865,7 @@ The list below is not comprehensive:
 * **Quoted numbers**: the card allows numeric values wrapped in quotes (like `hours_to_show: "24"`). The internal parser will safely convert them to numbers, but it will emit a warning in the browser console prompting you to fix the type in your YAML file.
 * **Complex config objects**: Complex objects (like `color_thresholds` or `state_map`) undergo a deeper structural audit: the card verifies not only the overall container structure but also the presence, validity, and precise data types of all important inner options .
 * **Feature-specific**: check values using more specific criteria (like "`hours_to_show`, `points_per_hour` & `group_by` should match with each other").
-  
+
 
 > **Troubleshooting tip:** If your card is shown blank or behaves unexpectedly, press `F12` to open your browser's Developer Tools, navigate to the **Console** tab and check the logged warnings emitted by `mini-graph-card`.
 
@@ -857,7 +887,7 @@ The following theme variables can be set in your HA theme to customize the appea
 
 | Name | Default | Description |
 |------|:-------:|-------------|
-| mcg-title-letter-spacing |  | Letter spacing of the card title (`name` option).
+| mcg-title-letter-spacing | | Letter spacing of the card title (`name` option).
 | mcg-title-font-weight | 500 | Font weight of the card title.
 | mcg-label-axis-opacity | 0.75 | Opacity of the Y-axis labels.
 | mcg-label-static-opacity | 0.75 | Opacity of the static values' labels.
@@ -1113,7 +1143,7 @@ color_thresholds:
    color: orange
  - value: 850
    color: red
-color_thresholds_transition: hard   
+color_thresholds_transition: hard
 hours_to_show: 1
 points_per_hour: 60
 height: 200
@@ -1245,7 +1275,8 @@ entities:
     line_width: 1
     line_style: 4,7
     color: red
-    show_static_inactive: true
+    static:
+      show_inactive: true
 y_axis:
   primary:
     lower_bound: ~0
@@ -1292,7 +1323,8 @@ entities:
 hours_to_show: 3
 points_per_hour: 120
 height: 200
-static_value_label_offset: 7
+static:
+  label_offset_x: 7
 show:
   name: false
   icon: false
@@ -1341,7 +1373,8 @@ entities:
     color: orange
     show_fill: false
     show_legend: false
-    show_static_inactive: true
+    static:
+      show_inactive: true
   - entity: sensor.xiaomi_cg_2_co2
     show_state: true
     baseline: 1000
@@ -1352,7 +1385,8 @@ entities:
     color: green
     show_fill: false
     show_legend: false
-    show_static_inactive: true
+    static:
+      show_inactive: true
 height: 200
 show:
   static_value_labels: left
@@ -1488,7 +1522,8 @@ entities:
     graph: line
 height: 200
 bar_spacing: -1
-static_value_label_offset: 10
+static:
+  label_offset_x: 10
 show:
   graph: bar
   static_value_labels: left
