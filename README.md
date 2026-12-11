@@ -204,6 +204,7 @@ We recommend looking at the [Example usage section](#example-usage) to understan
 
 <details>
 <summary>Legacy options</summary>
+<p>
 These options are legacy and moved into [Y-axis config object](#y-axis-object):
 
 | Name | Type | Default | Since | Description |
@@ -219,7 +220,9 @@ These options are legacy and moved into [Y-axis config object](#y-axis-object):
 | value_factor_secondary | number or object |   | v0.14.0-dev.1  | Scale a value, see [Value factor](#value-factor).
 
 Card config can still keep legacy options, yet it is recommended to upgrade.
+</p>
 </details>
+
 
 ---
 
