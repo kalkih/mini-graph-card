@@ -297,25 +297,25 @@ Card config can still keep legacy options, yet it is recommended to upgrade.
 ### Available show options
 All properties are optional.
 
-| Name | Default | Options | Description |
-|------|:-------:|:-------:|-------------|
-| name | `true` | `true` / `false` | Display name.
-| icon | `true` | `true` / `false` | Display icon.
-| state | `true` | `true` / `false` / `last` | Display current state.<br>`last` will show the last graph point's or bar's value (fallback to `true` if points are not shown for a line graph, or a line graph is hidden for an entity).<br>`overall` will show an [aggregated value](#aggregate-functions) for the entire period calculated. More variants of aggregation are supported, see more details [here](#overall-aggregated-value).
-| graph | `line` | `line` / `bar` / `false` | Display option for the graph. If set to `bar` a maximum of `96` bars will be displayed. See [Graph types](#graph-types).
-| fill | `true` | `true` / `false` / `fade` | Display the line graph fill.
-| points | `hover` | `true` / `false` / `hover` | Display graph data points (for a line graph only).
-| legend | `true` | `true` / `false` / `below` | Display the graph legend (only shown when graph contains multiple entities); `below` - place below a graph.
-| average | `false` | `true` / `false` / `below` | Display average information; `below` - place below a graph.
-| extrema | `false` | `true` / `false` / `below` | Display max/min information; `below` - place below a graph.
-| info_hide_unit | `false` | `true` / `false` | Do not show a unit for the average & max/min information.
-| labels | `hover` | `true` / `false` / `hover` | Display Y-axis labels.
-| labels_secondary | `hover` | `true` / `false` / `hover` | Display secondary Y-axis labels.
-| static_value_labels | `false` | `left` / `right` / `false` | Display [static value lines labels](#static-values) either on the left or right side, or do not display.
-| name_adaptive_color | `false` | `true` / `false` | Make the name color adapt with the primary entity/static value color.
-| icon_adaptive_color | `false` | `true` / `false` | Make the icon color adapt with the primary entity/static value color.
-| loading_indicator | `true` | `true` / `false` | Show loading indicator while attempting to retrieve a history.
-| graph_order | `direct` | `direct` / `reversed` | Define an order of displaying graphs (see [Graphs order](#graphs-order)).
+| Name | Default | Options | Since | Description |
+|------|:-------:|:-------:|:-----:|-------------|
+| name | `true` | `true` / `false` | | Display name.
+| icon | `true` | `true` / `false` | | Display icon.
+| state | `true` | `true` / `false` / `last` | | Display current state.<br>`last` will show the last graph point's or bar's value (fallback to `true` if points are not shown for a line graph, or a line graph is hidden for an entity).<br>`overall` will show an [aggregated value](#aggregate-functions) for the entire period calculated. More variants of aggregation are supported, see more details [here](#overall-aggregated-value).
+| graph | `line` | `line` / `bar` / `false` | | Display option for the graph. If set to `bar` a maximum of `96` bars will be displayed. See [Graph types](#graph-types).
+| fill | `true` | `true` / `false` / `fade` | | Display the line graph fill.
+| points | `hover` | `true` / `false` / `hover` | | Display graph data points (for a line graph only).
+| legend | `true` | `true` / `false` / `below` | | Display the graph legend (only shown when graph contains multiple entities); `below` - place below a graph.
+| average | `false` | `true` / `false` / `below` | | Display average information; `below` - place below a graph.
+| extrema | `false` | `true` / `false` / `below` | | Display max/min information; `below` - place below a graph.
+| info_hide_unit | `false` | `true` / `false` | v0.14.0-dev.1 | Do not show a unit for the average & max/min information.
+| labels | `hover` | `true` / `false` / `hover` | | Display Y-axis labels.
+| labels_secondary | `hover` | `true` / `false` / `hover` | | Display secondary Y-axis labels.
+| static_value_labels | `false` | `left` / `right` / `false` | v0.14.0-dev.2 | Display [static value lines labels](#static-values) either on the left or right side, or do not display.
+| name_adaptive_color | `false` | `true` / `false` | | Make the name color adapt with the primary entity/static value color.
+| icon_adaptive_color | `false` | `true` / `false` | | Make the icon color adapt with the primary entity/static value color.
+| loading_indicator | `true` | `true` / `false` | | Show loading indicator while attempting to retrieve a history.
+| graph_order | `direct` | `direct` / `reversed` | v0.14.0-dev.1 | Define an order of displaying graphs (see [Graphs order](#graphs-order)).
 
 ---
 
