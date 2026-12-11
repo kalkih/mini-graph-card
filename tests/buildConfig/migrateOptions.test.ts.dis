@@ -1,0 +1,105 @@
+/**
+ * Tests for migrateOptions().
+ *
+ * The file is disabled (renamed to *.dis) & thus is not used during a build process;
+ * remove the "dis" extension to use it locally in your VSCode devcontainer.
+ */
+
+import { expect, describe, it } from 'vitest';
+import { migrateOptions } from '../../src/migrate';
+
+const MIGRATIONS: Array<[string, Array<string>]> = [
+  ['old_option_1', ['subconfig', 'new_option_1']],
+  ['old_option_2', ['subconfig', 'sub', 'new_option_2']],
+];
+
+describe('migrateOptions', () => {
+  it('old options are absent', () => {
+    const originalConfig = { other_option: 123 };
+    const result = migrateOptions(originalConfig, MIGRATIONS);
+    expect(result).toEqual({ other_option: 123 });
+    expect(result).toBe(originalConfig); // same link
+  });
+
+  it('normal migration', () => {
+    const originalConfig = {
+      old_option_1: 10,
+      old_option_2: 'abc',
+      other_option: 123,
+    };
+    const result = migrateOptions(originalConfig, MIGRATIONS);
+    expect(result).toEqual({
+      other_option: 123,
+      subconfig: {
+        new_option_1: 10,
+        sub: { new_option_2: 'abc' },
+      },
+    });
+    expect(originalConfig.old_option_1).toBe(10); // not mutated
+    expect(result).not.toBe(originalConfig); // copy, not same link
+  });
+
+  it('normal migration (2)', () => {
+    const originalConfig = {
+      old_option_1: 10,
+      old_option_2: 'abc',
+      other_option: 123,
+    };
+    const result = migrateOptions(originalConfig, MIGRATIONS, { logPrefix: 'entities[2].' });
+    expect(result).toEqual({
+      other_option: 123,
+      subconfig: {
+        new_option_1: 10,
+        sub: { new_option_2: 'abc' },
+      },
+    });
+    expect(originalConfig.old_option_1).toBe(10); // not mutated
+    expect(result).not.toBe(originalConfig); // copy, not same link
+  });
+
+  it('option = null', () => {
+    const originalConfig = {
+      old_option_1: null,
+      other_option: 123,
+    };
+    const result = migrateOptions(originalConfig, MIGRATIONS);
+    expect(result).toEqual({ other_option: 123 }); // null option is ignored
+    expect(result).not.toBe(originalConfig); // copy, not same link
+  });
+
+  it('new option already present', () => {
+    const originalConfig = {
+      old_option_1: 10,
+      subconfig: { new_option_1: 99 },
+    };
+    const result = migrateOptions(originalConfig, MIGRATIONS);
+    expect(result).toEqual({
+      subconfig: { new_option_1: 99 }, // old option is ignored
+    });
+    expect(result).not.toBe(originalConfig); // copy, not same link
+  });
+
+  it('new option already present - but =null', () => {
+    const originalConfig = {
+      old_option_1: 10,
+      subconfig: { new_option_1: null },
+    };
+    const result = migrateOptions(originalConfig, MIGRATIONS);
+    expect(result).toEqual({
+      subconfig: { new_option_1: 10 }, // old option is migrated
+    });
+    expect(result).not.toBe(originalConfig); // copy, not same link
+  });
+
+  it('target path is invalid', () => {
+    const originalConfig = {
+      old_option_1: 10,
+      subconfig: 'invalid_string',
+    };
+    const result = migrateOptions(originalConfig, MIGRATIONS);
+    expect(result).toEqual({
+      subconfig: { new_option_1: 10 },
+    });
+    expect(result).not.toBe(originalConfig); // copy, not same link
+  });
+});
