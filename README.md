@@ -314,14 +314,15 @@ See examples [below](#different-graph-types).
 
 ### Displaying gaps
 
-When an entity state is `unavailable`, a gap is shown for a corresponding period:
+When an entity state is `unavailable`, a gap is shown for the corresponding period
 
 <img width="485" height="230" alt="image" src="https://github.com/user-attachments/assets/aad85501-95ab-4915-8eef-a078519d9800" />
 
-A gap is also shown in case of a ["strict" `state_map`](#state_map-object) config when no mapping is found for a particular raw value - here a mapping is provided for raw values `one`, `two`, `three`, and for a raw `four` value (which does not have a mapping) a gap is shown:
+Similarly, a gap is shown when a selected attribute is undefined (either missing or because the entity's state is `unavailable`).
+
+A gap is also shown with a ["strict" `state_map`](#state_map-object) when a raw value has no mapping provided. In this example, mappings are defined for `one`, `two` and `three` values, so an unmapped value `four` produces a gap:
 
 <img width="481" height="272" alt="image" src="https://github.com/user-attachments/assets/37c3c00c-a704-416c-baa1-ad9b1b9ffdb6" />
-
 
 
 ---
