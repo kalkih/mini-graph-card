@@ -164,7 +164,6 @@ const style = css`
     flex-flow: column;
     flex-wrap: wrap;
     align-items: flex-end;
-    margin-left: 1rem;
     min-width: 0;
     margin-left: 1.4em;
   }
@@ -387,6 +386,7 @@ const style = css`
     box-shadow: 0 1px 3px rgba(0,0,0,.12), 0 1px 2px rgba(0,0,0,.24);
     white-space: nowrap;
     font-weight: 400;
+    -webkit-user-select: none;
     user-select: none;
   }
   .graph__static_value_labels > span {
@@ -406,7 +406,7 @@ const style = css`
     display: flex;
     min-width: 0;
     margin: .4em;
-    align-items: center
+    align-items: center;
   }
   .graph__legend__item span {
     opacity: .75;
