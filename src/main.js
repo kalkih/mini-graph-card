@@ -1352,12 +1352,14 @@ export default class MiniGraphCard extends LitElement {
       >
         <line
           class='line--point--border'
+          vector-effect="non-scaling-stroke"
           x1=${point[X]} y1=${point[Y]} x2=${point[X]} y2=${point[Y]}
           stroke-width=${radius * 2}
           stroke=${color}
         />
         <line
           class='line--point--fill'
+          vector-effect="non-scaling-stroke"
           x1=${point[X]} y1=${point[Y]} x2=${point[X]} y2=${point[Y]}
           stroke-width=${radius}
         />
