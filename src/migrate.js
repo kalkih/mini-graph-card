@@ -41,7 +41,7 @@ const migrateOptions = (config, migrations, params = {}) => {
         // create missing objects and assign oldValue
         const lastKey = newPath[newPath.length - 1];
         const parentObj = newPath.slice(0, -1).reduce((acc, key) => {
-          if (!acc[key] || typeof acc[key] !== 'object') {
+          if (!acc[key] || typeof acc[key] !== 'object' || Array.isArray(acc[key])) {
             acc[key] = {};
           }
           return acc[key];
@@ -152,7 +152,7 @@ const migrateStaticConfig = (config) => {
   const newEntities = config.entities.map(
     (entityConfig, index) => migrateOptions(entityConfig, migrations, { logPrefix: `entities[${index}].` }),
   );
-  return { ...conf, ...{ entities: newEntities } };
+  return { ...conf, entities: newEntities };
 };
 
 export {
