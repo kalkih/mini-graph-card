@@ -1,4 +1,4 @@
-import { DEFAULT_STATIC_VALUE_LABEL_OFFSET } from './const';
+import { DEFAULT_STATIC_VALUE_LABEL_OFFSET_X } from './const';
 import {
   log,
   getStringifiedValue,
@@ -407,16 +407,40 @@ const checkBoolStringOption = (
  * @param {object} config Config object
  * @returns {void}
  */
-const checkStaticValue = (config) => {
-  config.static_value_label_offset = checkNumericOption(
-    config,
-    'static_value_label_offset',
-    DEFAULT_STATIC_VALUE_LABEL_OFFSET,
-    {
-      minBound: 0,
-      maxBound: 100,
-      allowString: true,
-    },
+const checkStaticConfig = (config) => {
+  const validateStatic = (conf, prefix = '') => {
+    if (conf.static === undefined) {
+      return;
+    }
+
+    if (conf.static === null || typeof conf.static !== 'object' || Array.isArray(conf.static)) {
+      // invalid "static" object
+      logInvalidValue(
+        `${prefix}static`,
+        conf.static,
+        undefined,
+        { details: (typeof conf.static), action: 'unsetting' },
+      );
+      conf.static = undefined;
+      return;
+    }
+
+    conf.static.label_offset_x = checkNumericOption(
+      conf.static,
+      'label_offset_x',
+      DEFAULT_STATIC_VALUE_LABEL_OFFSET_X,
+      {
+        minBound: 0,
+        maxBound: 100,
+        allowString: true,
+        logOptionName: `${prefix}static.label_offset_x`,
+      },
+    );
+  };
+
+  validateStatic(config);
+  config.entities.forEach(
+    (entityConfig, index) => validateStatic(entityConfig, `entities[${index}].`),
   );
 };
 /* eslint-enable no-param-reassign */
@@ -1024,7 +1048,7 @@ export {
   checkBoolOption,
   checkStringOption,
   checkBoolStringOption,
-  checkStaticValue,
+  checkStaticConfig,
   checkBoundOption,
   checkBounds,
   checkYaxisLabels,
