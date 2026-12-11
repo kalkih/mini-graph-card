@@ -32,7 +32,8 @@ const migrateOptions = (config, migrations, params = {}) => {
     if (oldValue !== null) {
       // check if option already exists in newPath
       const existingValue = newPath.reduce(
-        (acc, key) => (acc && typeof acc === 'object' ? acc[key] : undefined),
+        (acc, key) => (acc && typeof acc === 'object' && !Array.isArray(acc)
+          ? acc[key] : undefined),
         conf,
       );
       const hasNewValue = existingValue !== undefined && existingValue !== null;
@@ -50,13 +51,13 @@ const migrateOptions = (config, migrations, params = {}) => {
         parentObj[lastKey] = oldValue;
 
         log(`option "${fullOldPath}" is deprecated and has been automatically migrated.`
-          + ` Please update your YAML configuration to "${fullNewPath}"`);
+          + ` Please update your YAML configuration to "${fullNewPath}"`); // ?? { isError: false }
       } else {
         // new option is also present
         // legacy option is ignored in favor of the new option
         log(`option "${fullOldPath}" is ignored`
           + ` because you have already configured "${fullNewPath}".`
-          + ` Please remove "${fullOldPath}" from your YAML`);
+          + ` Please remove "${fullOldPath}" from your YAML`); // ?? { isError: false }
       }
     }
 
@@ -144,6 +145,7 @@ const migrateStateMapConfig = (config) => {
 const migrateStaticConfig = (config) => {
   const migrations = [
     ['static_value_label_offset', ['static', 'label_offset_x']],
+    ['show_static_value_label', ['static', 'show_label']],
     ['show_static_inactive', ['static', 'show_inactive']],
   ];
   // migrate global config
