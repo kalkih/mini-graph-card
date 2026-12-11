@@ -156,13 +156,16 @@ export default (config) => {
     );
   }
 
+  const clonedConfig = JSON.parse(JSON.stringify(config));
+
   // migrate legacy options, currently belonging to "y_axis" object
-  let migratedConfig = migrateYaxisConfig(config);
+  let migratedConfig = migrateYaxisConfig(clonedConfig);
   // migrate "state_map" array to an object structure
   migratedConfig = migrateStateMapConfig(migratedConfig);
 
   let conf = {
     animate: false,
+    font_size: 100,
     font_size_header: DEFAULT_FONT_SIZE_HEADER,
     height: DEFAULT_GRAPH_HEIGHT,
     hours_to_show: DEFAULT_HOURS_TO_SHOW,
@@ -184,7 +187,7 @@ export default (config) => {
   };
 
   // check numeric options for validity
-  conf.font_size = checkNumericOption(migratedConfig, 'font_size', 100, { minBound: 0.1, allowString: true });
+  conf.font_size = checkNumericOption(conf, 'font_size', 100, { minBound: 0.1, allowString: true });
   conf.font_size_header = checkNumericOption(conf, 'font_size_header', DEFAULT_FONT_SIZE_HEADER, { minBound: 0.1, allowString: true });
 
   conf.bar_spacing = checkNumericOption(conf, 'bar_spacing', DEFAULT_BAR_SPACING, { minBound: -1, allowString: true });
@@ -346,8 +349,8 @@ export default (config) => {
   // check state_map
   checkStateMap(conf, 'config');
 
-  if (typeof config.line_color === 'string')
-    conf.line_color = [config.line_color, ...DEFAULT_COLORS];
+  if (typeof conf.line_color === 'string')
+    conf.line_color = [conf.line_color, ...DEFAULT_COLORS];
 
   conf.font_size = (conf.font_size / 100) * DEFAULT_FONT_SIZE;
 
