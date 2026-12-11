@@ -254,15 +254,15 @@ properties of the Entity object detailed in the following table (as per `sensor.
 | show_state | boolean | | | Display the current state.
 | show_legend_state | boolean | `false` | | Display the current state as part of the legend.
 | show_indicator | boolean | `false` | | Display a color indicator next to the state.
-| show_graph | boolean | | | Set to false to completely hide the graph.
-| show_line | boolean | | | Set to false to hide the line.
-| show_fill | boolean | | | Set to false to hide the fill.
-| show_points | boolean | | | Set to false to hide the points (see a note below).
-| show_legend | boolean | | | Set to false to turn hide from the legend.
+| show_graph | boolean | | | Set to `false` to completely hide the graph.
+| show_line | boolean | | | Set to `false` to hide the line.
+| show_fill | boolean | | | Set to `false` to hide the fill.
+| show_points | boolean | | | Set to `false` to hide the points (see a note below).
+| show_legend | boolean | | | Set to `false` to turn hide from the legend.
 | state_adaptive_color | boolean | | | Make the color of the state & the [static value line label](#static-values) adapt to the entity/static value color.
 | static | [static object](#static-values) | | v0.14.0-dev.5 | Static line related options (overriding global `static` options).
-| y_axis | string | | | If 'secondary', displays using the secondary Y-axis on the right.
-| fixed_value | boolean | | | Set to true to graph the entity's current state as a fixed value instead of graphing its state history.
+| y_axis | string | | | If `secondary`, displays using the secondary Y-axis on the right.
+| fixed_value | boolean | | | Set to `true` to graph the entity's current state as a fixed value instead of graphing its state history.
 | smoothing | boolean/string | | | Set a custom graph line shape or override a global `smoothing` option.
 | state_map | [state_map object](#state_map-object) | | v0.14.0-dev.4 | List of entity states to convert.
 | logarithmic | boolean | | v0.14.0-dev.1 | Override logarithmic scaling for this entity only (see [Logarithmic options](#logarithmic-options)).
@@ -286,8 +286,8 @@ These options are legacy and moved into [Static object](#static-values):
 
 | Name | Type | Default | Since | Description |
 |------|:----:|:-------:|:-----:|-------------|
-| show_static_value_label | boolean | | v0.14.0-dev.2 | Set to false to hide the [static value](#static-values) line label.
-| show_static_inactive | boolean | | v0.14.0-dev.1 | Set to true to disable hiding the line when a point of a line (or a bar) or a legend entry of another entity selected; meaningful for a [static value](#static-values) only.
+| show_static_value_label | boolean | | v0.14.0-dev.2 | Set to `false` to hide the [static value](#static-values) line label.
+| show_static_inactive | boolean | | v0.14.0-dev.1 | Set to `true` to disable hiding the line when a point of a line (or a bar) or a legend entry of another entity selected; meaningful for a [static value](#static-values) only.
 
 Card config can still keep legacy options, yet it is recommended to upgrade.
 </details>
@@ -703,8 +703,8 @@ Static value related options are defined in a `static` option which has an objec
 | Name | Type | Default | Description |
 |------|:----:|:-------:|-------------|
 | label_offset_x | number | 20 | Set a custom horizontal offset for the static value line label, as percentage of the graph area's width.
-| show_label | boolean | | Set to false to hide the static value line label.
-| show_inactive | boolean | | Set to true to disable hiding the line when a point of a line (or a bar) or a legend entry of another entity selected.
+| show_label | boolean | | Set to `false` to hide the static value line label.
+| show_inactive | boolean | | Set to `true` to disable hiding the line when a point of a line (or a bar) or a legend entry of another entity selected.
 
 Note that `show_label` & `show_inactive` keys can only be defined on a per-entity level.
 
