@@ -91,7 +91,7 @@ This card is available in HA Marketplace.
 
 1. Download and copy `mini-graph-card-bundle.js` from the [latest release](https://github.com/kalkih/mini-graph-card/releases/latest) into your `config/www` directory.
 
-2. Add the resource reference as decribed below.
+2. Add the resource reference as described below.
 
 
 ### CLI install
@@ -202,7 +202,8 @@ We recommend looking at the [Example usage section](#example-usage) to understan
 | logarithmic | boolean | `false` | v0.10.0 | Use a logarithmic scale for the graph (see [Logarithmic options](#logarithmic-options)).
 | baseline | number |  | v0.14.0 | Set a custom baseline for the graph (see [Baseline](#baseline)).
 
-
+<details>
+<summary>Legacy options</summary>
 These options are legacy and moved into [Y-axis config object](#y-axis-object):
 
 | Name | Type | Default | Since | Description |
@@ -218,6 +219,7 @@ These options are legacy and moved into [Y-axis config object](#y-axis-object):
 | value_factor_secondary | number or object |   | v0.14.0-dev.1  | Scale a value, see [Value factor](#value-factor).
 
 Card config can still keep legacy options, yet it is recommended to upgrade.
+</details>
 
 ---
 
