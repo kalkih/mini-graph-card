@@ -35,11 +35,12 @@ describe('migrateOptions', () => {
         sub: { new_option_2: 'abc' },
       },
     });
-    expect(originalConfig.old_option_1).toBe(10); // not mutated
+    expect(originalConfig.old_option_1).toEqual(10); // not mutated
+    expect(originalConfig.old_option_2).toEqual('abc'); // not mutated
     expect(result).not.toBe(originalConfig); // copy, not same link
   });
 
-  it('normal migration (2)', () => {
+  it('normal migration (2), with logPrefix', () => {
     const originalConfig = {
       old_option_1: 10,
       old_option_2: 'abc',
@@ -53,7 +54,27 @@ describe('migrateOptions', () => {
         sub: { new_option_2: 'abc' },
       },
     });
-    expect(originalConfig.old_option_1).toBe(10); // not mutated
+    expect(originalConfig.old_option_1).toEqual(10); // not mutated
+    expect(originalConfig.old_option_2).toEqual('abc'); // not mutated
+    expect(result).not.toBe(originalConfig); // copy, not same link
+  });
+
+  it('normal migration (3), with falsy values', () => {
+    const originalConfig = {
+      old_option_1: false,
+      old_option_2: 0,
+      other_option: 123,
+    };
+    const result = migrateOptions(originalConfig, MIGRATIONS);
+    expect(result).toEqual({
+      other_option: 123,
+      subconfig: {
+        new_option_1: false,
+        sub: { new_option_2: 0 },
+      },
+    });
+    expect(originalConfig.old_option_1).toEqual(false); // not mutated
+    expect(originalConfig.old_option_2).toEqual(0); // not mutated
     expect(result).not.toBe(originalConfig); // copy, not same link
   });
 
@@ -76,6 +97,7 @@ describe('migrateOptions', () => {
     expect(result).toEqual({
       subconfig: { new_option_1: 99 }, // old option is ignored
     });
+    expect(originalConfig.old_option_1).toEqual(10); // not mutated
     expect(result).not.toBe(originalConfig); // copy, not same link
   });
 
@@ -88,6 +110,7 @@ describe('migrateOptions', () => {
     expect(result).toEqual({
       subconfig: { new_option_1: 10 }, // old option is migrated
     });
+    expect(originalConfig.old_option_1).toEqual(10); // not mutated
     expect(result).not.toBe(originalConfig); // copy, not same link
   });
 
@@ -100,6 +123,7 @@ describe('migrateOptions', () => {
     expect(result).toEqual({
       subconfig: { new_option_1: 10 },
     });
+    expect(originalConfig.old_option_1).toEqual(10); // not mutated
     expect(result).not.toBe(originalConfig); // copy, not same link
   });
 });
