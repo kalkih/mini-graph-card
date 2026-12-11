@@ -692,18 +692,20 @@ Can be used in various applications like drawing a threshold line or a zeroth X-
 
 Notes:
 1. Like a dynamic graph for an entity (defined by an `entity` option), a static value (defined by a `static_value` option) can use other applicable options: `name`, `line_width`, `line_style`, `color`, `unit`, `decimals`, `show_...`, `state_adaptive_color`, `y_axis`.
-2. When a `static_value` entry has a `bar` type (either individually set or inherited from a global `show.graph` option), a `static_value` entry is rendered as a set of constant bars.
+2. When a `static_value` entry has a `bar` type (either individually set or inherited from a global `show.graph` option), a `static_value` entry is rendered as a set of constant bars instead of a static line.
 3. Displaying extrema/average values is not supported for `static_value` entries.
-4. It is possible to display a static value's badge on a corresponding static line: the `show.static_value_labels` option (see [Available show options](#available-show-options)) allows to display the badge either on the left or on the right side of the card; the per-entity `static.show_label` option (see [Entities object](#entities-object)) can be used to hide a label for a particular static line; the `static.label_offset_x` global or per_entity options can be used to define a custom horizontal offset for the static value line label. Also, if a `static_value` entry has a `bar` type (either individually set or inherited from a global `show.graph` option) then a static label cannot not displayed.
-5. It is possible to disable hiding a static line when a point of a line (or a bar) or a legend entry of another entity selected: set a `static.show_inactive: true` for this `static_value` entry.
+4. It is possible to display a static value's badge on a corresponding static line: the `show.static_value_labels` option (see [Available show options](#available-show-options)) allows to display the badge either on the left or on the right side of the card; the per-entity `static.show_label` option (see [Entities object](#entities-object)) can be used to hide a label for a particular static line; the `static.label_offset_x` global or per_entity option can be used to define a custom horizontal offset for the static value line label. Also, if a `static_value` entry has a `bar` type (either individually set or inherited from a global `show.graph` option) then a static label cannot not displayed.
+5. It is possible to disable hiding a static line when a point of a line (or a bar) or a legend entry of another entity selected: set a per-entity `static.show_inactive: true` option for this `static_value` entry.
 
-The `static` option has an object structure with optional `label_offset_x` & `show_inactive` keys:
+Static value related options are defined in a `static` option which has an object structure with optional `label_offset_x`, `show_label` & `show_inactive` keys:
 
 | Name | Type | Default | Description |
 |------|:----:|:-------:|-------------|
 | label_offset_x | number | 20 | Set a custom horizontal offset for the static value line label, as percentage of the graph area's width.
 | show_label | boolean |  | Set to false to hide the static value line label.
 | show_inactive | boolean |  | Set to true to disable hiding the line when a point of a line (or a bar) or a legend entry of another entity selected.
+
+Note that  `show_label` & `show_inactive` keys can only be defined on a per-entity level.
 
 See examples [below](#displaying-static-values).
 
