@@ -405,7 +405,7 @@ const style = css`
     display: flex;
     min-width: 0;
     margin: .4em;
-    align-items: center
+    align-items: center;
   }
   .graph__legend__item span {
     opacity: .75;
