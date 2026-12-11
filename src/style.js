@@ -164,7 +164,6 @@ const style = css`
     flex-flow: column;
     flex-wrap: wrap;
     align-items: flex-end;
-    margin-left: 1rem;
     min-width: 0;
     margin-left: 1.4em;
   }
