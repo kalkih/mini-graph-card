@@ -307,6 +307,9 @@ To set a common type for all graphs - use a `show.graph` option (see [Available 
 To set an individual type for a particular graph, use a per-entity `graph` option (see [Entities object](#entities-object)).
 See examples [below](#different-graph-types).
 
+<img width="501" height="320" alt="image" src="https://github.com/user-attachments/assets/b07cc578-8bfe-497a-9afa-665ce47503b1" />
+
+
 ---
 
 ### Displaying gaps
