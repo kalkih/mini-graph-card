@@ -188,7 +188,7 @@ We recommend looking at the [Example usage section](#example-usage) to understan
 | color_thresholds_transition | string | `smooth` | v0.4.3 | Color threshold transition, `smooth` or `hard`.
 | decimals | integer |  | v0.0.9 | Specify the exact number of decimals to show for number values, see [Number format](#number-format).
 | hour24 | boolean |  | v0.2.1 | Set to `true` to display times in 24-hour format. See more details [here](#custom-format-for-datetime-values).
-| datetime_format | string | | v.0.14.0-dev.1 | Set a custom [format](#custom-format-for-datetime-values) for datetime values.
+| datetime_format | string | | v0.14.0-dev.1 | Set a custom [format](#custom-format-for-datetime-values) for datetime values.
 | font_size | number | `100` | v0.0.3 | Adjust the font size of the state, as percentage of the original size.
 | font_size_header | number | `14` | v0.3.1 | Adjust the font size of the header, size in pixels.
 | align_header | string |  | v0.2.0 | Set the alignment of the name in the header, `left`, `right` or `center`. See more details [here](#alignment-for-name--icon-elements).
@@ -751,7 +751,7 @@ YYYY/MM/DD HH:mm  YYYY.MM.DD HH:mm  YYYY-MM-DD HH:mm
 where can be used `YYYY` or `YY`, `MM` or `M`, `DD` or `D`, `HH` or `H`.
 A singular whitespace must be used to separate date & time formats. Letter case does matter.
 
-Any values which do not match the pattern - lead to a fallback to a "day weekday" format (used as the only and default format till v.0.13).
+Any values which do not match the pattern - lead to a fallback to a "day weekday" format (used as the only and default format till v0.13).
 For clarity, it is recommended to explicitly define a `day_weekday` value in case the legacy "day weekday" format is needed.
 
 ---
