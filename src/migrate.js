@@ -143,16 +143,23 @@ const migrateStateMapConfig = (config) => {
  * @returns {object} Updated config object with "static"
  */
 const migrateStaticConfig = (config) => {
-  const migrations = [
+  const globalMigrations = [
     ['static_value_label_offset', ['static', 'label_offset_x']],
+  ];
+  const entityMigrations = [
+    ...globalMigrations,
     ['show_static_value_label', ['static', 'show_label']],
     ['show_static_inactive', ['static', 'show_inactive']],
   ];
   // migrate global config
-  const conf = migrateOptions(config, migrations);
+  const conf = migrateOptions(config, globalMigrations);
   // migrate per-entity config
   const newEntities = config.entities.map(
-    (entityConfig, index) => migrateOptions(entityConfig, migrations, { logPrefix: `entities[${index}].` }),
+    (entityConfig, index) => migrateOptions(
+      entityConfig,
+      entityMigrations,
+      { logPrefix: `entities[${index}].` },
+    ),
   );
   return { ...conf, entities: newEntities };
 };
