@@ -51,13 +51,13 @@ const migrateOptions = (config, migrations, params = {}) => {
         parentObj[lastKey] = oldValue;
 
         log(`option "${fullOldPath}" is deprecated and has been automatically migrated.`
-          + ` Please update your YAML configuration to "${fullNewPath}"`); // ?? { isError: false }
+          + ` Please update your YAML configuration to "${fullNewPath}"`);
       } else {
         // new option is also present
         // legacy option is ignored in favor of the new option
         log(`option "${fullOldPath}" is ignored`
           + ` because you have already configured "${fullNewPath}".`
-          + ` Please remove "${fullOldPath}" from your YAML`); // ?? { isError: false }
+          + ` Please remove "${fullOldPath}" from your YAML`);
       }
     }
 
