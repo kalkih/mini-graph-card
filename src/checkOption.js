@@ -408,7 +408,7 @@ const checkBoolStringOption = (
  * @returns {void}
  */
 const checkStaticConfig = (config) => {
-  const validateStatic = (conf, prefix = '') => {
+  const validateStatic = (conf, defaultValue, prefix = '') => {
     if (conf.static === undefined) {
       return;
     }
@@ -428,7 +428,7 @@ const checkStaticConfig = (config) => {
     conf.static.label_offset_x = checkNumericOption(
       conf.static,
       'label_offset_x',
-      DEFAULT_STATIC_VALUE_LABEL_OFFSET_X,
+      defaultValue,
       {
         minBound: 0,
         maxBound: 100,
@@ -438,9 +438,9 @@ const checkStaticConfig = (config) => {
     );
   };
 
-  validateStatic(config);
+  validateStatic(config, DEFAULT_STATIC_VALUE_LABEL_OFFSET_X);
   config.entities.forEach(
-    (entityConfig, index) => validateStatic(entityConfig, `entities[${index}].`),
+    (entityConfig, index) => validateStatic(entityConfig, undefined, `entities[${index}].`),
   );
 };
 /* eslint-enable no-param-reassign */
