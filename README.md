@@ -264,7 +264,7 @@ properties of the Entity object detailed in the following table (as per `sensor.
 | y_axis | string | | | If 'secondary', displays using the secondary Y-axis on the right.
 | fixed_value | boolean | | | Set to true to graph the entity's current state as a fixed value instead of graphing its state history.
 | smoothing | boolean/string | | | Set a custom graph line shape or override a global `smoothing` option.
-| state_map | [state_map object](#state_map-object) | v0.14.0-dev.4 | List of entity states to convert.
+| state_map | [state_map object](#state_map-object) | | v0.14.0-dev.4 | List of entity states to convert.
 | logarithmic | boolean | | v0.14.0-dev.1 | Override logarithmic scaling for this entity only (see [Logarithmic options](#logarithmic-options)).
 | baseline | number | | v0.14.0-dev.2 | Set a custom baseline for the graph or override a global `baseline` option (see [Baseline](#baseline)).
 
