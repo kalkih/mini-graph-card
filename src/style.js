@@ -418,7 +418,6 @@ const style = css`
   }
   .info {
     justify-content: space-between;
-    align-items: middle;
   }
   .info[loc="below"] {
     order: 99;
