@@ -197,9 +197,9 @@ We recommend looking at the [Example usage section](#example-usage) to understan
 | tension | number (0.1 .. 1.2) | `0.9` | v0.14.0-dev.4 | Controls the curve smoothness (tangent tension) when `smoothing: true` or `smoothing: cubic` is used (bigger value = more smoothness).
 | state_map | [state map object](#state-map-object) |  | v0.8.0 | List of entity states to convert.
 | value_factor | number or object |   | v0.9.4 | Scale a value, see [Value factor](#value-factor).
+| static | [static object](#static-values) |  | v0.14.0-dev.5 | Static line related options.
 | logarithmic | boolean | `false` | v0.10.0 | Use a logarithmic scale for the graph (see [Logarithmic options](#logarithmic-options)).
 | baseline | number |  | v0.14.0 | Set a custom baseline for the graph (see [Baseline](#baseline)).
-| static_value_label_offset | number |  `20` | v0.14.0 | Set a custom horizontal offset for the [static value line label](#static-values), as percentage of the graph area's width.
 
 
 These options are legacy and moved into [Y-axis config object](#y-axis-object):
@@ -248,9 +248,8 @@ properties of the Entity object detailed in the following table (as per `sensor.
 | show_fill | boolean |         | Set to false to hide the fill.
 | show_points | boolean |         | Set to false to hide the points (see a note below).
 | show_legend | boolean |         | Set to false to turn hide from the legend.
-| show_static_value_label | boolean | v0.14.0 | Set to false to hide the [static value line label](#static-values).
-| show_static_inactive | boolean |         | Set to true to disable hiding the line when a point of a line (or a bar) or a legend entry of another entity selected; meaningful for a [static value](#static-values) only.
 | state_adaptive_color | boolean |         | Make the color of the state & the [static value line label](#static-values) adapt to the entity/static value color.
+| static | [static object](#static-values) |  | v0.14.0-dev.5 | Static line related options (overriding global `static` options).
 | y_axis | string |         | If 'secondary', displays using the secondary Y-axis on the right.
 | fixed_value | boolean |         | Set to true to graph the entity's current state as a fixed value instead of graphing its state history.
 | smoothing | boolean/string |         | Set a custom graph line shape or override a global `smoothing` option.
@@ -293,8 +292,6 @@ All properties are optional.
 | icon_adaptive_color | `false` | `true` / `false` | Make the icon color adapt with the primary entity/static value color.
 | loading_indicator | `true` | `true` / `false` | Show loading indicator while attempting to retrieve a history.
 | graph_order | `direct` | `direct` / `reversed` | Define an order of displaying graphs (see [Graphs order](#graphs-order)).
-
-
 
 ---
 
@@ -655,7 +652,14 @@ Notes:
 2. When a `static_value` entry has a `bar` type (either individually set or inherited from a global `show.graph` option), a `static_value` entry is rendered as a set of constant bars.
 3. Displaying extrema/average values is not supported for `static_value` entries.
 4. It is possible to display a static value's badge on a corresponding static line: the `show.static_value_labels` option (see [Available show options](#available-show-options)) allows to display the badge either on the left or on the right side of the card; the per-entity `show_static_value_label` option (see [Entities object](#entities-object)) can be used to hide a label for a particular static line; the `static_value_label_offset` global option can be used to define a custom horizontal offset for the static value line label. Also, if a `static_value` entry has a `bar` type (either individually set or inherited from a global `show.graph` option) then a static label cannot not displayed.
-5. It is possible to disable hiding a static line when a point of a line (or a bar) or a legend entry of another entity selected: set a `show_static_inactive: true` for this `static_value` entry.
+5. It is possible to disable hiding a static line when a point of a line (or a bar) or a legend entry of another entity selected: set a `static.show_inactive: true` for this `static_value` entry.
+
+The `static` option has an object structure with optional `label_offset_x` & `show_inactive` keys:
+
+| Name | Type | Default | Description |
+|------|:----:|:-------:|-------------|
+| label_offset_x | number |  | Set a custom horizontal offset for the [static value line label](#static-values), as percentage of the graph area's width..
+| show_inactive | boolean |  |  Set to true to disable hiding the line when a point of a line (or a bar) or a legend entry of another entity selected.
 
 See examples [below](#displaying-static-values).
 
