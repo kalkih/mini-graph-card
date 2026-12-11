@@ -20,6 +20,7 @@ The card is an agile and lightweight solution because it does not use external l
       + [Entities object](#entities-object)
       + [Available show options](#available-show-options)
       + [Graph types](#graph-types)
+      + [Displaying gaps](#displaying-gaps)
       + [Smoothing methods](#smoothing-methods)
       + [Y-axis object](#y-axis-object)
       + [Line color object](#line-color-object)
