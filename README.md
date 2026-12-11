@@ -236,7 +236,7 @@ Entities may be listed directly (as per `sensor.temperature` in the example belo
 properties of the Entity object detailed in the following table (as per `sensor.pressure` in the example below).
 
 | Name | Type | Default | Since | Description |
-|------|:----:|:-------:|-------------|
+|------|:----:|:-------:|:-----:|-------------|
 | entity ***(required)*** | string | | | Entity id of the sensor. Either `entity` or `static_value` must be defined.
 | attribute | string | | | Retrieves an attribute or [sub-attribute (attr1.attr2...)](#accessing-attributes-in-complex-structures) instead of the state
 | static_value | number | | v0.14.0-dev.1 | Set a value for a [static line or bar](#static-values). Either `entity` or `static_value` must be defined.
