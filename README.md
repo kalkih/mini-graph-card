@@ -203,7 +203,7 @@ We recommend looking at the [Example usage section](#example-usage) to understan
 | baseline | number |  | v0.14.0-dev.2 | Set a custom baseline for the graph (see [Baseline](#baseline)).
 
 <details>
-<summary>Legacy options</summary>
+<summary>tions</summary>
 These options are legacy and moved into [Y-axis config object](#y-axis-object):
 
 | Name | Type | Default | Since | Description |
@@ -269,6 +269,15 @@ properties of the Entity object detailed in the following table (as per `sensor.
 
 Note: the "points" term is only applicable to a "line" graph, not to a "bar" graph.
 
+```yaml
+entities:
+  - sensor.temperature
+  - entity: sensor.pressure
+    name: Pressure
+    show_state: true
+  - sensor.humidity
+```
+
 <details>
 <summary>Legacy options</summary>
 These options are legacy and moved into [Static object](#static-object):
@@ -280,16 +289,6 @@ These options are legacy and moved into [Static object](#static-object):
 
 Card config can still keep legacy options, yet it is recommended to upgrade.
 </details>
-
-
-```yaml
-entities:
-  - sensor.temperature
-  - entity: sensor.pressure
-    name: Pressure
-    show_state: true
-  - sensor.humidity
-```
 
 ---
 
