@@ -37,10 +37,12 @@ describe('migrateStaticConfig', () => {
           entity: 'sensor.a',
           static_value_label_offset: 25,
           show_static_inactive: false,
+          show_static_value_label: true,
         },
         {
           entity: 'sensor.b',
-          static_value_label_offset: 50,
+          static_value_label_offset: 0,
+          show_static_value_label: false,
         },
         {
           entity: 'sensor.c',
@@ -59,12 +61,14 @@ describe('migrateStaticConfig', () => {
           static: {
             label_offset_x: 25,
             show_inactive: false,
+            show_label: true,
           },
         },
         {
           entity: 'sensor.b',
           static: {
-            label_offset_x: 50,
+            label_offset_x: 0,
+            show_label: false,
           },
         },
         {
@@ -72,8 +76,8 @@ describe('migrateStaticConfig', () => {
         },
       ],
     });
-    expect(originalConfig.static_value_label_offset).toBe(10); // not mutated
-    expect(originalConfig.entities[0].static_value_label_offset).toBe(25); // not mutated
+    expect(originalConfig.static_value_label_offset).toEqual(10); // not mutated
+    expect(originalConfig.entities[0].static_value_label_offset).toEqual(25); // not mutated
     expect(result).not.toBe(originalConfig); // not same link
     expect(result.entities).not.toBe(originalConfig.entities); // not same link
   });
@@ -112,11 +116,34 @@ describe('migrateStaticConfig', () => {
           entity: 'sensor.a',
           static_value_label_offset: null,
           show_static_inactive: null,
+          show_static_value_label: false,
         },
       ],
     };
     const result: ConfigType = migrateStaticConfig(originalConfig);
     expect(result).toEqual({
+      entities: [
+        { entity: 'sensor.a', static: { show_label: false } },
+      ],
+    });
+    expect(result).not.toBe(originalConfig); // not same link
+    expect(result.entities).not.toBe(originalConfig.entities); // not same link
+  });
+
+  it('old per-entity options are present on a global level and not migrated', () => {
+    const originalConfig = {
+      static_value_label_offset: 50,
+      show_static_inactive: true,
+      show_static_value_label: true,
+      entities: [
+        { entity: 'sensor.a' },
+      ],
+    };
+    const result: ConfigType = migrateStaticConfig(originalConfig);
+    expect(result).toEqual({
+      show_static_inactive: true,
+      show_static_value_label: true,
+      static: { label_offset_x: 50 },
       entities: [
         { entity: 'sensor.a' },
       ],
