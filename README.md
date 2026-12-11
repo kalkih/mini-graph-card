@@ -314,7 +314,7 @@ See examples [below](#different-graph-types).
 
 ### Displaying gaps
 
-When an entity state is `unavailable`, a gap is shown for the corresponding period
+When an entity state is `unavailable`, a gap is shown for the corresponding period:
 
 <img width="485" height="230" alt="image" src="https://github.com/user-attachments/assets/aad85501-95ab-4915-8eef-a078519d9800" />
 
