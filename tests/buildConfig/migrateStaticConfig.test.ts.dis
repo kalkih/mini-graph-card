@@ -1,0 +1,127 @@
+/**
+ * Tests for migrateStaticConfig().
+ *
+ * The file is disabled (renamed to *.dis) & thus is not used during a build process;
+ * remove the "dis" extension to use it locally in your VSCode devcontainer.
+ */
+
+import { expect, describe, it } from 'vitest';
+import { migrateStaticConfig } from '../../src/migrate';
+
+interface ConfigType {
+  other_option?: any;
+  entities?: Array<any>;
+}
+
+describe('migrateStaticConfig', () => {
+  it('old options are absent', () => {
+    const originalConfig = {
+      other_option: 123,
+      entities: [
+        { entity: 'sensor.a' },
+        { entity: 'sensor.b', name: 'Sensor B' },
+      ],
+    };
+    const result: ConfigType = migrateStaticConfig(originalConfig);
+    expect(result).toEqual(originalConfig);
+    expect(result).not.toBe(originalConfig); // not same link
+    expect(result.entities).not.toBe(originalConfig.entities); // not same link
+  });
+
+  it('normal migration (global and per-entity)', () => {
+    const originalConfig = {
+      static_value_label_offset: 10,
+      other_option: 123,
+      entities: [
+        {
+          entity: 'sensor.a',
+          static_value_label_offset: 25,
+          show_static_inactive: false,
+        },
+        {
+          entity: 'sensor.b',
+          static_value_label_offset: 50,
+        },
+        {
+          entity: 'sensor.c',
+        },
+      ],
+    };
+    const result: ConfigType = migrateStaticConfig(originalConfig);
+    expect(result).toEqual({
+      other_option: 123,
+      static: {
+        label_offset_x: 10,
+      },
+      entities: [
+        {
+          entity: 'sensor.a',
+          static: {
+            label_offset_x: 25,
+            show_inactive: false,
+          },
+        },
+        {
+          entity: 'sensor.b',
+          static: {
+            label_offset_x: 50,
+          },
+        },
+        {
+          entity: 'sensor.c',
+        },
+      ],
+    });
+    expect(originalConfig.static_value_label_offset).toBe(10); // not mutated
+    expect(originalConfig.entities[0].static_value_label_offset).toBe(25); // not mutated
+    expect(result).not.toBe(originalConfig); // not same link
+    expect(result.entities).not.toBe(originalConfig.entities); // not same link
+  });
+
+  it('new options already present (old options are ignored)', () => {
+    const originalConfig = {
+      static_value_label_offset: 10,
+      static: { label_offset_x: 99 },
+      entities: [
+        {
+          entity: 'sensor.a',
+          show_static_inactive: true,
+          static: { show_inactive: false },
+        },
+      ],
+    };
+    const result: ConfigType = migrateStaticConfig(originalConfig);
+    expect(result).toEqual({
+      static: { label_offset_x: 99 },
+      entities: [
+        {
+          entity: 'sensor.a',
+          static: { show_inactive: false },
+        },
+      ],
+    });
+    expect(result).not.toBe(originalConfig); // not same link
+    expect(result.entities).not.toBe(originalConfig.entities); // not same link
+  });
+
+  it('old options = null and not migrated', () => {
+    const originalConfig = {
+      static_value_label_offset: null,
+      entities: [
+        {
+          entity: 'sensor.a',
+          static_value_label_offset: null,
+          show_static_inactive: null,
+        },
+      ],
+    };
+    const result: ConfigType = migrateStaticConfig(originalConfig);
+    expect(result).toEqual({
+      entities: [
+        { entity: 'sensor.a' },
+      ],
+    });
+    expect(result).not.toBe(originalConfig); // not same link
+    expect(result.entities).not.toBe(originalConfig.entities); // not same link
+  });
+});
