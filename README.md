@@ -204,7 +204,6 @@ We recommend looking at the [Example usage section](#example-usage) to understan
 
 <details>
 <summary>Legacy options</summary>
-<p>
 These options are legacy and moved into [Y-axis config object](#y-axis-object):
 
 | Name | Type | Default | Since | Description |
@@ -219,8 +218,13 @@ These options are legacy and moved into [Y-axis config object](#y-axis-object):
 | min_bound_range_secondary | number |  | v0.x.x | Applied after everything, makes sure there's a minimum range that the secondary Y-axis will have. Useful for not making small changes look large because of scale.
 | value_factor_secondary | number or object |   | v0.14.0-dev.1  | Scale a value, see [Value factor](#value-factor).
 
+This option is legacy and moved into [Static object](#static-object):
+
+| Name | Type | Default | Since | Description |
+|------|:----:|:-------:|:-----:|-------------|
+| static_value_label_offset | number |   | v0.14.0-dev.2  | Set a custom horizontal offset for the [static value line label](#static-values), as percentage of the graph area's width.
+
 Card config can still keep legacy options, yet it is recommended to upgrade.
-</p>
 </details>
 
 
@@ -264,6 +268,19 @@ properties of the Entity object detailed in the following table (as per `sensor.
 | baseline | number |   | Set a custom baseline for the graph or override a global `baseline` option (see [Baseline](#baseline)).
 
 Note: the "points" term is only applicable to a "line" graph, not to a "bar" graph.
+
+<details>
+<summary>Legacy options</summary>
+These options are legacy and moved into [Static object](#static-object):
+
+| Name | Type | Default | Since | Description |
+|------|:----:|:-------:|:-----:|-------------|
+| show_static_value_label | boolean |   | v0.14.0-dev.2  | Set to false to hide the [static value](#static-values) line label.
+| show_static_inactive | boolean |   | v0.14.0-dev.1  | Set to true to disable hiding the line when a point of a line (or a bar) or a legend entry of another entity selected; meaningful for a [static value](#static-values) only.
+
+Card config can still keep legacy options, yet it is recommended to upgrade.
+</details>
+
 
 ```yaml
 entities:
@@ -684,8 +701,8 @@ The `static` option has an object structure with optional `label_offset_x` & `sh
 
 | Name | Type | Default | Description |
 |------|:----:|:-------:|-------------|
-| label_offset_x | number |  | Set a custom horizontal offset for the [static value line label](#static-values), as percentage of the graph area's width..
-| show_inactive | boolean |  |  Set to true to disable hiding the line when a point of a line (or a bar) or a legend entry of another entity selected.
+| label_offset_x | number |  | Set a custom horizontal offset for the [static value line label](#static-values), as percentage of the graph area's width.
+| show_inactive | boolean |  | Set to true to disable hiding the line when a point of a line (or a bar) or a legend entry of another entity selected.
 
 See examples [below](#displaying-static-values).
 
