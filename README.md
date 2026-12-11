@@ -223,7 +223,7 @@ This option is legacy and moved into [Static object](#static-values):
 
 | Name | Type | Default | Since | Description |
 |------|:----:|:-------:|:-----:|-------------|
-| static_value_label_offset | number |   | v0.14.0-dev.2  | Set a custom horizontal offset for the [static value line label](#static-values), as percentage of the graph area's width.
+| static_value_label_offset | number | 20 | v0.14.0-dev.2  | Set a custom horizontal offset for the [static value line label](#static-values), as percentage of the graph area's width.
 
 Card config can still keep legacy options, yet it is recommended to upgrade.
 </details>
@@ -281,7 +281,7 @@ entities:
 
 <details>
 <summary>Legacy options</summary>
-These options are legacy and moved into [Static object](#static-object):
+These options are legacy and moved into [Static object](#static-values):
 
 | Name | Type | Default | Since | Description |
 |------|:----:|:-------:|:-----:|-------------|
@@ -694,14 +694,15 @@ Notes:
 1. Like a dynamic graph for an entity (defined by an `entity` option), a static value (defined by a `static_value` option) can use other applicable options: `name`, `line_width`, `line_style`, `color`, `unit`, `decimals`, `show_...`, `state_adaptive_color`, `y_axis`.
 2. When a `static_value` entry has a `bar` type (either individually set or inherited from a global `show.graph` option), a `static_value` entry is rendered as a set of constant bars.
 3. Displaying extrema/average values is not supported for `static_value` entries.
-4. It is possible to display a static value's badge on a corresponding static line: the `show.static_value_labels` option (see [Available show options](#available-show-options)) allows to display the badge either on the left or on the right side of the card; the per-entity `show_static_value_label` option (see [Entities object](#entities-object)) can be used to hide a label for a particular static line; the `static_value_label_offset` global option can be used to define a custom horizontal offset for the static value line label. Also, if a `static_value` entry has a `bar` type (either individually set or inherited from a global `show.graph` option) then a static label cannot not displayed.
+4. It is possible to display a static value's badge on a corresponding static line: the `show.static_value_labels` option (see [Available show options](#available-show-options)) allows to display the badge either on the left or on the right side of the card; the per-entity `static.show_label` option (see [Entities object](#entities-object)) can be used to hide a label for a particular static line; the `static.label_offset_x` global or per_entity options can be used to define a custom horizontal offset for the static value line label. Also, if a `static_value` entry has a `bar` type (either individually set or inherited from a global `show.graph` option) then a static label cannot not displayed.
 5. It is possible to disable hiding a static line when a point of a line (or a bar) or a legend entry of another entity selected: set a `static.show_inactive: true` for this `static_value` entry.
 
 The `static` option has an object structure with optional `label_offset_x` & `show_inactive` keys:
 
 | Name | Type | Default | Description |
 |------|:----:|:-------:|-------------|
-| label_offset_x | number |  | Set a custom horizontal offset for the [static value line label](#static-values), as percentage of the graph area's width.
+| label_offset_x | number | 20 | Set a custom horizontal offset for the static value line label, as percentage of the graph area's width.
+| show_label | boolean |  | Set to false to hide the static value line label.
 | show_inactive | boolean |  | Set to true to disable hiding the line when a point of a line (or a bar) or a legend entry of another entity selected.
 
 See examples [below](#displaying-static-values).
@@ -1271,7 +1272,8 @@ entities:
     line_width: 1
     line_style: 4,7
     color: red
-    show_static_inactive: true
+    static:
+      show_inactive: true
 y_axis:
   primary:
     lower_bound: ~0
@@ -1318,7 +1320,8 @@ entities:
 hours_to_show: 3
 points_per_hour: 120
 height: 200
-static_value_label_offset: 7
+static:
+  label_offset_x: 7
 show:
   name: false
   icon: false
@@ -1367,7 +1370,8 @@ entities:
     color: orange
     show_fill: false
     show_legend: false
-    show_static_inactive: true
+    static:
+      show_inactive: true
   - entity: sensor.xiaomi_cg_2_co2
     show_state: true
     baseline: 1000
@@ -1378,7 +1382,8 @@ entities:
     color: green
     show_fill: false
     show_legend: false
-    show_static_inactive: true
+    static:
+      show_inactive: true
 height: 200
 show:
   static_value_labels: left
@@ -1514,7 +1519,8 @@ entities:
     graph: line
 height: 200
 bar_spacing: -1
-static_value_label_offset: 10
+static:
+  label_offset_x: 10
 show:
   graph: bar
   static_value_labels: left
