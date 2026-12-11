@@ -20,11 +20,12 @@ The card is an agile and lightweight solution because it does not use external l
       + [Entities object](#entities-object)
       + [Available show options](#available-show-options)
       + [Graph types](#graph-types)
+      + [Displaying gaps](#displaying-gaps)
       + [Smoothing methods](#smoothing-methods)
       + [Y-axis object](#y-axis-object)
       + [Line color object](#line-color-object)
       + [Action object options](#action-object-options)
-      + [State map object](#state-map-object)
+      + [State_map object](#state_map-object)
       + [Value factor](#value-factor)
       + [Aggregate functions](#aggregate-functions)
       + ["Overall" aggregated value](#overall-aggregated-value)
@@ -195,7 +196,7 @@ We recommend looking at the [Example usage section](#example-usage) to understan
 | align_state | string | `left` | v0.2.0 | Set the alignment of the current state, `left`, `right` or `center`.
 | smoothing | boolean/string | `true`<br>(see note) | v0.8.0 | Set the graph line shape: `false` (straight lines), `true` (smoothed curve; same as `cubic`), `quadratic` (smoothed curve).<br>Note: for non-numeric entity domains, the default value is `false`.<br>See more details [here](#smoothing-methods). |
 | tension | number (0.1 .. 1.2) | `0.9` | v0.14.0-dev.4 | Controls the curve smoothness (tangent tension) when `smoothing: true` or `smoothing: cubic` is used (bigger value = more smoothness).
-| state_map | [state map object](#state-map-object) |  | v0.8.0 | List of entity states to convert.
+| state_map | [state_map object](#state_map-object) |  | v0.8.0 | List of entity states to convert.
 | value_factor | number or object |   | v0.9.4 | Scale a value, see [Value factor](#value-factor).
 | static | [static object](#static-values) |  | v0.14.0-dev.5 | Static line related options.
 | logarithmic | boolean | `false` | v0.10.0 | Use a logarithmic scale for the graph (see [Logarithmic options](#logarithmic-options)).
@@ -253,7 +254,7 @@ properties of the Entity object detailed in the following table (as per `sensor.
 | y_axis | string |         | If 'secondary', displays using the secondary Y-axis on the right.
 | fixed_value | boolean |         | Set to true to graph the entity's current state as a fixed value instead of graphing its state history.
 | smoothing | boolean/string |         | Set a custom graph line shape or override a global `smoothing` option.
-| state_map | [state map object](#state-map-object) |         | List of entity states to convert.
+| state_map | [state_map object](#state_map-object) |         | List of entity states to convert.
 | logarithmic | boolean |         | Override logarithmic scaling for this entity only (see [Logarithmic options](#logarithmic-options)).
 | baseline | number |   | Set a custom baseline for the graph or override a global `baseline` option (see [Baseline](#baseline)).
 
@@ -303,6 +304,24 @@ To set a common type for all graphs - use a `show.graph` option (see [Available 
 To set an individual type for a particular graph, use a per-entity `graph` option (see [Entities object](#entities-object)).
 See examples [below](#different-graph-types).
 
+<img width="501" height="320" alt="image" src="https://github.com/user-attachments/assets/b07cc578-8bfe-497a-9afa-665ce47503b1" />
+
+
+---
+
+### Displaying gaps
+
+When an entity state is `unavailable`, a gap is shown for the corresponding period:
+
+<img width="485" height="230" alt="image" src="https://github.com/user-attachments/assets/aad85501-95ab-4915-8eef-a078519d9800" />
+
+Similarly, a gap is shown when a selected attribute is undefined (either missing or because the entity's state is `unavailable`).
+
+A gap is also shown with a ["strict" `state_map`](#state_map-object) when a raw value has no mapping provided. In this example, mappings are defined for `one`, `two` and `three` values, so an unmapped value `four` produces a gap:
+
+<img width="481" height="272" alt="image" src="https://github.com/user-attachments/assets/37c3c00c-a704-416c-baa1-ad9b1b9ffdb6" />
+
+
 ---
 
 ### Smoothing methods
@@ -335,7 +354,7 @@ The `primary` & `secondary` keys may contain optional properties listed below:
 |------|:----:|:-------:|-------------|
 | invert | boolean |  `false` | Make the Y-axis inverted, see [Inverted graphs](#inverted-graphs).
 | decimals | integer |  | Specify the exact number of decimals to show for the Y-axis labels, see [Number format](#number-format).
-| state_map | [state map object](#state-map-object) |   | List of entity states to convert.
+| state_map | [state_map object](#state_map-object) |   | List of entity states to convert.
 | value_factor | number or object |   | Scale a value, see [Value factor](#value-factor).
 | lower_bound | number *or* string |   | Set a fixed lower bound for the Y-axis. String value starting with ~ (e.g. `~50`) specifies soft bound.
 | upper_bound | number *or* string |   | Set a fixed upper bound for the Y-axis. String value starting with ~ (e.g. `~50`) specifies soft bound.
@@ -439,9 +458,9 @@ By default, tapping on an element opens a `more-info` dialog:
 
 ---
 
-### State map object
+### State_map object
 
-State map object is defined by a `state_map` option and allows users to map values from an entity's history to specific graph coordinates and labels. It operates in two modes:
+State_map object is defined by a `state_map` option and allows users to map values from an entity's history to specific graph coordinates and labels. It operates in two modes:
 * **strict mode** (default, when `keep_values: false` or undefined): converts original text values (e.g., `on`, `off`) from a history to sequential numbers (0, 1, ...) to render them on a graph. Unmapped values are left in the history array "as is"; if these unmapped values are numeric - they are shown on a graph & thus may cause a distortion since the properly mapped values are like "0, 1, ..." and can be much smaller than the unmapped values; if the unmapped values are non-numeric - these values are not shown on a graph (since graph is created using _numbers_), and an unmapped value can only be displayed for a **current** value in a "state display" area (since the current value is not taken from a history but is a "live" state).
 * **relaxed mode** (when `keep_values: true`): is only meaningful for entities with numeric values, retains original numeric history values (i.e. the history data is untouched) while replacing custom text labels for specific numbers (like `Danger` instead of `1000`). Supports an optional `tolerance` parameter to match numeric values within a defined range `[value ± tolerance]`, both bounds are "included". Alternatively, `min` & `max` parameters can be used instead to match numeric values in a defined range `[min, max)`, a right bound is not "included". For matched values, user-defined (or automatically generated) labels are shown instead (like a `Danger` label or a complex dynamically created `Danger: 810 (700..900)` label).
 
@@ -508,7 +527,9 @@ As a shorthand, you can just use a string as a value to convert (then a label is
     - value: blue
       label: Blue
 ```
-It is recommended to only use the "strict mode" for entities with non-numeric values & provide a mapping for all possible values.
+It is recommended to only use the "strict mode" for entities with non-numeric values & provide a mapping for ALL possible values.
+
+Note that with "strict mode", if mapping is not provided for some particular value - a gap is shown for a time period when an entity has this unmapped value (see an example [here](#displaying-gaps)).
 
 The `tolerance`, `min` & `max` options can only be used in the "relaxed mode" as meaningful for numeric values only.
 There are 2 ways of matching - either define a `value` (with a possibly defined `tolerance`, otherwise a default "0" tolerance is used) to match values in `[value ± tolerance]` range (both bounds are "included"), or define `min` & `max` to match values in `[min, max)` range (right bound is not included).
