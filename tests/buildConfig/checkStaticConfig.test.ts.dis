@@ -62,9 +62,22 @@ describe('checkStaticConfig', () => {
     expect(config.entities[2].static).toBeUndefined();
   });
 
-  it('valid/invalid options', () => {
+  it('valid global zero option', () => {
     const config: ConfigType = {
       static: { label_offset_x: 0 },
+      entities: [
+        { entity: 'sensor.xxx' },
+      ],
+    };
+    checkStaticConfig(config);
+
+    expect(config.static.label_offset_x).toEqual(0);
+    expect(config.entities[0].static).toBeUndefined();
+  });
+
+  it('valid/invalid options', () => {
+    const config: ConfigType = {
+      static: { label_offset_x: 'abc' },
       entities: [
         { entity: 'sensor.xxx', static: { label_offset_x: 100 } },
         { entity: 'sensor.xxx', static: { label_offset_x: 'abc' } }, // 1
@@ -78,30 +91,30 @@ describe('checkStaticConfig', () => {
     };
     checkStaticConfig(config);
 
-    expect(config.static.label_offset_x).toBe(0);
+    expect(config.static.label_offset_x).toEqual(DEFAULT_STATIC_VALUE_LABEL_OFFSET_X);
     //
     expect(config.entities[0].static.label_offset_x).toEqual(100);
     expect(config.entities[0].static.show_inactive).toBeUndefined();
     //
-    expect(config.entities[1].static.label_offset_x).toEqual(DEFAULT_STATIC_VALUE_LABEL_OFFSET_X);
+    expect(config.entities[1].static.label_offset_x).toBeUndefined();
     expect(config.entities[1].static.show_inactive).toBeUndefined();
     //
     expect(config.entities[2].static.label_offset_x).toEqual(42.5);
     expect(config.entities[2].static.show_inactive).toBeUndefined();
     //
-    expect(config.entities[3].static.label_offset_x).toEqual(DEFAULT_STATIC_VALUE_LABEL_OFFSET_X);
+    expect(config.entities[3].static.label_offset_x).toBeUndefined();
     expect(config.entities[3].static.show_inactive).toBeUndefined();
     //
     expect(config.entities[4].static.label_offset_x).toEqual(75);
     expect(config.entities[4].static.show_inactive).toBeUndefined();
     //
-    expect(config.entities[5].static.label_offset_x).toEqual(DEFAULT_STATIC_VALUE_LABEL_OFFSET_X);
+    expect(config.entities[5].static.label_offset_x).toBeUndefined();
     expect(config.entities[5].static.show_inactive).toBeUndefined();
     //
     expect(config.entities[6].static.label_offset_x).toBeUndefined();
-    expect(config.entities[6].static.show_inactive).toBe(true);
+    expect(config.entities[6].static.show_inactive).toEqual(true);
     //
-    expect(config.entities[7].static.label_offset_x).toEqual(DEFAULT_STATIC_VALUE_LABEL_OFFSET_X);
+    expect(config.entities[7].static.label_offset_x).toBeUndefined();
     expect(config.entities[7].static.show_inactive).toBeUndefined();
   });
 });
