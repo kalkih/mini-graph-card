@@ -1046,7 +1046,7 @@ export default class MiniGraphCard extends LitElement {
       <div class="graph__static_value_labels">
         ${this.config.entities.map((entityConfig, index) => {
           if (!this._isStaticValue[index]
-            || entityConfig.show_static_value_label === false
+            || (entityConfig.static && entityConfig.static.show_label === false)
             || this._isBarGraph[index] /* static labels not shown for bars */) {
             return html``;
           }
