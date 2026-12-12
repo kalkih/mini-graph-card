@@ -59,84 +59,142 @@ const VARIANTS: any[] = [
     ],
   },
   {
-    descr: "min/max: [0,20) & [20,50): ranges do not overlap, but touch",
+    descr: "min/max: [0,20) & [20,50): ranges do not overlap (only touch)",
     map: [
       { min: 0, max: 20 }, // [0 .. 20)
       { min: 20, max: 50 } // [20 .. 50)
     ],
     expected: [
       { min: 0, max: 20 }, // [0 .. 20)
-      { min: 20, max: 50 } // [20 .. 50)
+      { min: 20, max: 50 }, // [20 .. 50)
     ],
   },
   {
-    descr: "min/max: [0,21) & [20,50): ranges overlap",
+    descr: "min/max: [0,20.1) & [20,50): ranges overlap",
     map: [
-      { min: 0, max: 21 }, // [0 .. 21)
-      { min: 20, max: 50 } // [20 .. 50)
+      { min: 0, max: 20.1 }, // [0 .. 20.1)
+      { min: 20, max: 50 }, // [20 .. 50)
     ],
     expected: [
-      { min: 0, max: 21 }, // [0 .. 21)
+      { min: 0, max: 20.1 }, // [0 .. 20.1)
+    ],
+  },
+  ///////////////////////////////////////////////////////////////
+  {
+    descr: "three mappings, min/max: [0,10), [2,5) & [6, 12): ranges overlap",
+    map: [
+      { min: 0, max: 10 }, // [0 .. 10)
+      { min: 2, max: 5 }, // [2 .. 5)
+      { min: 6, max: 12 }, // [6 .. 12)
+    ],
+    expected: [
+      { min: 0, max: 10 }, // [0 .. 10)
+    ],
+  },
+  ///////////////////////////////////////////////////////////////
+  {
+    descr: "unsorted: ranges do not overlap (only touch)",
+    map: [
+      { min: 20, max: 50 }, // [20 .. 50)
+      { min: 0, max: 20 }, // [0 .. 20)
+    ],
+    expected: [
+      { min: 20, max: 50 }, // [20 .. 50)
+      { min: 0, max: 20 }, // [0 .. 20)
     ],
   },
   {
-    descr: "tolerance: [0..20] & [20..50]: ranges do not overlap",
+    descr: "unsorted: ranges overlap",
+    map: [
+      { min: 20, max: 50 }, // [20 .. 50)
+      { min: 0, max: 20.1 }, // [0 .. 20.1)
+    ],
+    expected: [
+      { min: 0, max: 20.1 }, // [0 .. 20.1)
+    ],
+  },
+  ///////////////////////////////////////////////////////////////
+  {
+    descr: "tolerance: [-0.1..19.9] & [20..50]: ranges do not overlap",
     map: [
       { value: 9.9, tolerance: 10 }, // [-0.1 .. 19.9]
-      { value: 35, tolerance: 15 } // [20 .. 50]
+      { value: 35, tolerance: 15 }, // [20 .. 50]
     ],
     expected: [
       { value: 9.9, tolerance: 10 }, // [-0.1 .. 19.9]
-      { value: 35, tolerance: 15 } // [20 .. 50]
+      { value: 35, tolerance: 15 }, // [20 .. 50]
     ],
   },
   {
     descr: "tolerance: [0..20] & [20..50]: ranges overlap",
     map: [
       { value: 10, tolerance: 10 }, // [0 .. 20]
-      { value: 35, tolerance: 15 } // [20 .. 50]
+      { value: 35, tolerance: 15 }, // [20 .. 50]
     ],
     expected: [
       { value: 10, tolerance: 10 }, // [0 .. 20]
     ],
   },
+  ///////////////////////////////////////////////////////////////
   {
     descr: "value, min/max: 19.9 & [20,50): ranges do not overlap",
     map: [
       { value: 19.9 },
-      { min: 20, max: 50 } // [20 .. 50)
+      { min: 20, max: 50 }, // [20 .. 50)
     ],
     expected: [
       { value: 19.9 },
-      { min: 20, max: 50 } // [20 .. 50)
+      { min: 20, max: 50 }, // [20 .. 50)
     ],
   },
   {
     descr: "value, min/max: 20 & [20,50): ranges overlap",
     map: [
       { value: 20 },
-      { min: 20, max: 50 } // [20 .. 50)
+      { min: 20, max: 50 }, // [20 .. 50)
     ],
     expected: [
       { value: 20 },
     ],
   },
   {
+    descr: "value, min/max: [0 .. 20) & 20: ranges do not overlap",
+    map: [
+      { min: 0, max: 20 }, // [0 .. 20)
+      { value: 20 },
+    ],
+    expected: [
+      { min: 0, max: 20 }, // [0 .. 20)
+      { value: 20 },
+    ],
+  },
+  {
+    descr: "value, min/max: [0 .. 20.1) & 20: ranges overlap",
+    map: [
+      { min: 0, max: 20.1 }, // [0 .. 20.1)
+      { value: 20 },
+    ],
+    expected: [
+      { min: 0, max: 20.1 }, // [0 .. 20.1)
+    ],
+  },
+  ///////////////////////////////////////////////////////////////
+  {
     descr: "tolerance: 19 & [20..50]: ranges do not overlap",
     map: [
       { value: 19 },
-      { value: 35, tolerance: 15 } // [20 .. 50]
+      { value: 35, tolerance: 15 }, // [20 .. 50]
     ],
     expected: [
       { value: 19 },
-      { value: 35, tolerance: 15 } // [20 .. 50]
+      { value: 35, tolerance: 15 }, // [20 .. 50]
     ],
   },
   {
     descr: "tolerance: 20 & [20..50]: ranges overlap",
     map: [
       { value: 20 },
-      { value: 35, tolerance: 15 } // [20 .. 50]
+      { value: 35, tolerance: 15 }, // [20 .. 50]
     ],
     expected: [
       { value: 20 },
