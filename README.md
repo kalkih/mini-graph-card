@@ -5,7 +5,7 @@ The card works with entities from the **sensor** & other domains (including non-
 
 The card is an agile and lightweight solution because it does not use external libraries to draw graphs. The only external dependencies are [lz-string](https://github.com/kalkih/lz-string) (compression algorithm used for cached history) & [d3-interpolate](https://github.com/d3/d3-interpolate) (interpolation method for blending between two colors).
 
-![Preview](https://user-images.githubusercontent.com/457678/52977264-edf34980-33cc-11e9-903b-cee43b307ed8.png)
+![Preview](docs/images/README-01.png)
 
 ## Table of Contents:
 
@@ -357,7 +357,7 @@ Two possible methods of smoothing are supported:
 To disable a smoothing, set `smoothing: false`.
 A difference between possible methods is shown below:
 
-<img width="482" height="279" alt="image" src="https://github.com/user-attachments/assets/b3954cc2-5f1e-437f-ab97-022a21ef349e" />
+<img width="482" height="279" alt="image" src="docs/images/README-16.png" />
 
 ---
 
@@ -907,7 +907,7 @@ Customizing these 2 variables may be desirable for some client devices.
 
 ### Single entity card
 
-![Single entity card](https://user-images.githubusercontent.com/457678/52009150-884d2500-24d2-11e9-9f2b-2981210d3897.png)
+![Single entity card](docs/images/README-02.png)
 
 ```yaml
 type: custom:mini-graph-card
@@ -917,7 +917,7 @@ entities:
 
 Alternative style:
 
-![Alternative style](https://user-images.githubusercontent.com/457678/52009161-8daa6f80-24d2-11e9-8678-47658a181615.png)
+![Alternative style](docs/images/README-03.png)
 
 ```yaml
 type: custom:mini-graph-card
@@ -933,7 +933,7 @@ show:
 
 ### Multiple entities card
 
-![Multiple entities card](https://user-images.githubusercontent.com/457678/52009165-900cc980-24d2-11e9-8cc6-c77de58465b5.png)
+![Multiple entities card](docs/images/README-04.png)
 
 ```yaml
 type: custom:mini-graph-card
@@ -954,7 +954,7 @@ See above for simple "Only linear graphs" examples.
 
 Bar graph:
 
-![Bar chart card](https://user-images.githubusercontent.com/457678/52970286-985e7300-33b3-11e9-89bc-1278c4e2ecf2.png)
+![Bar chart card](docs/images/README-05.png)
 
 ```yaml
 type: custom:mini-graph-card
@@ -967,7 +967,7 @@ show:
 
 Linear & bar graphs:
 
-<img width="479" height="305" alt="image" src="https://github.com/user-attachments/assets/0e0874f5-8e5d-4854-be58-8a65e14b4fbb" />
+<img width="479" height="305" alt="image" src="docs/images/README-17.png" />
 
 ```yaml
 type: custom:mini-graph-card
@@ -996,7 +996,7 @@ show:
 
 Custom `bar_spacing` & `bar_spacing_group`:
 
-<img width="476" height="305" alt="image" src="https://github.com/user-attachments/assets/0f0bd87b-13d0-4237-b8ab-0c457d3df1d5" />
+<img width="476" height="305" alt="image" src="docs/images/README-18.png" />
 
 ```yaml
 type: custom:mini-graph-card
@@ -1020,7 +1020,7 @@ show:
 ```
 Placing bars on each other with `bar_spacing: -1`:
 
-<img width="485" height="311" alt="image" src="https://github.com/user-attachments/assets/8fd8bdae-cd0e-4519-860c-b0bf54e824f4" />
+<img width="485" height="311" alt="image" src="docs/images/README-19.png" />
 
 ```yaml
 type: custom:mini-graph-card
@@ -1045,7 +1045,7 @@ show:
 ---
 
 ### Show data from the past week
-![Show data from the past week](https://user-images.githubusercontent.com/457678/52009167-913df680-24d2-11e9-8732-52fc65e3f0d8.png)
+![Show data from the past week](docs/images/README-06.png)
 
 Use the `hours_to_show` option to specify how many hours of history the graph should represent.
 Use the `points_per_hour` option to specify the accuracy/detail of the graph.
@@ -1064,7 +1064,7 @@ points_per_hour: 0.25
 ### Graph only card
 Use the `show` option to show/hide UI elements.
 
-<img width="482" height="127" alt="image" src="https://github.com/user-attachments/assets/95196d3b-4de9-49a1-ae88-72bf19b3f3d2" />
+<img width="482" height="127" alt="image" src="docs/images/README-20.png" />
 
 ```yaml
 type: custom:mini-graph-card
@@ -1081,7 +1081,7 @@ show:
 ### Horizontally stacked cards
 You can stack cards horizontally by using one or more `horizontal-stack(s)`.
 
-![Horizontally stacked cards](https://user-images.githubusercontent.com/457678/52009171-926f2380-24d2-11e9-9dd4-28f010608858.png)
+![Horizontally stacked cards](docs/images/README-07.png)
 
 ```yaml
 type: horizontal-stack
@@ -1111,7 +1111,7 @@ cards:
 ### Dynamic line color
 Have the graph change line color dynamically.
 
-![Dynamic line color](https://user-images.githubusercontent.com/457678/52573150-cbd05900-2e19-11e9-9e01-740753169093.png)
+![Dynamic line color](docs/images/README-08.png)
 
 ```yaml
 type: custom:mini-graph-card
@@ -1130,7 +1130,7 @@ color_thresholds:
 
 With `color_thresholds_transition: hard`:
 
-<img width="479" height="220" alt="image" src="https://github.com/user-attachments/assets/1e976185-3c0d-4ce8-89cc-d0be99bcdb8a" />
+<img width="479" height="220" alt="image" src="docs/images/README-21.png" />
 
 ```yaml
 type: custom:mini-graph-card
@@ -1160,7 +1160,7 @@ show:
 Have one or more series plot on a separate Y-axis, which appears on the right side of the graph. This example also
 shows turning off the line, points and legend.
 
-![Alternate Y-axis](https://user-images.githubusercontent.com/373079/60764115-63cf2780-a0c6-11e9-8b9a-97fc47161180.png)
+![Alternate Y-axis](docs/images/README-09.png)
 
 ```yaml
 type: custom:mini-graph-card
@@ -1189,7 +1189,7 @@ show:
 
 Set a custom line style globally for a whole card or per-entity:
 
-<img width="478" height="221" alt="image" src="https://github.com/user-attachments/assets/daafee31-dec7-42bf-afa4-a3393755fbae" />
+<img width="478" height="221" alt="image" src="docs/images/README-22.png" />
 
 ```
 type: custom:mini-graph-card
@@ -1198,7 +1198,7 @@ entities:
 line_style: 20,10
 ```
 
-<img width="485" height="259" alt="image" src="https://github.com/user-attachments/assets/ce67cc56-b7eb-448f-aa7f-1ad48f3a65e1" />
+<img width="485" height="259" alt="image" src="docs/images/README-23.png" />
 
 ```
 type: custom:mini-graph-card
@@ -1215,7 +1215,7 @@ entities:
 
 Threshold line:
 
-<img width="485" height="257" alt="image" src="https://github.com/user-attachments/assets/7d668913-1811-48e8-9a24-d6bed93f7ee9" />
+<img width="485" height="257" alt="image" src="docs/images/README-24.png" />
 
 ```yaml
 type: custom:mini-graph-card
@@ -1240,7 +1240,7 @@ show:
 
 Zeroth X-axis:
 
-<img width="480" height="219" alt="image" src="https://github.com/user-attachments/assets/2fe260f2-439c-4652-b817-feec461cbee8" />
+<img width="480" height="219" alt="image" src="docs/images/README-25.png" />
 
 ```yaml
 type: custom:mini-graph-card
@@ -1259,7 +1259,7 @@ show:
 
 Static line which is not hidden when a point of a line of another entity selected:
 
-<img width="481" height="353" alt="изображение" src="https://github.com/user-attachments/assets/bc11d3c1-c557-46e0-afe9-b7d2e17b35be" />
+<img width="481" height="353" alt="изображение" src="docs/images/README-26.png" />
 
 ```yaml
 type: custom:mini-graph-card
@@ -1290,7 +1290,7 @@ show:
 
 Static line with labels:
 
-<img width="481" height="306" alt="image" src="https://github.com/user-attachments/assets/405e3e3a-ef84-46b0-a48b-67fbf40c79ce" />
+<img width="481" height="306" alt="image" src="docs/images/README-27.png" />
 
 ```yaml
 type: custom:mini-graph-card
@@ -1341,7 +1341,7 @@ show:
 
 Baseline is set to 0:
 
-<img width="480" height="402" alt="image" src="https://github.com/user-attachments/assets/3b38e7dd-d5e6-4b9c-b75c-b6b53c07f04c" />
+<img width="480" height="402" alt="image" src="docs/images/README-28.png" />
 
 ```yaml
 type: custom:mini-graph-card
@@ -1359,7 +1359,7 @@ show:
 
 Individual baselines for entities (along with displaying static lines):
 
-<img width="488" height="309" alt="image" src="https://github.com/user-attachments/assets/a93ddf8f-eaf3-4d63-8e15-720e69fe3470" />
+<img width="488" height="309" alt="image" src="docs/images/README-29.png" />
 
 ```yaml
 type: custom:mini-graph-card
@@ -1397,7 +1397,7 @@ show:
 
 Bar graph with a baseline set to 0:
 
-<img width="474" height="265" alt="image" src="https://github.com/user-attachments/assets/1bd4029b-d086-4748-add0-f7408551f147" />
+<img width="474" height="265" alt="image" src="docs/images/README-30.png" />
 
 
 ```yaml
@@ -1419,7 +1419,7 @@ show:
 
 Water level in a well: a 0 value means "well is full", a higher value - "well is depleted/empty":
 
-<img width="477" height="272" alt="image" src="https://github.com/user-attachments/assets/446013ca-eca8-4344-85e4-d20d18c189f3" />
+<img width="477" height="272" alt="image" src="docs/images/README-31.png" />
 
 ```yaml
 type: custom:mini-graph-card
@@ -1439,7 +1439,7 @@ show:
 
 Example for a bar graph:
 
-<img width="480" height="274" alt="image" src="https://github.com/user-attachments/assets/25c95530-a71d-4b3f-81c0-f4ca594ae9cf" />
+<img width="480" height="274" alt="image" src="docs/images/README-32.png" />
 
 ```yaml
 
@@ -1464,7 +1464,7 @@ show:
 
 Linear graphs (a static line stands for a 0-baseline, only `max` & `zero` labels are shown):
 
-<img width="480" height="307" alt="image" src="https://github.com/user-attachments/assets/9e951595-f9bd-4aff-9047-bbc464039a9a" />
+<img width="480" height="307" alt="image" src="docs/images/README-33.png" />
 
 ```yaml
 type: custom:mini-graph-card
@@ -1501,7 +1501,7 @@ y_axis:
 
 A similar presentation with bar graphs (a "zero" label is added as a static line label):
 
-<img width="480" height="310" alt="image" src="https://github.com/user-attachments/assets/43f292ea-a645-4f44-98c8-0fd91c50328a" />
+<img width="480" height="310" alt="image" src="docs/images/README-34.png" />
 
 ```yaml
 type: custom:mini-graph-card
@@ -1588,7 +1588,7 @@ y_axis:
 
 ### Grouping by date
 
-![mini_energy_daily](https://user-images.githubusercontent.com/8268674/66688605-3ffc1e80-ec7f-11e9-872e-935870a542f3.png)
+![mini_energy_daily](docs/images/README-10.png)
 
 You can group values by date, this way you can visualize for example daily energy consumption.
 
@@ -1610,7 +1610,7 @@ show:
 You can decide how values are aggregated for points on graph. Example how to display min, max, avg temperature per day
 from last week.
 
-![mini_temperature_aggregate_daily](https://user-images.githubusercontent.com/8268674/66688610-44c0d280-ec7f-11e9-86c2-a728da239dab.png)
+![mini_temperature_aggregate_daily](docs/images/README-11.png)
 
 ```yaml
 type: custom:mini-graph-card
@@ -1637,7 +1637,7 @@ group_by: date
 
 Show data coming from binary sensors:
 
-![mini_binary_sensor](https://user-images.githubusercontent.com/8268674/66825779-e1ff5d80-ef42-11e9-89eb-673d2ada8d34.png)
+![mini_binary_sensor](docs/images/README-12.png)
 
 ```yaml
 type: custom:mini-graph-card
@@ -1667,7 +1667,7 @@ state_map:
 
 Show a custom label for numeric values:
 
-<img width="484" height="181" alt="image" src="https://github.com/user-attachments/assets/a9260a39-b4a1-423f-9ef5-649a4bdbcc0c" />
+<img width="484" height="181" alt="image" src="docs/images/README-35.png" />
 
 ```yaml
 type: custom:mini-graph-card
@@ -1689,7 +1689,7 @@ show:
 
 ### Showing additional info on the card
 
-![изображение](https://user-images.githubusercontent.com/71872483/170584118-ef826b60-dce3-42ec-a005-0f467616cd37.png)
+![изображение](docs/images/README-13.png)
 
 It is possible to show a state without displaying a graph for a sensor.
 Imagine there are two CO-2 sensors & one humidity sensor; graphs are displayed for the CO-2 only, and the humidity is shown as a state only.
@@ -1740,7 +1740,7 @@ entities:
     attribute: dict_attribute.value_1
     name: value_1 from dictionary attribute
 ```
-![image](https://github.com/ildar170975/mini-graph-card/assets/71872483/0549afd5-901e-4e86-a144-edc4cd207440)
+![image](docs/images/README-14.png)
 
 #### Accessing list attributes
 
@@ -1765,7 +1765,7 @@ entities:
     attribute: list_attribute.0.value_1
     name: value_1 from first element of list attribute
 ```
-![image](https://github.com/ildar170975/mini-graph-card/assets/71872483/eebd0cea-da93-4bf5-97a1-118edd2a9c5e)
+![image](docs/images/README-15.png)
 
 ---
 
