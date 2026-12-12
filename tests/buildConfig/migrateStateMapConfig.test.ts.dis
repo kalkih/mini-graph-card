@@ -5,7 +5,7 @@
  * remove the "dis" extension to use it locally in your VSCode devcontainer.
  */
 
-import { expect, describe, it, beforeEach } from 'vitest';
+import { expect, describe, it } from 'vitest';
 import { migrateStateMapConfig } from '../../src/migrate';
 import { OTHER_OPTIONS } from '../common/otherOptions';
 
@@ -83,7 +83,7 @@ const VARIANTS_NEW: any[] = [
   },
   ////////////////////////////
   {
-    descr: 'map is undefined',
+    descr: 'map is undefined', // in fact same as "state_map is an empty dict" case above
     conf: {state_map: {}},
     expected: {state_map: {map: []}},
   },
@@ -164,7 +164,17 @@ const VARIANTS_NEW: any[] = [
   {
     descr: 'map is null',
     conf: {state_map: {map: null}},
-    expected: {state_map: {map: []}},
+    expected: {state_map: {map: null}}, // to be cleared in checkStateMap()
+  },
+  {
+    descr: 'map is 0',
+    conf: {state_map: {map: 0}},
+    expected: {state_map: {map: 0}}, // to be cleared in checkStateMap()
+  },
+  {
+    descr: 'map is an empty string',
+    conf: {state_map: {map: ''}},
+    expected: {state_map: {map: ''}}, // to be cleared in checkStateMap()
   },
   {
     descr: 'map is a string',

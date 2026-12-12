@@ -91,6 +91,8 @@ const migrateYaxisConfig = (config) => {
 
 /**
  * Migrate legacy "state_map" array option to the new object structure.
+ * Should be considered as "normalization" than "migration"
+ * since legacy "array" syntax for state_map is still used
  * @param {object} config Config object containing "state_map"
  * @returns {object} Updated config object
  */
@@ -110,7 +112,7 @@ const migrateStateMapConfig = (config) => {
         hide_unit,
       } = config.state_map;
       // map is copied as is
-      newConfig.state_map = { map: map || [] };
+      newConfig.state_map = { map: map === undefined ? [] : map };
       if (keep_values !== undefined) {
         // keep_values is copied as is
         newConfig.state_map.keep_values = keep_values;
