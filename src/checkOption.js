@@ -5,6 +5,7 @@ import {
 } from './utils';
 import {
   isString,
+  isNumber,
   isNumeric,
   logStringWarning,
   getBound,
@@ -670,19 +671,21 @@ const checkMinMaxBounds = (min, max, configName) => {
  * @returns {number|undefined} Tolerance
  */
 const checkTolerance = (tolerance, configName) => {
-  logStringWarning(tolerance, `${configName}.tolerance`);
-  let numTolerance = Number(tolerance);
+  const numTolerance = isNumeric(tolerance, true)
+    ? Number(tolerance)
+    : NaN;
   if (!Number.isFinite(numTolerance) || numTolerance < 0) {
-    log(`${invOptMsgPreamble(configName)}: "tolerance" must be a positive number`);
-    numTolerance = undefined;
+    log(`${invOptMsgPreamble(configName)}: "tolerance" must be a non-negative number`);
+    return undefined;
   }
+  logStringWarning(tolerance, `${configName}.tolerance`);
   return numTolerance;
 };
 
 /**
  * Check if ranges are crossing, then remove overlapping duplicate elements.
  * Used for check ranges in state_map object.
- * @param {object} configArray Array object containing ranges
+ * @param {Array} configArray Array object containing ranges
  * @param {string} configName Name of an array object
  * @returns {Array} Updated array with duplicates removed
  */
@@ -725,9 +728,7 @@ const checkRangesCrossing = (configArray, configName) => {
     const current = lastValidInterval;
     const next = intervals[i];
 
-    if (!current) break;
-
-    const hasOverlap = (current.isClosed || next.isClosed)
+    const hasOverlap = current.isClosed
       ? current.high >= next.low
       : current.high > next.low;
 
@@ -769,25 +770,52 @@ const checkStateMap = (config, configName) => {
     return;
   }
 
-  let keepValues = config.state_map.keep_values;
-  if (keepValues !== undefined && keepValues !== null) {
-    keepValues = !!keepValues;
+  const keepValues = checkBoolOption(
+    config.state_map,
+    'keep_values',
+    undefined,
+    {
+      allowString: true,
+      logOptionName: `${configName}.state_map.keep_values`,
+    },
+  );
+  if (keepValues !== undefined) {
     config.state_map.keep_values = keepValues;
+  } else {
+    delete config.state_map.keep_values;
   }
 
   const globalLabel = config.state_map.label;
-  if (globalLabel !== undefined && globalLabel !== null) {
-    config.state_map.label = String(globalLabel);
+  if (globalLabel !== undefined) {
+    if (isString(globalLabel) || isNumber(globalLabel)) {
+      config.state_map.label = String(globalLabel);
+    } else {
+      log(`${invOptMsgPreamble(`${configName}.state_map.label`)}:`
+        + ' expected a non-empty string/number; unsetting to undefined');
+      delete config.state_map.label;
+    }
+  } else {
+    delete config.state_map.label;
   }
 
-  const globalHideUnit = config.state_map.hide_unit;
-  if (globalHideUnit !== undefined && globalHideUnit !== null) {
-    config.state_map.hide_unit = !!globalHideUnit;
+  const globalHideUnit = checkBoolOption(
+    config.state_map,
+    'hide_unit',
+    undefined,
+    {
+      allowString: true,
+      logOptionName: `${configName}.state_map.hide_unit`,
+    },
+  );
+  if (globalHideUnit !== undefined) {
+    config.state_map.hide_unit = globalHideUnit;
+  } else {
+    delete config.state_map.hide_unit;
   }
 
   config.state_map.map = stateMap
     .map((entry, index) => {
-      if (typeof entry === 'string' || typeof entry === 'number') {
+      if (isString(entry) || isNumber(entry)) {
         // shorthand
         return { value: String(entry) };
       }
@@ -802,7 +830,6 @@ const checkStateMap = (config, configName) => {
           tolerance,
           min,
           max,
-          hide_unit: hideUnit,
         } = entry;
 
         const hasValue = value !== undefined && value !== null;
@@ -822,7 +849,7 @@ const checkStateMap = (config, configName) => {
           return null;
         }
         if (hasValue) {
-          if (typeof value !== 'string' && typeof value !== 'number') {
+          if (!isString(value) && !isNumber(value)) {
             const error = `${invOptMsgPreamble(`${configName}.state_map.map[${index}]`)}:`
               + ' "value" is missing or not a string/number; removing the entry';
             log(error);
@@ -840,29 +867,34 @@ const checkStateMap = (config, configName) => {
           ({ min, max } = bounds);
         }
 
-        if (label !== undefined && label !== null
-          && (typeof label === 'string' || typeof label === 'number')
-          && String(label).trim() !== '') {
-          label = String(label);
-        } else {
-          label = undefined;
+        if (label !== undefined) {
+          if (isString(label) || isNumber(label)) {
+            label = String(label);
+          } else {
+            log(`${invOptMsgPreamble(`${configName}.state_map.map[${index}].label`)}:`
+              + ' expected a non-empty string/number; unsetting to undefined');
+            label = undefined;
+          }
         }
 
         if (!hasValue
           || !keepValues
           || hasMinMax
-          || tolerance === undefined || tolerance === null
-          || !isNumeric(tolerance, true)) {
+          || tolerance === undefined || tolerance === null) {
           tolerance = undefined;
         } else {
           tolerance = checkTolerance(tolerance, `${configName}.state_map.map[${index}]`);
         }
 
-        if (hideUnit !== undefined && hideUnit !== null) {
-          hideUnit = !!hideUnit;
-        } else {
-          hideUnit = undefined;
-        }
+        const hideUnit = checkBoolOption(
+          entry,
+          'hide_unit',
+          undefined,
+          {
+            allowString: true,
+            logOptionName: `${configName}.state_map.map[${index}].hide_unit`,
+          },
+        );
 
         const result = {};
         if (label !== undefined) {
@@ -893,7 +925,10 @@ const checkStateMap = (config, configName) => {
 
   // check wrong crossing of ranges
   if (keepValues === true) {
-    config.state_map.map = checkRangesCrossing(config.state_map.map, 'state_map.map');
+    config.state_map.map = checkRangesCrossing(
+      config.state_map.map,
+      `${configName}.state_map.map`,
+    );
   }
 };
 /* eslint-enable no-param-reassign */
