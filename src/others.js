@@ -180,10 +180,10 @@ const getFactor = (config, index = undefined) => {
 };
 
 /**
-  * Parse a bound value accounting for an optional "~" prefix.
-  * @param {any} bound Bound with a possible "~" prefix
-  * @returns {{value: number, soft: boolean}|undefined} Parsed value, or undefined
-  */
+ * Parse a bound value accounting for an optional "~" prefix.
+ * @param {any} bound Bound with a possible "~" prefix
+ * @returns {{value: number, soft: boolean}|undefined} Parsed value, or undefined
+ */
 const getBound = (bound) => {
   if (typeof bound !== 'number' && typeof bound !== 'string') {
     return undefined;
@@ -197,7 +197,7 @@ const getBound = (bound) => {
 
   if (isNumeric(rawValue, true)) {
     return {
-      value: Number(rawValue),
+      value: Number(rawValue) + 0, // "+ 0" added for tests
       soft: isSoft,
     };
   }
@@ -324,6 +324,7 @@ const getBoundsForMinRange = (
 const isEntryAnimated = (config, index) => {
   const entryConf = config.entities && config.entities[index];
   if (entryConf && entryConf.animate !== undefined && entryConf.animate !== null) {
+    // note that invalid "animate" value is NOT ignored
     return entryConf.animate === true;
   }
   return config.animate === true;
