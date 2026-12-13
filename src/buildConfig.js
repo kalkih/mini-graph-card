@@ -332,8 +332,9 @@ export default (config) => {
   // check state_map
   checkStateMap(conf, 'config');
 
-  if (typeof conf.line_color === 'string')
+  if (typeof conf.line_color === 'string') {
     conf.line_color = [conf.line_color, ...DEFAULT_COLORS];
+  }
 
   conf.font_size = (conf.font_size / 100) * DEFAULT_FONT_SIZE;
 
