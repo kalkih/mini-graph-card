@@ -366,32 +366,12 @@ const checkBoolStringOption = (
   defaultValue,
   params = {},
 ) => {
-  const {
-    allowString = false,
-    allowUndefined = true,
-    silentUndefined = false,
-    logOptionName = undefined,
-  } = params;
-  const displayOption = logOptionName || option;
+  const { allowString = false } = params;
   const value = config[option];
-
-  if (value === undefined) {
-    if (allowUndefined) {
-      return undefined;
-    }
-    if (!silentUndefined) {
-      logInvalidValue(
-        displayOption,
-        value,
-        defaultValue,
-      );
-    }
-    return defaultValue;
-  }
 
   const isBoolLike = typeof value === 'boolean'
     || (allowString && typeof value === 'string'
-      && ['false', 'true'].includes(value.toLowerCase()));
+      && ['false', 'true'].includes(value.trim().toLowerCase()));
   if (isBoolLike) {
     return checkBoolOption(
       config,
