@@ -153,17 +153,26 @@ const migrateStaticConfig = (config) => {
     ['show_static_value_label', ['static', 'show_label']],
     ['show_static_inactive', ['static', 'show_inactive']],
   ];
+
   // migrate global config
   const conf = migrateOptions(config, globalMigrations);
+
+  let entitiesChanged = false;
   // migrate per-entity config
-  const newEntities = config.entities.map(
-    (entityConfig, index) => migrateOptions(
+  const newEntities = conf.entities.map((entityConfig, index) => {
+    const migrated = migrateOptions(
       entityConfig,
       entityMigrations,
       { logPrefix: `entities[${index}].` },
-    ),
-  );
-  return { ...conf, entities: newEntities };
+    );
+    if (migrated !== entityConfig) {
+      entitiesChanged = true;
+    }
+    return migrated;
+  });
+  return entitiesChanged
+    ? { ...conf, entities: newEntities }
+    : conf; // link to an original config, or a link to a new copy
 };
 
 export {

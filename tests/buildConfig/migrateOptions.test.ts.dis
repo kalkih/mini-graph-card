@@ -88,14 +88,27 @@ describe('migrateOptions', () => {
     expect(result).not.toBe(originalConfig); // copy, not same link
   });
 
-  it('new option already present', () => {
+  it('new option not present', () => {
     const originalConfig = {
       old_option_1: 10,
-      subconfig: { new_option_1: 99 },
+      subconfig: { other_option: 'abc' },
     };
     const result = migrateOptions(originalConfig, MIGRATIONS);
     expect(result).toEqual({
-      subconfig: { new_option_1: 99 }, // old option is ignored
+      subconfig: { new_option_1: 10, other_option: 'abc' },
+    });
+    expect(originalConfig.old_option_1).toEqual(10); // not mutated
+    expect(result).not.toBe(originalConfig); // copy, not same link
+  });
+
+  it('new option already present', () => {
+    const originalConfig = {
+      old_option_1: 10,
+      subconfig: { new_option_1: 99, other_option: 'abc' },
+    };
+    const result = migrateOptions(originalConfig, MIGRATIONS);
+    expect(result).toEqual({
+      subconfig: { new_option_1: 99, other_option: 'abc' }, // old option is ignored
     });
     expect(originalConfig.old_option_1).toEqual(10); // not mutated
     expect(result).not.toBe(originalConfig); // copy, not same link

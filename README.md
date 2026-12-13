@@ -45,6 +45,7 @@ The card is an agile and lightweight solution because it does not use external l
          - [Validation rules](#validation-rules)
       + [Supported color formats](#supported-color-formats)
       + [Theme variables](#theme-variables)
+      + [Deprecated/legacy options & migration](#deprecatedlegacy-options--migration)
    * [Example usage](#example-usage)
       + [Single entity card](#single-entity-card)
       + [Multiple entities card](#multiple-entities-card)
@@ -225,7 +226,7 @@ This option is legacy and moved into [Static object](#static-values):
 |------|:----:|:-------:|:-----:|-------------|
 | static_value_label_offset | number | 20 | v0.14.0-dev.2 | Set a custom horizontal offset for the [static value line label](#static-values), as percentage of the graph area's width.
 
-Card config can still keep legacy options, yet it is recommended to upgrade.
+Card config can still keep legacy options, yet it is [recommended to upgrade](#deprecatedlegacy-options--migration).
 </details>
 
 
@@ -289,7 +290,7 @@ These options are legacy and moved into [Static object](#static-values):
 | show_static_value_label | boolean | | v0.14.0-dev.2 | Set to `false` to hide the [static value](#static-values) line label.
 | show_static_inactive | boolean | | v0.14.0-dev.1 | Set to `true` to disable hiding the line when a point of a line (or a bar) or a legend entry of another entity selected; meaningful for a [static value](#static-values) only.
 
-Card config can still keep legacy options, yet it is recommended to upgrade.
+Card config can still keep legacy options, yet it is [recommended to upgrade](#deprecatedlegacy-options--migration).
 </details>
 
 ---
@@ -900,6 +901,19 @@ Note: Bar stroke is added to a bar for a better presentation if `bar_spacing: 0`
 The opacity is applied for a color defined as `stroke-color: var(--card-background-color, white)`.
 Customizing these 2 variables may be desirable for some client devices.
 
+---
+
+### Deprecated/legacy options & migration
+
+Legacy options (such as global `lower_bound`) are migrated automatically on load, but manual migration in YAML is highly recommended:
+1. Automatic migration is temporary and can be dropped in a future release, leaving old options silently ignored.
+2. Mixing old and new options creates non-working YAML parts — the legacy key is ignored, which may cause errors in maintenance later.
+3. **IMPORTANT**: automatic migration adds overhead on load, partly from console warnings (noticeable with wrapper cards like `config-template-card` or `button-card` that re-apply config).
+
+How to fix:
+1. Open the browser developer console on a view with `mini-graph-card` (F12 in Chrome).
+2. Find `mini-graph-card` warning messages. Each message contains an old option name and its replacement (e.g. `lower_bound` & `y_axis.primary.lower_bound`).
+3. Replace old options in YAML, reload a view and check if the warnings disappear.
 
 ---
 

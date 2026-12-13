@@ -43,11 +43,6 @@ const VARIANTS: any[] = [
     conf: {lower_bound_secondary: '~123', ...OTHER_OPTIONS},
     expected: {y_axis: {secondary: {lower_bound: '~123'}}, ...OTHER_OPTIONS},
   },
-  {
-    descr: 'other options are untouched, no y-axis related options',
-    conf: {...OTHER_OPTIONS},
-    expected: {...OTHER_OPTIONS},
-  },
   ////////////////////////////
   {
     descr: 'options for primary Y-axis',
@@ -275,6 +270,28 @@ const VARIANTS: any[] = [
 ];
 
 describe("migrateYaxisConfig()", () => {
+  it('untouched config', () => {
+    const conf = {
+      ...OTHER_OPTIONS,
+    };
+    const res = migrateYaxisConfig(conf);
+    expect(res).toEqual({...OTHER_OPTIONS});
+    expect(res).toBe(conf);
+  });
+
+  it('untouched config (2)', () => {
+    const conf = {
+      ...OTHER_OPTIONS,
+      y_axis: { primary: { lower_bound: '~123'} },
+    };
+    const res = migrateYaxisConfig(conf);
+    expect(res).toEqual({
+      ...OTHER_OPTIONS,
+      y_axis: { primary: { lower_bound: '~123'} },
+    });
+    expect(res).toBe(conf);
+  });
+
   VARIANTS.forEach((variant) => {
     it(variant.descr, () => {
       const config = structuredClone(variant.conf);
