@@ -146,9 +146,6 @@ const computeThresholds = (stops, type) => {
 };
 
 export default (config) => {
-  // check config.entities option
-  checkEntities(config.entities);
-
   // warn about outdated config options
   if (config.line_color_above || config.line_color_below) {
     log(
@@ -158,12 +155,17 @@ export default (config) => {
 
   const clonedConfig = JSON.parse(JSON.stringify(config));
 
+  // check config.entities option
+  checkEntities(clonedConfig.entities);
+
   // migrate legacy options, currently belonging to "y_axis" object
   let migratedConfig = migrateYaxisConfig(clonedConfig);
   // migrate "state_map" array to an object structure
   migratedConfig = migrateStateMapConfig(migratedConfig);
+  // migrate "static" options to an object structure
+  migratedConfig = migrateStaticConfig(migratedConfig);
 
-  let conf = {
+  const conf = {
     animate: false,
     font_size: 100,
     font_size_header: DEFAULT_FONT_SIZE_HEADER,
@@ -266,58 +268,58 @@ export default (config) => {
   // process per-entity configs
   /* eslint-disable no-param-reassign */
   conf.entities.forEach((entity, i) => {
-    if (typeof entity === 'string') {
-      conf.entities[i] = { entity };
-    } else {
-      // check numeric per-entity options for validity
-      entity.line_width = checkNumericOption(
-        entity,
-        'line_width',
-        conf.line_width,
-        { minBound: 0, allowString: true, logOptionName: `entities[${i}].line_width` },
-      );
-      entity.decimals = checkIntegerOption(
-        entity,
-        'decimals',
-        conf.decimals,
-        { minBound: 0, allowString: true, logOptionName: `entities[${i}].decimals` },
-      );
-      entity.baseline = checkNumericOption(
-        entity,
-        'baseline',
-        undefined,
-        { allowString: true, logOptionName: `entities[${i}].baseline` },
-      );
-      entity.smoothing = checkBoolStringOption(
-        entity,
-        'smoothing',
-        PERMITTED_SMOOTHING,
-        undefined,
-        { allowString: true, logOptionName: `entities[${i}].smoothing` },
-      );
+    // check numeric per-entity options for validity
+    entity.line_width = checkNumericOption(
+      entity,
+      'line_width',
+      conf.line_width,
+      { minBound: 0, allowString: true, logOptionName: `entities[${i}].line_width` },
+    );
+    entity.decimals = checkIntegerOption(
+      entity,
+      'decimals',
+      conf.decimals,
+      { minBound: 0, allowString: true, logOptionName: `entities[${i}].decimals` },
+    );
+    entity.baseline = checkNumericOption(
+      entity,
+      'baseline',
+      undefined,
+      { allowString: true, logOptionName: `entities[${i}].baseline` },
+    );
+    entity.smoothing = checkBoolStringOption(
+      entity,
+      'smoothing',
+      PERMITTED_SMOOTHING,
+      undefined,
+      { allowString: true, logOptionName: `entities[${i}].smoothing` },
+    );
 
-      if (entity.color_thresholds) {
-        // check color_thresholds
-        checkColorThresholds(entity, `entities[${i}]`);
-        // eslint-disable-next-line no-param-reassign
-        entity.color_thresholds = computeThresholds(
-          entity.color_thresholds,
-          entity.color_thresholds_transition || conf.color_thresholds_transition,
-        );
-      }
-
-      if (entity.state_map !== undefined) {
-        // migrate per-entity state_map
-        conf.entities[i] = migrateStateMapConfig(entity);
-        // check per-entity state_map
-        checkStateMap(conf.entities[i], `entities[${i}]`);
-      }
+    if (entity.color_thresholds) {
+      // check color_thresholds
+      checkColorThresholds(entity, `entities[${i}]`);
+      // eslint-disable-next-line no-param-reassign
+      entity.color_thresholds = computeThresholds(
+        entity.color_thresholds,
+        entity.color_thresholds_transition || conf.color_thresholds_transition,
+      );
     }
+
+    if (entity.state_map !== undefined) {
+      // migrate per-entity state_map
+      conf.entities[i] = migrateStateMapConfig(entity);
+      // check per-entity state_map
+      checkStateMap(conf.entities[i], `entities[${i}]`);
+    }
+
+    // if (entity.level_line) {
+    //   // check level_line config
+    //   checkLevelLine(conf.entities[i], `entities[${i}]`);
+    // }
   });
   /* eslint-enable no-param-reassign */
 
-  // migrate "static" options to an object structure
-  conf = migrateStaticConfig(conf);
+  // check "static" object
   checkStaticConfig(conf);
 
   // prepare predefined factors
