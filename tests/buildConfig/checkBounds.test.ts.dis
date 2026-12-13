@@ -15,6 +15,23 @@ const VARIANTS: any[] = [
     expected: { lowerBound: undefined, upperBound: undefined, lowerBoundParsed: undefined, upperBoundParsed: undefined },
   },
   {
+    description: 'null values',
+    config: { lower_bound: null, upper_bound: null },
+    expected: { lowerBound: undefined, upperBound: undefined, lowerBoundParsed: undefined, upperBoundParsed: undefined },
+  },
+  /////////////////
+  {
+    description: 'one bound is invalid',
+    config: { lower_bound: 'abc', upper_bound: '~123' },
+    expected: { lowerBound: undefined, upperBound: '~123', lowerBoundParsed: undefined, upperBoundParsed: { value: 123, soft: true } },
+  },
+  {
+    description: 'one bound is invalid (2)',
+    config: { lower_bound: '~123', upper_bound: true },
+    expected: { lowerBound: '~123', upperBound: undefined, lowerBoundParsed: { value: 123, soft: true }, upperBoundParsed: undefined },
+  },
+  /////////////////
+  {
     description: 'valid value for lower',
     config: { lower_bound: 123 },
     expected: { lowerBound: 123, upperBound: undefined, lowerBoundParsed: { value: 123, soft: false }, upperBoundParsed: undefined },
@@ -108,7 +125,7 @@ const VARIANTS: any[] = [
 
 describe("checkBounds", () => {
   VARIANTS.forEach((variant) => {
-    it(`checkBounds: check [${JSON.stringify(variant)}], ${variant.description}`, () => {
+    it(variant.description, () => {
       const yAxis = 'primary';
       const result = checkBounds(variant.config, yAxis);
       const expectedValue = variant.expected;
@@ -118,5 +135,4 @@ describe("checkBounds", () => {
       );
     });
   });
-
 });
