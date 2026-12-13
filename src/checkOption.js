@@ -40,9 +40,10 @@ const logInvalidValue = (
     + ` ${action} value to [${fallback}]`);
 };
 
+/* eslint-disable no-param-reassign */
 /**
  * Check if entities are properly defined.
- * @param {object} configEntities Config 'entities' object
+ * @param {Array} configEntities Config 'entities' object
  * @returns {void}
  */
 const checkEntities = (configEntities) => {
@@ -54,18 +55,25 @@ const checkEntities = (configEntities) => {
 
   configEntities.forEach((entityConfig, index) => {
     const isShorthandString = isString(entityConfig);
-    const hasEntity = entityConfig
-      && isString(entityConfig.entity);
-    const hasStaticValue = entityConfig
-      && entityConfig.static_value !== undefined
-      && isNumeric(entityConfig.static_value);
+    const hasEntity = Boolean(entityConfig
+      && isString(entityConfig.entity));
+    const hasStaticValue = Boolean(entityConfig
+      && isNumeric(entityConfig.static_value, true));
     if (!isShorthandString && !hasEntity && !hasStaticValue) {
       const error = `Invalid configuration at index ${index}: Either "entity" or "static_value" must be specified`;
       log(error);
       throw new Error(error);
     }
+    if (isShorthandString) {
+      configEntities[index] = { entity: entityConfig };
+    }
+    if (hasStaticValue) {
+      logStringWarning(entityConfig.static_value, `entities[${index}].static_value`);
+      entityConfig.static_value = Number(entityConfig.static_value);
+    }
   });
 };
+/* eslint-enable no-param-reassign */
 
 /**
  * Check if an option is numeric (if not undefined);
@@ -116,14 +124,14 @@ const checkNumericOption = (
     return defaultValue;
   }
 
-  if (isNumeric(value, allowString)) {
-    // log a warning in case of a string presentation of a number
-    logStringWarning(value, displayOption);
-
+  const isNum = isNumeric(value, allowString);
+  if (isNum) {
     const valueNumeric = Number(value);
     const isMinValid = minBound === undefined || valueNumeric >= minBound;
     const isMaxValid = maxBound === undefined || valueNumeric <= maxBound;
     if (isMinValid && isMaxValid) {
+      // log a warning in case of a string presentation of a number
+      logStringWarning(value, displayOption);
       return valueNumeric; // return type 'number'
     }
   }
@@ -132,7 +140,7 @@ const checkNumericOption = (
   let errorDescr = value !== null
     ? 'not a numeric value'
     : undefined;
-  if (isNumeric(value, allowString)) {
+  if (isNum) {
     const valueNumeric = Number(value);
     if (minBound !== undefined && valueNumeric < minBound) {
       errorDescr = `out of bounds, minimum allowed: ${minBound}`;
@@ -155,7 +163,7 @@ const checkNumericOption = (
  * round to an integer if needed.
  * @param {object} config Config object
  * @param {string} option Name of option to be checked
- * @param {number|undefined} defaultValue Default fallback value
+ * @param {number|undefined} defaultValue Default fallback value (must be integer)
  * @param {object} [params={}] Optional parameters
  * @param {number} [params.minBound] Optional minimum allowed value
  * @param {number} [params.maxBound] Optional maximum allowed value
@@ -235,9 +243,6 @@ const checkBoolOption = (
 
   const isBool = typeof value === 'boolean';
   const isStr = allowString && typeof value === 'string';
-  const possibleSubstitutes = allowString
-    ? ['false', 'true']
-    : [];
 
   if (value === null
     || !(isBool || isStr)) {
@@ -254,8 +259,11 @@ const checkBoolOption = (
     return value;
   }
 
-  const lowercased = value.toLowerCase();
-  if (!possibleSubstitutes.includes(lowercased)) {
+  const converted = value.trim().toLowerCase();
+  const possibleSubstitutes = allowString
+    ? ['false', 'true']
+    : [];
+  if (!possibleSubstitutes.includes(converted)) {
     logInvalidValue(
       displayOption,
       value,
@@ -264,7 +272,7 @@ const checkBoolOption = (
     );
     return defaultValue;
   }
-  return lowercased === 'true';
+  return converted === 'true';
 };
 
 /**
@@ -358,32 +366,12 @@ const checkBoolStringOption = (
   defaultValue,
   params = {},
 ) => {
-  const {
-    allowString = false,
-    allowUndefined = true,
-    silentUndefined = false,
-    logOptionName = undefined,
-  } = params;
-  const displayOption = logOptionName || option;
+  const { allowString = false } = params;
   const value = config[option];
-
-  if (value === undefined) {
-    if (allowUndefined) {
-      return undefined;
-    }
-    if (!silentUndefined) {
-      logInvalidValue(
-        displayOption,
-        value,
-        defaultValue,
-      );
-    }
-    return defaultValue;
-  }
 
   const isBoolLike = typeof value === 'boolean'
     || (allowString && typeof value === 'string'
-      && ['false', 'true'].includes(value.toLowerCase()));
+      && ['false', 'true'].includes(value.trim().toLowerCase()));
   if (isBoolLike) {
     return checkBoolOption(
       config,

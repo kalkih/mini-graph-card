@@ -176,6 +176,35 @@ const VARIANTS: VariantType[] = [
     default: 'abc',
     expected: 'abc',
   },
+  //////////
+  {
+    descr: 'value = valid string, with spaces (1)',
+    value: 'def ',
+    permitted: PERMITTED,
+    default: undefined,
+    expected: undefined,
+  },
+  {
+    descr: 'value = valid string, with spaces (2)',
+    value: 'def ',
+    permitted: PERMITTED,
+    default: 'abc',
+    expected: 'abc',
+  },
+  {
+    descr: 'value = valid string, with spaces (3)',
+    value: ' def',
+    permitted: PERMITTED,
+    default: undefined,
+    expected: undefined,
+  },
+  {
+    descr: 'value = valid string, with spaces (4)',
+    value: ' def',
+    permitted: PERMITTED,
+    default: 'abc',
+    expected: 'abc',
+  },
 ];
 
 describe("checkStringOption", () => {
@@ -246,5 +275,35 @@ describe("checkStringOption", () => {
         }
       });
     }
+  });
+
+  for (let defaultParamsIndex = 0; defaultParamsIndex < 2; defaultParamsIndex += 1) {
+    // params: 0 - undefined, 1 - {}
+    const params = defaultParamsIndex === 0
+      ? undefined
+      : {};
+    it(`params = ${JSON.stringify(params)}`, () => {
+      const result = checkStringOption(
+        { some_option: 'def' },
+        'some_option',
+        PERMITTED,
+        'def',
+        params,
+      );
+      expect(result).toEqual('def');
+    });
+  }
+
+  it('original value not mutated', () => {
+    const config: subConfigType = {};
+    const result = checkStringOption(
+      config,
+      'some_option',
+      PERMITTED,
+      'def',
+      { allowUndefined: false },
+    );
+    expect(result).toEqual('def');
+    expect(config.some_option).toBeUndefined();
   });
 });

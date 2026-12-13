@@ -119,6 +119,68 @@ const VARIANTS: VariantType[] = [
   },
   //////////
   {
+    descr: 'value = valid string with spaces (1)',
+    value: ' abc ',
+    permitted: PERMITTED,
+    default: true,
+    expected: true,
+  },
+  {
+    descr: 'value = valid string with spaces (2), allowString',
+    value: ' abc ',
+    permitted: PERMITTED,
+    default: true,
+    expected: true,
+    allowString: true,
+  },
+  {
+    descr: 'value = valid string with spaces (3)',
+    value: ' abc ',
+    permitted: PERMITTED,
+    default: 'def',
+    expected: 'def',
+  },
+  {
+    descr: 'value = valid string with spaces (4), allowString',
+    value: ' abc ',
+    permitted: PERMITTED,
+    default: 'def',
+    expected: 'def',
+    allowString: true,
+  },
+  //////////
+  {
+    descr: 'value = valid string uppercased (1)',
+    value: 'ABC',
+    permitted: PERMITTED,
+    default: true,
+    expected: true,
+  },
+  {
+    descr: 'value = valid string uppercased (2), allowString',
+    value: 'ABC',
+    permitted: PERMITTED,
+    default: true,
+    expected: true,
+    allowString: true,
+  },
+  {
+    descr: 'value = valid string uppercased (3)',
+    value: 'ABC',
+    permitted: PERMITTED,
+    default: 'def',
+    expected: 'def',
+  },
+  {
+    descr: 'value = valid string uppercased (4), allowString',
+    value: 'ABC',
+    permitted: PERMITTED,
+    default: 'def',
+    expected: 'def',
+    allowString: true,
+  },
+  //////////
+  {
     descr: 'value = empty string (1)',
     value: '',
     permitted: PERMITTED,
@@ -163,6 +225,13 @@ const VARIANTS: VariantType[] = [
     expected: false,
   },
   {
+    descr: 'value = string true (3)',
+    value: ' true ',
+    permitted: PERMITTED,
+    default: false,
+    expected: false,
+  },
+  {
     descr: 'value = string false (1)',
     value: 'false',
     permitted: PERMITTED,
@@ -172,6 +241,13 @@ const VARIANTS: VariantType[] = [
   {
     descr: 'value = string false (2)',
     value: 'false',
+    permitted: PERMITTED,
+    default: true,
+    expected: true,
+  },
+  {
+    descr: 'value = string false (3)',
+    value: ' false ',
     permitted: PERMITTED,
     default: true,
     expected: true,
@@ -194,6 +270,14 @@ const VARIANTS: VariantType[] = [
     allowString: true,
   },
   {
+    descr: 'value = string true (3), allowString',
+    value: ' true ',
+    permitted: PERMITTED,
+    default: false,
+    expected: true,
+    allowString: true,
+  },
+  {
     descr: 'value = string false (1), allowString',
     value: 'false',
     permitted: PERMITTED,
@@ -204,6 +288,14 @@ const VARIANTS: VariantType[] = [
   {
     descr: 'value = string false (2), allowString',
     value: 'false',
+    permitted: PERMITTED,
+    default: true,
+    expected: false,
+    allowString: true,
+  },
+  {
+    descr: 'value = string false (3), allowString',
+    value: ' false ',
     permitted: PERMITTED,
     default: true,
     expected: false,
@@ -311,5 +403,34 @@ describe("checkBoolStringOption", () => {
         }
       });
     }
+  });
+
+  for (let defaultParamsIndex = 0; defaultParamsIndex < 2; defaultParamsIndex += 1) {
+    // params: 0 - undefined, 1 - {}
+    const params = defaultParamsIndex === 0
+      ? undefined
+      : {};
+    it(`params = ${JSON.stringify(params)}`, () => {
+      const result = checkBoolStringOption(
+        { some_option: 'true' },
+        'some_option',
+        PERMITTED,
+        'def',
+        params,
+      );
+      expect(result).toEqual('def');
+    });
+  }
+
+  it('original value not mutated', () => {
+    const config = { some_option: 'ABC' };
+    const result = checkBoolStringOption(
+      config,
+      'some_option',
+      PERMITTED,
+      'def',
+    );
+    expect(result).toEqual('def');
+    expect(config.some_option).toEqual('ABC');
   });
 });
