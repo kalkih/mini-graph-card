@@ -104,6 +104,31 @@ const VARIANTS: VariantType[] = [
   },
   //////////
   {
+    descr: 'value = empty string',
+    value: '',
+    default: true,
+    expected: true,
+  },
+  {
+    descr: 'value = empty string (2)',
+    value: '',
+    default: false,
+    expected: false,
+  },
+  {
+    descr: 'value = empty string (3)',
+    value: ' ',
+    default: true,
+    expected: true,
+  },
+  {
+    descr: 'value = empty string (4)',
+    value: ' ',
+    default: false,
+    expected: false,
+  },
+  //////////
+  {
     descr: 'value = string true (1)',
     value: 'true',
     default: undefined,
@@ -116,6 +141,12 @@ const VARIANTS: VariantType[] = [
     expected: false,
   },
   {
+    descr: 'value = string true (3)',
+    value: ' true ',
+    default: false,
+    expected: false,
+  },
+  {
     descr: 'value = string false (1)',
     value: 'false',
     default: undefined,
@@ -124,6 +155,12 @@ const VARIANTS: VariantType[] = [
   {
     descr: 'value = string false (2)',
     value: 'false',
+    default: true,
+    expected: true,
+  },
+  {
+    descr: 'value = string false (3)',
+    value: ' false ',
     default: true,
     expected: true,
   },
@@ -143,6 +180,13 @@ const VARIANTS: VariantType[] = [
     allowString: true,
   },
   {
+    descr: 'value = string true (3), allowString',
+    value: ' true ',
+    default: false,
+    expected: true,
+    allowString: true,
+  },
+  {
     descr: 'value = string false (1), allowString',
     value: 'false',
     default: undefined,
@@ -153,6 +197,42 @@ const VARIANTS: VariantType[] = [
     descr: 'value = string false (2), allowString',
     value: 'false',
     default: true,
+    expected: false,
+    allowString: true,
+  },
+  {
+    descr: 'value = string false (3), allowString',
+    value: ' false ',
+    default: true,
+    expected: false,
+    allowString: true,
+  },
+  //////////
+  {
+    descr: 'value = empty string, allowString',
+    value: '',
+    default: true,
+    expected: true,
+    allowString: true,
+  },
+  {
+    descr: 'value = empty string (2), allowString',
+    value: '',
+    default: false,
+    expected: false,
+    allowString: true,
+  },
+  {
+    descr: 'value = empty string (3), allowString',
+    value: ' ',
+    default: true,
+    expected: true,
+    allowString: true,
+  },
+  {
+    descr: 'value = empty string (4), allowString',
+    value: ' ',
+    default: false,
     expected: false,
     allowString: true,
   },
@@ -252,5 +332,33 @@ describe("checkBoolOption", () => {
         }
       });
     }
+  });
+
+  for (let defaultParamsIndex = 0; defaultParamsIndex < 2; defaultParamsIndex += 1) {
+    // params: 0 - undefined, 1 - {}
+    const params = defaultParamsIndex === 0
+      ? undefined
+      : {};
+    it(`params = ${JSON.stringify(params)}`, () => {
+      const result = checkBoolOption(
+        { some_option: true },
+        'some_option',
+        true,
+        params,
+      );
+      expect(result).toEqual(true);
+    });
+  }
+
+  it('original value not mutated', () => {
+    const config = { some_option: 'true' };
+    const result = checkBoolOption(
+      config,
+      'some_option',
+      true,
+      { allowString: true },
+    );
+    expect(result).toEqual(true);
+    expect(config.some_option).toEqual('true');
   });
 });
