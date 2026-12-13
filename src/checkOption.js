@@ -163,7 +163,7 @@ const checkNumericOption = (
  * round to an integer if needed.
  * @param {object} config Config object
  * @param {string} option Name of option to be checked
- * @param {number|undefined} defaultValue Default fallback value
+ * @param {number|undefined} defaultValue Default fallback value (must be integer)
  * @param {object} [params={}] Optional parameters
  * @param {number} [params.minBound] Optional minimum allowed value
  * @param {number} [params.maxBound] Optional maximum allowed value
