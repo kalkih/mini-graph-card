@@ -203,53 +203,34 @@ export default (config) => {
 
   // axis options - check them & prepare parsed bounds data
   const boundsParsed = [{}, {}];
-  if (conf.y_axis && conf.y_axis.primary) {
-    const primaryBounds = checkBounds(conf.y_axis.primary, 'primary');
-    conf.y_axis.primary.lower_bound = primaryBounds.lowerBound;
-    conf.y_axis.primary.upper_bound = primaryBounds.upperBound;
-    boundsParsed[0].lowerBound = primaryBounds.lowerBoundParsed;
-    boundsParsed[0].upperBound = primaryBounds.upperBoundParsed;
-
-    conf.y_axis.primary.min_bound_range = checkNumericOption(
-      conf.y_axis.primary,
-      'min_bound_range',
-      undefined,
-      { minBound: 0, allowString: true, logOptionName: 'primary.min_bound_range' },
-    );
-
-    conf.y_axis.primary.decimals = checkIntegerOption(
-      conf.y_axis.primary,
-      'decimals',
-      undefined,
-      { minBound: 0, allowString: true, logOptionName: 'primary.decimals' },
-    );
-
-    checkYaxisLabels(conf.y_axis.primary, 'primary');
-  }
-  if (conf.y_axis && conf.y_axis.secondary) {
-    const secondaryBounds = checkBounds(conf.y_axis.secondary, 'secondary');
-    conf.y_axis.secondary.lower_bound = secondaryBounds.lowerBound;
-    conf.y_axis.secondary.upper_bound = secondaryBounds.upperBound;
-    boundsParsed[1].lowerBound = secondaryBounds.lowerBoundParsed;
-    boundsParsed[1].upperBound = secondaryBounds.upperBoundParsed;
-
-    conf.y_axis.secondary.min_bound_range = checkNumericOption(
-      conf.y_axis.secondary,
-      'min_bound_range',
-      undefined,
-      { minBound: 0, allowString: true, logOptionName: 'secondary.min_bound_range' },
-    );
-
-    conf.y_axis.secondary.decimals = checkIntegerOption(
-      conf.y_axis.secondary,
-      'decimals',
-      undefined,
-      { minBound: 0, allowString: true, logOptionName: 'secondary.decimals' },
-    );
-
-    checkYaxisLabels(conf.y_axis.secondary, 'secondary');
-  }
   if (conf.y_axis) {
+    ['primary', 'secondary'].forEach((axis, index) => {
+      const axisConfig = conf.y_axis[axis];
+      if (axisConfig) {
+        const bounds = checkBounds(axisConfig, axis);
+        axisConfig.lower_bound = bounds.lowerBound;
+        axisConfig.upper_bound = bounds.upperBound;
+        boundsParsed[index].lowerBound = bounds.lowerBoundParsed;
+        boundsParsed[index].upperBound = bounds.upperBoundParsed;
+
+        axisConfig.min_bound_range = checkNumericOption(
+          axisConfig,
+          'min_bound_range',
+          undefined,
+          { minBound: 0, allowString: true, logOptionName: `${axis}.min_bound_range` },
+        );
+
+        axisConfig.decimals = checkIntegerOption(
+          axisConfig,
+          'decimals',
+          undefined,
+          { minBound: 0, allowString: true, logOptionName: `${axis}.decimals` },
+        );
+
+        checkYaxisLabels(axisConfig, axis);
+      }
+    });
+
     conf.y_axis.zero_position = checkNumericOption(
       conf.y_axis,
       'zero_position',
@@ -325,7 +306,7 @@ export default (config) => {
         );
       }
 
-      if (entity.state_map) {
+      if (entity.state_map !== undefined) {
         // migrate per-entity state_map
         conf.entities[i] = migrateStateMapConfig(entity);
         // check per-entity state_map
