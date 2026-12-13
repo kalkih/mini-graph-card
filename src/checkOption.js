@@ -40,9 +40,10 @@ const logInvalidValue = (
     + ` ${action} value to [${fallback}]`);
 };
 
+/* eslint-disable no-param-reassign */
 /**
  * Check if entities are properly defined.
- * @param {object} configEntities Config 'entities' object
+ * @param {Array} configEntities Config 'entities' object
  * @returns {void}
  */
 const checkEntities = (configEntities) => {
@@ -54,18 +55,25 @@ const checkEntities = (configEntities) => {
 
   configEntities.forEach((entityConfig, index) => {
     const isShorthandString = isString(entityConfig);
-    const hasEntity = entityConfig
-      && isString(entityConfig.entity);
-    const hasStaticValue = entityConfig
-      && entityConfig.static_value !== undefined
-      && isNumeric(entityConfig.static_value);
+    const hasEntity = Boolean(entityConfig
+      && isString(entityConfig.entity));
+    const hasStaticValue = Boolean(entityConfig
+      && isNumeric(entityConfig.static_value, true));
     if (!isShorthandString && !hasEntity && !hasStaticValue) {
       const error = `Invalid configuration at index ${index}: Either "entity" or "static_value" must be specified`;
       log(error);
       throw new Error(error);
     }
+    if (isShorthandString) {
+      configEntities[index] = { entity: entityConfig };
+    }
+    if (hasStaticValue) {
+      logStringWarning(entityConfig.static_value, `entities[${index}].static_value`);
+      entityConfig.static_value = Number(entityConfig.static_value);
+    }
   });
 };
+/* eslint-enable no-param-reassign */
 
 /**
  * Check if an option is numeric (if not undefined);
