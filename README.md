@@ -226,7 +226,7 @@ This option is legacy and moved into [Static object](#static-values):
 |------|:----:|:-------:|:-----:|-------------|
 | static_value_label_offset | number | 20 | v0.14.0-dev.2 | Set a custom horizontal offset for the [static value line label](#static-values), as percentage of the graph area's width.
 
-Card config can still keep legacy options, yet it is recommended to upgrade.
+Card config can still keep legacy options, yet it is [recommended to upgrade](#deprecatedlegacy-options--migration).
 </details>
 
 
@@ -290,7 +290,7 @@ These options are legacy and moved into [Static object](#static-values):
 | show_static_value_label | boolean | | v0.14.0-dev.2 | Set to `false` to hide the [static value](#static-values) line label.
 | show_static_inactive | boolean | | v0.14.0-dev.1 | Set to `true` to disable hiding the line when a point of a line (or a bar) or a legend entry of another entity selected; meaningful for a [static value](#static-values) only.
 
-Card config can still keep legacy options, yet it is recommended to upgrade.
+Card config can still keep legacy options, yet it is [recommended to upgrade](#deprecatedlegacy-options--migration).
 </details>
 
 ---
