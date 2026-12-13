@@ -124,14 +124,14 @@ const checkNumericOption = (
     return defaultValue;
   }
 
-  if (isNumeric(value, allowString)) {
-    // log a warning in case of a string presentation of a number
-    logStringWarning(value, displayOption);
-
+  const isNum = isNumeric(value, allowString);
+  if (isNum) {
     const valueNumeric = Number(value);
     const isMinValid = minBound === undefined || valueNumeric >= minBound;
     const isMaxValid = maxBound === undefined || valueNumeric <= maxBound;
     if (isMinValid && isMaxValid) {
+      // log a warning in case of a string presentation of a number
+      logStringWarning(value, displayOption);
       return valueNumeric; // return type 'number'
     }
   }
@@ -140,7 +140,7 @@ const checkNumericOption = (
   let errorDescr = value !== null
     ? 'not a numeric value'
     : undefined;
-  if (isNumeric(value, allowString)) {
+  if (isNum) {
     const valueNumeric = Number(value);
     if (minBound !== undefined && valueNumeric < minBound) {
       errorDescr = `out of bounds, minimum allowed: ${minBound}`;
