@@ -243,9 +243,6 @@ const checkBoolOption = (
 
   const isBool = typeof value === 'boolean';
   const isStr = allowString && typeof value === 'string';
-  const possibleSubstitutes = allowString
-    ? ['false', 'true']
-    : [];
 
   if (value === null
     || !(isBool || isStr)) {
@@ -262,8 +259,11 @@ const checkBoolOption = (
     return value;
   }
 
-  const lowercased = value.toLowerCase();
-  if (!possibleSubstitutes.includes(lowercased)) {
+  const converted = value.trim().toLowerCase();
+  const possibleSubstitutes = allowString
+    ? ['false', 'true']
+    : [];
+  if (!possibleSubstitutes.includes(converted)) {
     logInvalidValue(
       displayOption,
       value,
@@ -272,7 +272,7 @@ const checkBoolOption = (
     );
     return defaultValue;
   }
-  return lowercased === 'true';
+  return converted === 'true';
 };
 
 /**
