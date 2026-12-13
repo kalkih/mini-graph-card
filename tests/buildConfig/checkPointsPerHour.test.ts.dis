@@ -18,24 +18,44 @@ const VARIANTS: any[] = [
   ///////////////////////////////////////////////////////////////////
   {
     description: 'undefined group_by',
-    config: { points_per_hour: 1 },
-    expected: 1,
+    config: { points_per_hour: 10 },
+    expected: 10,
   },
   {
     description: 'string "undefined" group_by',
-    config: { points_per_hour: 1, group_by: 'undefined' },
-    expected: 1,
+    config: { points_per_hour: 10, group_by: 'undefined' },
+    expected: 10,
   },
   {
     description: 'null group_by',
-    config: { points_per_hour: 1, group_by: null },
-    expected: 1,
+    config: { points_per_hour: 10, group_by: null },
+    expected: 10,
+  },
+  {
+    description: 'wrong group_by = "abc"',
+    config: { points_per_hour: 10, group_by: 'abc' },
+    expected: 10,
+  },
+  {
+    description: 'wrong group_by = 123',
+    config: { points_per_hour: 10, group_by: 123 },
+    expected: 10,
+  },
+  {
+    description: 'wrong group_by = true',
+    config: { points_per_hour: 10, group_by: true },
+    expected: 10,
+  },
+  {
+    description: 'wrong group_by = {}',
+    config: { points_per_hour: 10, group_by: {} },
+    expected: 10,
   },
   ///////////////////////////////////////////////////////////////////
   {
     description: 'group_by=interval',
-    config: { points_per_hour: 1, group_by: 'interval' },
-    expected: 1,
+    config: { points_per_hour: 10, group_by: 'interval' },
+    expected: 10,
   },
   ///////////////////////////////////////////////////////////////////
   {
@@ -137,7 +157,7 @@ const VARIANTS: any[] = [
 
 describe("checkPointsPerHour", () => {
   VARIANTS.forEach((variant) => {
-    it(`checkPointsPerHour: check [${JSON.stringify(variant)}], ${variant.description}`, () => {
+    it(variant.description, () => {
       const result = checkPointsPerHour(variant.config);
       const expectedValue = variant.expected;
       expect(result).toEqual(expectedValue);
