@@ -1,0 +1,115 @@
+/**
+ * Tests for checkName().
+ *
+ * The file is disabled (renamed to *.dis) & thus is not used during a build process;
+ * remove the "dis" extension to use it locally in your VSCode devcontainer.
+ */
+
+import { expect, describe, it } from 'vitest';
+import { checkName } from '../../src/checkOption';
+import { OTHER_OPTIONS } from '../common/otherOptions';
+
+interface ConfigType {
+  name?: string | number | null | undefined | any;
+  [key: string]: any;
+}
+
+interface VariantType {
+  descr: string;
+  config: ConfigType;
+  expected: ConfigType;
+}
+
+const VARIANTS: VariantType[] = [
+  {
+    descr: 'other options untouched',
+    config: { name: 'My Card', ...OTHER_OPTIONS },
+    expected: { name: 'My Card', ...OTHER_OPTIONS },
+  },
+  ///////////////////////////////////////////////////////////////////
+  {
+    descr: 'undefined name',
+    config: {},
+    expected: {},
+  },
+  {
+    descr: 'undefined name (2)',
+    config: { name: undefined },
+    expected: { name: undefined },
+  },
+  ///////////////////////////////////////////////////////////////////
+  {
+    descr: 'null -> deleted',
+    config: { name: null },
+    expected: {},
+  },
+  {
+    descr: 'object -> deleted',
+    config: { name: { xxx: 'yyy' } },
+    expected: {},
+  },
+  {
+    descr: 'array -> deleted',
+    config: { name: ['xxx'] },
+    expected: {},
+  },
+  ///////////////////////////////////////////////////////////////////
+  {
+    descr: 'string',
+    config: { name: 'abc' },
+    expected: { name: 'abc' },
+  },
+  {
+    descr: 'empty string',
+    config: { name: '' },
+    expected: { name: '' },
+  },
+  {
+    descr: 'whitespace',
+    config: { name: '   ' },
+    expected: { name: '   ' },
+  },
+  ///////////////////////////////////////////////////////////////////
+  {
+    descr: 'number -> converted to string',
+    config: { name: 123 },
+    expected: { name: '123' },
+  },
+  {
+    descr: 'zero number -> converted to string',
+    config: { name: 0 },
+    expected: { name: '0' },
+  },
+  {
+    descr: 'float number -> converted to string',
+    config: { name: 12.34 },
+    expected: { name: '12.34' },
+  },
+  {
+    descr: 'true -> converted to string',
+    config: { name: true },
+    expected: { name: 'true' },
+  },
+  {
+    descr: 'false -> converted to string',
+    config: { name: false },
+    expected: { name: 'false' },
+  },
+];
+
+describe('checkName', () => {
+  VARIANTS.forEach((variant) => {
+    it(variant.descr, () => {
+      const config: ConfigType = { ...variant.config };
+      checkName(config);
+      expect(config).toStrictEqual(variant.expected);
+    });
+  });
+
+  it('delete "name" property only', () => {
+    const config: ConfigType = { name: null, ...OTHER_OPTIONS };
+    checkName(config);
+    expect('name' in config).toBe(false);
+    expect(config).toStrictEqual({ ...OTHER_OPTIONS });
+  });
+});
