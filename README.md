@@ -900,6 +900,19 @@ Note: Bar stroke is added to a bar for a better presentation if `bar_spacing: 0`
 The opacity is applied for a color defined as `stroke-color: var(--card-background-color, white)`.
 Customizing these 2 variables may be desirable for some client devices.
 
+---
+
+### Deprecated/legacy options & migration
+
+Legacy options (such as global `lower_bound`) are migrated automatically on load, but manual migration in YAML is highly recommended:
+1. Automatic migration is temporary and can be dropped in a future release, leaving old options silently ignored.
+2. Mixing old and new options creates non-working YAML parts — the legacy key is ignored, which may cause errors in maintenance later.
+3. **IMPORTANT**: automatic migration adds overhead on load, partly from console warnings (noticeable with wrapper cards like `config-template-card` or `button-card` that re-apply config).
+
+How to fix:
+1. Open the browser developer console on a view with `mini-graph-card` (F12 in Chrome).
+2. Find `mini-graph-card` warning messages. Each message contains an old option name and its replacement (e.g. `lower_bound` & `y_axis.primary.lower_bound`).
+3. Replace old options in YAML, reload a view and check if the warnings disappear.
 
 ---
 
