@@ -1,0 +1,224 @@
+/**
+ * Tests for checkBoundOption().
+ *
+ * The file is disabled (renamed to *.dis) & thus is not used during a build process;
+ * remove the "dis" extension to use it locally in your VSCode devcontainer.
+ */
+
+import { expect, describe, it } from 'vitest';
+import { checkBoundOption } from '../../src/checkOption';
+
+interface ConfigType {
+  lower_bound?: number | string | null | undefined | any;
+}
+
+interface VariantType {
+  descr: string;
+  value: number | string | null | undefined | any;
+  expected: { value: number; soft: boolean } | undefined;
+}
+
+const VARIANTS: VariantType[] = [
+  {
+    descr: 'undefined',
+    value: undefined,
+    expected: undefined,
+  },
+  {
+    descr: 'null -> undefined',
+    value: null,
+    expected: undefined,
+  },
+  //////////
+  {
+    descr: 'number: 0',
+    value: 0,
+    expected: { value: 0, soft: false },
+  },
+  {
+    descr: 'number: -0 -> 0',
+    value: -0,
+    expected: { value: 0, soft: false },
+  },
+  ///
+  {
+    descr: 'number: 123',
+    value: 123,
+    expected: { value: 123, soft: false },
+  },
+  {
+    descr: 'number: -123',
+    value: -123,
+    expected: { value: -123, soft: false },
+  },
+  {
+    descr: 'number: 12.345',
+    value: 12.345,
+    expected: { value: 12.345, soft: false },
+  },
+  {
+    descr: 'number: -12.345',
+    value: -12.345,
+    expected: { value: -12.345, soft: false },
+  },
+  //////////
+  {
+    descr: 'string number: "0"',
+    value: '0',
+    expected: { value: 0, soft: false },
+  },
+  {
+    descr: 'string number: "-0" -> 0',
+    value: '-0',
+    expected: { value: 0, soft: false },
+  },
+  {
+    descr: 'string number: "+0" -> 0',
+    value: '+0',
+    expected: { value: 0, soft: false },
+  },
+  ///
+  {
+    descr: 'string number: "123"',
+    value: '123',
+    expected: { value: 123, soft: false },
+  },
+  {
+    descr: 'string number: "-12.345"',
+    value: '-12.345',
+    expected: { value: -12.345, soft: false },
+  },
+  {
+    descr: 'string number with spaces: " 42.5 "',
+    value: ' 42.5 ',
+    expected: { value: 42.5, soft: false },
+  },
+  //////////
+  {
+    descr: 'soft bound: "~0"',
+    value: '~0',
+    expected: { value: 0, soft: true },
+  },
+  {
+    descr: 'soft bound: "~-0" -> 0',
+    value: '~-0',
+    expected: { value: 0, soft: true },
+  },
+  {
+    descr: 'soft bound: "~100"',
+    value: '~100',
+    expected: { value: 100, soft: true },
+  },
+  {
+    descr: 'soft bound: "~-25.5"',
+    value: '~-25.5',
+    expected: { value: -25.5, soft: true },
+  },
+  {
+    descr: 'soft bound with spaces: " ~15.5 "',
+    value: ' ~15.5 ',
+    expected: { value: 15.5, soft: true },
+  },
+  //////////
+  {
+    descr: 'invalid number: NaN',
+    value: NaN,
+    expected: undefined,
+  },
+  {
+    descr: 'invalid number: Infinity',
+    value: Infinity,
+    expected: undefined,
+  },
+  {
+    descr: 'invalid number: -Infinity',
+    value: -Infinity,
+    expected: undefined,
+  },
+  //////////
+  {
+    descr: 'invalid string: empty ""',
+    value: '',
+    expected: undefined,
+  },
+  {
+    descr: 'invalid string: whitespaces "  "',
+    value: '  ',
+    expected: undefined,
+  },
+  {
+    descr: 'invalid string: "~"',
+    value: '~',
+    expected: undefined,
+  },
+  {
+    descr: 'invalid string: "~ "',
+    value: '~ ',
+    expected: undefined,
+  },
+  {
+    descr: 'invalid string: text "abc"',
+    value: 'abc',
+    expected: undefined,
+  },
+  {
+    descr: 'invalid string: "~abc"',
+    value: '~abc',
+    expected: undefined,
+  },
+  {
+    descr: 'invalid string: wrong decimal delimiter "12,34"',
+    value: '12,34',
+    expected: undefined,
+  },
+  {
+    descr: 'invalid string: minus before "-~10"',
+    value: '-~10',
+    expected: undefined,
+  },
+  //////////
+  {
+    descr: 'invalid type: true',
+    value: true,
+    expected: undefined,
+  },
+  {
+    descr: 'invalid type: false',
+    value: false,
+    expected: undefined,
+  },
+  {
+    descr: 'invalid type: array',
+    value: [123],
+    expected: undefined,
+  },
+  {
+    descr: 'invalid type: dict',
+    value: { xxx: 10 },
+    expected: undefined,
+  },
+];
+
+describe('checkBoundOption', () => {
+  VARIANTS.forEach((variant) => {
+    it(variant.descr, () => {
+      const config: ConfigType = { lower_bound: variant.value };
+      const result = checkBoundOption(config, 'lower_bound', 'y_axis.primary.lower_bound');
+      expect(result).toStrictEqual(variant.expected);
+    });
+  });
+
+  it('missing option key in config', () => {
+    const config: ConfigType = {};
+    const result = checkBoundOption(config, 'lower_bound', 'y_axis.primary.lower_bound');
+    expect(result).toBeUndefined();
+    expect('lower_bound' in config).toBe(false);
+  });
+
+  it('original value is not mutated', () => {
+    const config: ConfigType = { lower_bound: '~12.5' };
+    const result = checkBoundOption(config, 'lower_bound', 'y_axis.primary.lower_bound');
+    expect(result).toStrictEqual({ value: 12.5, soft: true });
+    expect(config.lower_bound).toStrictEqual('~12.5');
+  });
+});

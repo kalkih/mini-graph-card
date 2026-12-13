@@ -21,6 +21,32 @@ const VARIANTS: any[] = [
   },
   ///////////////////////////////////////////////////////////////////
   {
+    description: 'wrong group_by = "abc"',
+    config: { hours_to_show: 0.1, group_by: 'abc' },
+    expected: 'interval',
+  },
+  {
+    description: 'wrong group_by = "century"',
+    config: { hours_to_show: 0.1, group_by: 'century' },
+    expected: 'interval',
+  },
+  {
+    description: 'wrong group_by = 123',
+    config: { hours_to_show: 0.1, group_by: 123 },
+    expected: 'interval',
+  },
+  {
+    description: 'wrong group_by = true',
+    config: { hours_to_show: 0.1, group_by: true },
+    expected: 'interval',
+  },
+  {
+    description: 'wrong group_by = {}',
+    config: { hours_to_show: 0.1, group_by: {} },
+    expected: 'interval',
+  },
+  ///////////////////////////////////////////////////////////////////
+  {
     description: 'group_by=interval, hours_to_show: 0.5',
     config: { hours_to_show: 0.5, group_by: 'interval' },
     expected: 'interval',
@@ -230,7 +256,7 @@ const VARIANTS: any[] = [
 
 describe("checkGroupBy", () => {
   VARIANTS.forEach((variant) => {
-    it(`checkGroupBy: check [${JSON.stringify(variant)}], ${variant.description}`, () => {
+    it(variant.description, () => {
       const result = checkGroupBy(variant.config);
       const expectedValue = variant.expected;
       expect(result).toEqual(expectedValue);

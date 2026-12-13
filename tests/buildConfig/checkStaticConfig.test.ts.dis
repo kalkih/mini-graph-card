@@ -55,12 +55,13 @@ describe('checkStaticConfig', () => {
       ],
     };
     checkStaticConfig(config);
-
-    expect(config.static).toBeUndefined();
-    // all options are invalid & thus undefined
-    expect(config.entities[0].static).toBeUndefined();
-    expect(config.entities[1].static).toBeUndefined();
-    expect(config.entities[2].static).toBeUndefined();
+    ///
+    expect('static' in config).toBe(false);
+    expect(config.entities).toStrictEqual([
+      { entity: 'sensor.xxx' },
+      { entity: 'sensor.xxx' },
+      { entity: 'sensor.xxx' },
+    ]);
   });
 
   it('empty "static" object', () => {
@@ -71,14 +72,9 @@ describe('checkStaticConfig', () => {
       ],
     };
     checkStaticConfig(config);
-
-    expect(config.static).toEqual({});
-    expect(config.static.label_offset_x).toBeUndefined();
     ///
-    expect(config.entities[0].static).toEqual({});
-    expect(config.entities[0].static.label_offset_x).toBeUndefined();
-    expect(config.entities[0].static.show_label).toBeUndefined();
-    expect(config.entities[0].static.show_inactive).toBeUndefined();
+    expect(config.static).toStrictEqual({});
+    expect(config.entities[0].static).toStrictEqual({});
   });
 
   it('valid global zero option', () => {
@@ -113,55 +109,35 @@ describe('checkStaticConfig', () => {
       ],
     };
     checkStaticConfig(config);
-
+    ///
     expect(config.static.label_offset_x).toEqual(DEFAULT_STATIC_VALUE_LABEL_OFFSET_X);
     //
     expect(config.entities[0].static.label_offset_x).toEqual(100);
     expect(config.entities[0].static.show_inactive).toBeUndefined();
     expect(config.entities[0].static.show_label).toEqual(false);
     //
-    expect(config.entities[1].static.label_offset_x).toBeUndefined();
-    expect(config.entities[1].static.show_inactive).toBeUndefined();
-    expect(config.entities[1].static.show_label).toBeUndefined();
+    expect(config.entities[1].static).toStrictEqual({});
     //
     expect(config.entities[2].static.label_offset_x).toEqual(42.5);
     expect(config.entities[2].static.show_inactive).toBeUndefined();
     expect(config.entities[2].static.show_label).toBeUndefined();
     //
-    expect(config.entities[3].static.label_offset_x).toBeUndefined();
-    expect(config.entities[3].static.show_inactive).toBeUndefined();
-    expect(config.entities[3].static.show_label).toBeUndefined();
+    expect(config.entities[3].static).toStrictEqual({});
     //
     expect(config.entities[4].static.label_offset_x).toEqual(75);
     expect(config.entities[4].static.show_inactive).toBeUndefined();
     expect(config.entities[4].static.show_label).toEqual(true);
     //
-    expect(config.entities[5].static.label_offset_x).toBeUndefined();
-    expect(config.entities[5].static.show_inactive).toBeUndefined();
-    expect(config.entities[5].static.show_label).toBeUndefined();
+    expect(config.entities[5].static).toStrictEqual({});
     //
     expect(config.entities[6].static.label_offset_x).toBeUndefined();
     expect(config.entities[6].static.show_inactive).toEqual(true);
     expect(config.entities[6].static.show_label).toBeUndefined();
     //
-    expect(config.entities[7].static.label_offset_x).toBeUndefined();
-    expect(config.entities[7].static.show_inactive).toBeUndefined();
-    expect(config.entities[7].static.show_label).toBeUndefined();
-    //
-    expect(config.entities[8].static.label_offset_x).toBeUndefined();
-    expect(config.entities[8].static.show_inactive).toBeUndefined();
-    expect(config.entities[8].static.show_label).toBeUndefined();
-    //
-    expect(config.entities[9].static.label_offset_x).toBeUndefined();
-    expect(config.entities[9].static.show_inactive).toBeUndefined();
-    expect(config.entities[9].static.show_label).toBeUndefined();
-    //
-    expect(config.entities[10].static.label_offset_x).toBeUndefined();
-    expect(config.entities[10].static.show_inactive).toBeUndefined();
-    expect(config.entities[10].static.show_label).toBeUndefined();
-    //
-    expect(config.entities[11].static.label_offset_x).toBeUndefined();
-    expect(config.entities[11].static.show_inactive).toBeUndefined();
-    expect(config.entities[11].static.show_label).toBeUndefined();
+    expect(config.entities[7].static).toStrictEqual({});
+    expect(config.entities[8].static).toStrictEqual({});
+    expect(config.entities[9].static).toStrictEqual({});
+    expect(config.entities[10].static).toStrictEqual({});
+    expect(config.entities[11].static).toStrictEqual({});
   });
 });

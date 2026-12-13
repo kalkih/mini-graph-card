@@ -410,11 +410,11 @@ const checkStaticConfig = (config) => {
         undefined,
         { details: (typeof conf.static), action: 'unsetting' },
       );
-      conf.static = undefined;
+      delete conf.static;
       return;
     }
 
-    conf.static.label_offset_x = checkNumericOption(
+    const labelOffsetX = checkNumericOption(
       conf.static,
       'label_offset_x',
       defaultValue,
@@ -425,6 +425,11 @@ const checkStaticConfig = (config) => {
         logOptionName: `${prefix}static.label_offset_x`,
       },
     );
+    if (labelOffsetX !== undefined) {
+      conf.static.label_offset_x = labelOffsetX;
+    } else {
+      delete conf.static.label_offset_x;
+    }
   };
 
   validateStatic(config, DEFAULT_STATIC_VALUE_LABEL_OFFSET_X);
@@ -440,11 +445,11 @@ const checkStaticConfig = (config) => {
  * @param {string} option Name of the option to be checked
  * @param {string} logOptionName Option name for detailed log output
  * @returns {{ value: number, soft: boolean }|undefined} Cleared parsed value, or undefined
-  */
+ */
 const checkBoundOption = (config, option, logOptionName) => {
   const value = config[option];
 
-  if (value === undefined || value === null) {
+  if (value === undefined) {
     return undefined;
   }
 
@@ -528,12 +533,13 @@ const checkYaxisLabels = (axisConfig, yAxis) => {
   if (axisConfig) {
     const rawLabels = axisConfig.labels;
     if (Array.isArray(rawLabels)) {
-      const oldLabels = [...axisConfig.labels];
-      axisConfig.labels = rawLabels.filter(
+      const filteredLabels = rawLabels.filter(
         l => ['max', 'min', 'zero', 'all'].includes(l),
       );
-      if (axisConfig.labels.length !== oldLabels.length) {
-        log(`Option "y_axis.${yAxis}.labels": [${oldLabels}] reduced to [${axisConfig.labels}]`);
+      const reducedLabels = [...new Set(filteredLabels)];
+      if (reducedLabels.length !== rawLabels.length) {
+        log(`Option "y_axis.${yAxis}.labels": [${rawLabels}] reduced to [${reducedLabels}]`);
+        axisConfig.labels = reducedLabels;
       }
     } else if (rawLabels !== undefined) {
       logInvalidValue(
@@ -542,7 +548,7 @@ const checkYaxisLabels = (axisConfig, yAxis) => {
         undefined,
         { action: 'unsetting' },
       );
-      axisConfig.labels = undefined;
+      delete axisConfig.labels;
     }
   }
 };
@@ -558,10 +564,10 @@ const checkYaxisLabels = (axisConfig, yAxis) => {
 const checkColorThresholds = (config, configName) => {
   const thresholds = config.color_thresholds;
 
-  if (thresholds === undefined || thresholds === null) {
+  if (thresholds === undefined) {
     // color_thresholds not defined
     // normal situation for per-entity color_thresholds
-    // global color_thresholds are at least []
+    // global color_thresholds is a default []
     return;
   }
 
@@ -575,7 +581,7 @@ const checkColorThresholds = (config, configName) => {
 
   config.color_thresholds = thresholds
     .map((threshold, index) => {
-      if (typeof threshold === 'string') {
+      if (isString(threshold)) {
         // shorthand
         return { color: threshold };
       }
@@ -586,7 +592,7 @@ const checkColorThresholds = (config, configName) => {
       ) {
         let { color, value } = threshold;
 
-        if (color === undefined || typeof color !== 'string') {
+        if (color === undefined || !isString(color)) {
           log(`${invOptMsgPreamble(`${configName}.color_thresholds[${index}]`)}:`
             + ' "color" is missing or not a string; adjusting to "var(--primary-text-color)"');
           color = 'var(--primary-text-color)';
@@ -927,15 +933,28 @@ const checkStateMap = (config, configName) => {
  * @returns {void}
  */
 const checkLineStyle = (config) => {
+  const logIgnored = (flag, index, prefix) => {
+    if (flag) {
+      log(`Option "${prefix}line_style" will be ignored for entities[${index}] because animation is enabled for it`);
+    }
+  };
+  const hasGlobalLineStyle = config.line_style !== undefined && config.line_style !== null;
   config.entities.forEach((entity, index) => {
     if (isEntryAnimated(config, index)) {
-      const hasLineStyle = (entity.line_style !== undefined && entity.line_style !== null)
-        || (config.line_style !== undefined && config.line_style !== null);
-      if (hasLineStyle) {
-        log(`Option "entities[${index}].line_style" will be ignored because animation is enabled for it`);
-      }
+      logIgnored(hasGlobalLineStyle, index, '');
+      const hasLocalLineStyle = entity.line_style !== undefined && entity.line_style !== null;
+      logIgnored(hasLocalLineStyle, index, `entities[${index}].`);
     }
   });
+};
+
+const GROUP_BY_RULES = {
+  week: { hours: 168, label: '168 (1 week)' },
+  date: { hours: 24, label: '24 (1 day)' },
+  '12h': { hours: 12, label: '12 (12 hours)' },
+  hour: { hours: 1, label: '1 (1 hour)' },
+  '30min': { hours: 0.5, label: '0.5 (30 minutes)' },
+  '15min': { hours: 0.25, label: '0.25 (15 minutes)' },
 };
 
 /**
@@ -946,11 +965,11 @@ const checkLineStyle = (config) => {
 const checkGroupBy = (config) => {
   const { group_by: groupBy, hours_to_show: hoursToShow } = config;
 
-  if (groupBy === null) {
-    log(`group_by is ${groupBy}, unsetting group_by to "interval"`);
+  if (groupBy === undefined || groupBy === 'interval') {
     return 'interval';
   }
-  if (groupBy === undefined) {
+  if (!Object.keys(GROUP_BY_RULES).includes(groupBy)) {
+    log(`group_by is ${groupBy}, unsetting group_by to "interval"`);
     return 'interval';
   }
 
@@ -959,36 +978,11 @@ const checkGroupBy = (config) => {
       + ` (current: ${hoursToShow}); unsetting group_by to "interval"`);
   };
 
-  if (groupBy === 'week') {
-    if (hoursToShow < 168 || hoursToShow % 168 !== 0) {
-      logReset('168 (1 week)');
-      return 'interval';
-    }
-  } else if (groupBy === 'date') {
-    if (hoursToShow < 24 || hoursToShow % 24 !== 0) {
-      logReset('24 (1 day)');
-      return 'interval';
-    }
-  } else if (groupBy === '12h') {
-    if (hoursToShow < 12 || hoursToShow % 12 !== 0) {
-      logReset('12 (12 hours)');
-      return 'interval';
-    }
-  } else if (groupBy === 'hour') {
-    if (hoursToShow < 1 || hoursToShow % 1 !== 0) {
-      logReset('1 (1 hour)');
-      return 'interval';
-    }
-  } else if (groupBy === '30min') {
-    if (hoursToShow < 0.5 || hoursToShow % 0.5 !== 0) {
-      logReset('0.5 (30 minutes)');
-      return 'interval';
-    }
-  } else if (groupBy === '15min') {
-    if (hoursToShow < 0.25 || hoursToShow % 0.25 !== 0) {
-      logReset('0.25 (15 minutes)');
-      return 'interval';
-    }
+  const rule = GROUP_BY_RULES[groupBy];
+  if (hoursToShow < rule.hours
+    || (hoursToShow % rule.hours !== 0)) {
+    logReset(rule.label);
+    return 'interval';
   }
 
   return groupBy;
@@ -1057,7 +1051,7 @@ const checkName = (config) => {
       undefined,
       { action: 'unsetting' },
     );
-    config.name = undefined;
+    delete config.name;
   } else {
     config.name = String(config.name);
   }
