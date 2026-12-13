@@ -311,11 +311,6 @@ export default (config) => {
       // check per-entity state_map
       checkStateMap(conf.entities[i], `entities[${i}]`);
     }
-
-    // if (entity.level_line) {
-    //   // check level_line config
-    //   checkLevelLine(conf.entities[i], `entities[${i}]`);
-    // }
   });
   /* eslint-enable no-param-reassign */
 
