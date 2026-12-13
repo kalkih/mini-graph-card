@@ -22,10 +22,60 @@ describe('migrateStaticConfig', () => {
         { entity: 'sensor.b', name: 'Sensor B' },
       ],
     };
+    const originalEntities = originalConfig.entities;
     const result: ConfigType = migrateStaticConfig(originalConfig);
     expect(result).toEqual(originalConfig);
+    expect(result).toBe(originalConfig); // same link
+    expect(result.entities).toBe(originalEntities); // same link
+  });
+
+  it('old options are absent in entities', () => {
+    const originalConfig = {
+      static_value_label_offset: 10,
+      other_option: 123,
+      entities: [
+        { entity: 'sensor.a' },
+        { entity: 'sensor.b', name: 'Sensor B' },
+      ],
+    };
+    const originalEntities = originalConfig.entities;
+    const result: ConfigType = migrateStaticConfig(originalConfig);
+    expect(result).toEqual({
+      other_option: 123,
+      static: {
+        label_offset_x: 10,
+      },
+      entities: [
+        { entity: 'sensor.a' },
+        { entity: 'sensor.b', name: 'Sensor B' },
+      ],
+    });
     expect(result).not.toBe(originalConfig); // not same link
-    expect(result.entities).not.toBe(originalConfig.entities); // not same link
+    expect(result.entities).not.toBe(originalEntities); // not same link
+  });
+
+  it('old global options are absent', () => {
+    const originalConfig = {
+      other_option: 123,
+      entities: [
+        { entity: 'sensor.a', show_static_inactive: true },
+        { entity: 'sensor.b', name: 'Sensor B' },
+      ],
+    };
+    const originalEntities = originalConfig.entities;
+    const result: ConfigType = migrateStaticConfig(originalConfig);
+    expect(result).toEqual({
+      other_option: 123,
+      entities: [
+        {
+          entity: 'sensor.a',
+          static: { show_inactive: true },
+        },
+        { entity: 'sensor.b', name: 'Sensor B' },
+      ],
+    });
+    expect(result).not.toBe(originalConfig); // not same link
+    expect(result.entities).not.toBe(originalEntities); // not same link
   });
 
   it('normal migration (global and per-entity)', () => {
@@ -49,6 +99,7 @@ describe('migrateStaticConfig', () => {
         },
       ],
     };
+    const originalEntities = originalConfig.entities;
     const result: ConfigType = migrateStaticConfig(originalConfig);
     expect(result).toEqual({
       other_option: 123,
@@ -79,7 +130,7 @@ describe('migrateStaticConfig', () => {
     expect(originalConfig.static_value_label_offset).toEqual(10); // not mutated
     expect(originalConfig.entities[0].static_value_label_offset).toEqual(25); // not mutated
     expect(result).not.toBe(originalConfig); // not same link
-    expect(result.entities).not.toBe(originalConfig.entities); // not same link
+    expect(result.entities).not.toBe(originalEntities); // not same link
   });
 
   it('new options already present (old options are ignored)', () => {
@@ -94,6 +145,7 @@ describe('migrateStaticConfig', () => {
         },
       ],
     };
+    const originalEntities = originalConfig.entities;
     const result: ConfigType = migrateStaticConfig(originalConfig);
     expect(result).toEqual({
       static: { label_offset_x: 99 },
@@ -105,7 +157,7 @@ describe('migrateStaticConfig', () => {
       ],
     });
     expect(result).not.toBe(originalConfig); // not same link
-    expect(result.entities).not.toBe(originalConfig.entities); // not same link
+    expect(result.entities).not.toBe(originalEntities); // not same link
   });
 
   it('old options = null and not migrated', () => {
@@ -120,6 +172,7 @@ describe('migrateStaticConfig', () => {
         },
       ],
     };
+    const originalEntities = originalConfig.entities;
     const result: ConfigType = migrateStaticConfig(originalConfig);
     expect(result).toEqual({
       entities: [
@@ -127,7 +180,7 @@ describe('migrateStaticConfig', () => {
       ],
     });
     expect(result).not.toBe(originalConfig); // not same link
-    expect(result.entities).not.toBe(originalConfig.entities); // not same link
+    expect(result.entities).not.toBe(originalEntities); // not same link
   });
 
   it('old per-entity options are present on a global level and not migrated', () => {
@@ -139,6 +192,7 @@ describe('migrateStaticConfig', () => {
         { entity: 'sensor.a' },
       ],
     };
+    const originalEntities = originalConfig.entities;
     const result: ConfigType = migrateStaticConfig(originalConfig);
     expect(result).toEqual({
       show_static_inactive: true,
@@ -149,6 +203,6 @@ describe('migrateStaticConfig', () => {
       ],
     });
     expect(result).not.toBe(originalConfig); // not same link
-    expect(result.entities).not.toBe(originalConfig.entities); // not same link
+    expect(result.entities).not.toBe(originalEntities); // not same link
   });
 });
