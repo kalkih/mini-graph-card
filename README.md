@@ -45,6 +45,7 @@ The card is an agile and lightweight solution because it does not use external l
          - [Validation rules](#validation-rules)
       + [Supported color formats](#supported-color-formats)
       + [Theme variables](#theme-variables)
+      + [Deprecated/legacy options & migration](#deprecatedlegacy-options--migration)
    * [Example usage](#example-usage)
       + [Single entity card](#single-entity-card)
       + [Multiple entities card](#multiple-entities-card)
