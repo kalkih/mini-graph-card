@@ -14,18 +14,24 @@ const AXES: string[] = [
   'secondary',
 ];
 
-
 const VARIANTS: any[] = [
   {
     description: 'untouched other options',
     config: {...OTHER_OPTIONS},
     expected: {...OTHER_OPTIONS},
   },
+  ///
   {
-    description: 'undefined labels',
+    description: 'labels = undefined',
     config: {},
     expected: {},
   },
+  {
+    description: 'labels = null',
+    config: {labels: null},
+    expected: {},
+  },
+  ///
   {
     description: 'labels = number',
     config: {labels: 123},
@@ -41,6 +47,7 @@ const VARIANTS: any[] = [
     config: {labels: {abc: 123}},
     expected: {},
   },
+  ///
   {
     description: 'labels = empty array',
     config: {labels: []},
@@ -64,19 +71,19 @@ const VARIANTS: any[] = [
   {
     description: 'labels = some entries in array are repeated',
     config: {labels: ['min', 'max', 'zero', 'zero', 'min']},
-    expected: {labels: ['min', 'max', 'zero', 'zero', 'min']}, // not a problem
+    expected: {labels: ['min', 'max', 'zero']},
   },
 ];
 
 describe("checkYaxisLabels", () => {
   AXES.forEach((axis) => {
-    VARIANTS.forEach((variant) => {
-      it(`checkYaxisLabels: check [${JSON.stringify(variant)}], ${variant.description}`, () => {
-        const config = {...variant.config};
-        checkYaxisLabels(config, axis);
-        const result = config;
-        const expectedValue = variant.expected;
-        expect(result).toEqual(expectedValue);
+    describe(axis, () => {
+      VARIANTS.forEach((variant) => {
+        it(variant.description, () => {
+          const config = {...variant.config};
+          checkYaxisLabels(config, axis);
+          expect(config).toStrictEqual(variant.expected);
+        });
       });
     });
   });
