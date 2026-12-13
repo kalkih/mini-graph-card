@@ -935,7 +935,7 @@ const checkStateMap = (config, configName) => {
 const checkLineStyle = (config) => {
   const logIgnored = (flag, index, prefix) => {
     if (flag) {
-      log(`Option "${prefix}line_style" will be ignored for entities[${index}] because animation is enabled for it`); // ?? { isError: false }
+      log(`Option "${prefix}line_style" will be ignored for entities[${index}] because animation is enabled for it`);
     }
   };
   const hasGlobalLineStyle = config.line_style !== undefined && config.line_style !== null;
@@ -969,7 +969,7 @@ const checkGroupBy = (config) => {
     return 'interval';
   }
   if (!Object.keys(GROUP_BY_RULES).includes(groupBy)) {
-    log(`group_by is ${groupBy}, unsetting group_by to "interval"`); // ?? { isError: false }
+    log(`group_by is ${groupBy}, unsetting group_by to "interval"`);
     return 'interval';
   }
 
