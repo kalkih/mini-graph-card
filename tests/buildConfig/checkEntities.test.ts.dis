@@ -1,0 +1,94 @@
+/**
+ * Tests for checkEntities().
+ *
+ * The file is disabled (renamed to *.dis) & thus is not used during a build process;
+ * remove the "dis" extension to use it locally in your VSCode devcontainer.
+ */
+
+import { expect, describe, it } from 'vitest';
+import { checkEntities } from '../../src/checkOption';
+
+
+describe('checkEntities', () => {
+  it('exception if "entities" is not an array', () => {
+    const WRONG_ENTITIES: any[] = [undefined, null, 'sensor.xxx', 123, {}];
+    WRONG_ENTITIES.forEach((entities) => {
+      expect(() => checkEntities(entities))
+        .toThrow('Please provide the "entities" option as a list');
+    });
+  });
+
+  it('exception if an entry does not have "entity" or "static_value"', () => {
+    const WRONG_ENTITIES: any[] = [
+      null,
+      undefined,
+      123,
+      NaN,
+      Infinity,
+      [],
+      '',
+      ' ',
+      {},
+      { entity: '' },
+      { entity: '   ' },
+      { entity: 123 },
+      { entity: null },
+      { static_value: 'abc' },
+      { static_value: '' },
+      { static_value: ' ' },
+      { static_value: null },
+      { static_value: NaN },
+      { static_value: Infinity },
+      { static_value: true },
+    ];
+    WRONG_ENTITIES.forEach((entity) => {
+      expect(() => checkEntities([
+        { entity: 'sensor.xxx' },
+        { entity: 'sensor.yyy' },
+        entity,
+      ]))
+        .toThrow('Invalid configuration at index 2:'
+          + ' Either "entity" or "static_value" must be specified');
+    });
+  });
+
+  it('normalize shorthand strings to entity dicts', () => {
+    const entities: any[] = [
+      'sensor.xxx',
+      { entity: 'sensor.yyy', name: 'YYY' },
+    ];
+    checkEntities(entities);
+    expect(entities).toStrictEqual([
+      { entity: 'sensor.xxx' },
+      { entity: 'sensor.yyy', name: 'YYY' },
+    ]);
+  });
+
+  it('convert string "static_value" to number', () => {
+    const entities: any[] = [
+      { static_value: 42 },
+      { static_value: 0 },
+      { static_value: -15.5 },
+      { static_value: '100' },
+      { static_value: ' 0 ' },
+      { static_value: '-23.4' },
+      { entity: 'sensor.xxx', static_value: '77' },
+    ];
+    checkEntities(entities);
+    expect(entities).toStrictEqual([
+      { static_value: 42 },
+      { static_value: 0 },
+      { static_value: -15.5 },
+      { static_value: 100 },
+      { static_value: 0 },
+      { static_value: -23.4 },
+      { entity: 'sensor.xxx', static_value: 77 },
+    ]);
+  });
+
+  it('empty array', () => {
+    const entities: any[] = [];
+    expect(() => checkEntities(entities)).not.toThrow();
+    expect(entities).toStrictEqual([]);
+  });
+});
