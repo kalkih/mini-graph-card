@@ -1,0 +1,77 @@
+/**
+ * Tests for findFirstValuedIndex().
+ *
+ * The file is disabled (renamed to *.dis) & thus is not used during a build process;
+ * remove the "dis" extension to use it locally in your VSCode devcontainer.
+ */
+
+import { expect, describe, it } from 'vitest';
+import { findFirstValuedIndex } from '../../src/buildConfig';
+import type { ColorThresholdsEntryUncheckedType } from '../types/colorThresholdsType';
+
+type StopsEntryType = Omit<ColorThresholdsEntryUncheckedType, 'color'>;
+
+const VALID_STOPS: StopsEntryType[] = [
+  { value: 11 },
+  { value: -2 },
+  { value: 0 },
+];
+
+const INVALID_STOPS: StopsEntryType[] = [
+  { },
+  { value: null },
+  { value: null },
+  { },
+];
+
+const MIXED_STOPS: StopsEntryType[] = [
+  { },
+  { value: 11 }, // 1
+  { value: null },
+  { value: null },
+  { value: -2 }, // 4
+  { },
+  { value: 22.1 }, //6
+  { value: null },
+  { },
+];
+
+const EXPECTED: number[] = [1, 1, 4, 4, 4, 6, 6, -1, -1];
+
+describe('findFirstValuedIndex', () => {
+  describe('valid stops', () => {
+    for (let index = 0; index < VALID_STOPS.length; index += 1) {
+      it(`startIndex = ${index}`, () => {
+        const result = findFirstValuedIndex(VALID_STOPS, index);
+        expect(result).toEqual(index);
+      });
+    }
+    it(`startIndex = ${VALID_STOPS.length}`, () => {
+      const result = findFirstValuedIndex(VALID_STOPS, VALID_STOPS.length);
+      expect(result).toEqual(-1);
+    });
+  });
+
+  describe('invalid stops', () => {
+    for (let index = 0; index <= INVALID_STOPS.length; index += 1) {
+      it(`startIndex = ${index}`, () => {
+        const result = findFirstValuedIndex(INVALID_STOPS, index);
+        expect(result).toEqual(-1);
+      });
+    }
+  });
+
+  describe('valid/invalid stops', () => {
+    for (let index = 0; index < MIXED_STOPS.length; index += 1) {
+      it(`startIndex = ${index}`, () => {
+        const result = findFirstValuedIndex(MIXED_STOPS, index);
+        const expected = EXPECTED[index];
+        expect(result).toEqual(expected);
+      });
+    }
+    it(`startIndex = ${MIXED_STOPS.length}`, () => {
+      const result = findFirstValuedIndex(MIXED_STOPS, MIXED_STOPS.length);
+      expect(result).toEqual(-1);
+    });
+  });
+});
