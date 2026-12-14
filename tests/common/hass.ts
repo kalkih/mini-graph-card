@@ -19,5 +19,15 @@ export const hass = {
         state_class: 'measurement',
       },
     },
+    'sensor.empty_uom': {
+      attributes: {
+        unit_of_measurement: '',
+      },
+    },
+    'sensor.null_state_class': {
+      attributes: {
+        state_class: null,
+      },
+    },
   },
 };
