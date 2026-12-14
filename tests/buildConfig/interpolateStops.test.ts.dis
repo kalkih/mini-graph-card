@@ -8,11 +8,15 @@
 import { expect, describe, it } from 'vitest';
 import { interpolateStops } from '../../src/buildConfig';
 import type { ColorThresholdsEntryUncheckedType } from '../types/colorThresholdsType';
+import { getStringifiedValue } from '../../src/utils';
 
 const INVALID_STOPS: any[] = [
   undefined,
   null,
   123,
+  0,
+  NaN,
+  Infinity,
   'abc',
   true,
   false,
@@ -25,7 +29,7 @@ type StopInputType = ColorThresholdsEntryUncheckedType | string | null | undefin
 interface VariantType {
   descr: string;
   stops: StopInputType[];
-};
+}
 
 const INVALID_EDGE_CASES: VariantType[] = [
   {
@@ -151,7 +155,7 @@ const CHECK_CLONED = (
 describe('interpolateStops', () => {
   describe('empty or non-array stops', () => {
     INVALID_STOPS.forEach((stops) => {
-      it(`stops = ${JSON.stringify(stops)}`, () => {
+      it(`stops = ${getStringifiedValue(stops)}`, () => {
         const result = interpolateStops(stops);
         expect(result).toStrictEqual(stops);
         expect(result).toBe(stops);
