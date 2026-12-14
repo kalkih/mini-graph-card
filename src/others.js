@@ -252,7 +252,7 @@ const getBoundsForCustomZeroPosition = (boundary, zeroPos, invert) => {
     }
   }
 
-  return [l2, u2];
+  return [l2 + 0, u2 + 0]; // prevent "-0"
 };
 
 /**
@@ -439,7 +439,6 @@ const convertStateByMap = (res, stateMapConfig) => {
   const keepValues = stateMapConfig.keep_values;
   if (stateMapArray.length === 0 || keepValues === true) {
     // the "stateMapArray.length === 0" check is only needed for tests
-    // comment when not debugging
     return;
   }
   const stringState = String(res.state);
