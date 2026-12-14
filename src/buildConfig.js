@@ -36,28 +36,28 @@ import { log } from './utils';
 const PERMITTED_SMOOTHING = ['cubic', 'quadratic'];
 
 /**
- * Starting from the given index, increment the index until an array element with a
- * "value" property is found
- *
- * @param {Array} stops
- * @param {number} startIndex
- * @returns {number}
+ * Starting from the given index, increment the index until an array element
+ * with a "value" property is found
+ * @param {Array} stops Array of threshold stops
+ * @param {number} startIndex Index to start searching from
+ * @returns {number} Index of the first stop with a defined "value", or -1 if not found
  */
 const findFirstValuedIndex = (stops, startIndex) => {
   for (let i = startIndex; i < stops.length; i += 1) {
-    if (stops[i].value != null) {
+    if (stops[i].value != null) { // not null & undefined
       return i;
     }
   }
-
   const error = 'Error in threshold interpolation: could not find right-nearest valued stop. '
-    + 'Do the first and last thresholds have a set "value"?';
+    + 'Do the first and last thresholds have a set "value"?'; // ?? { isError: false }
   log(error);
-  throw new Error(error);
+  return -1;
 };
 
 /**
- * Interpolates the "value" of each stop. Each stop can be a color string or an object of type
+ * Interpolates the "value" of each stop.
+ * Each stop can be a color string or an object of type
+ * (but the first & last stops must contain a "value").
  * ```
  * {
  *   color: string
@@ -72,30 +72,36 @@ const findFirstValuedIndex = (stops, startIndex) => {
  * Note that values will be interpolated ascending and descending.
  * All that's necessary is that the first and the last elements have values.
  *
- * @param {Array} stops
- * @returns {Array<{ color: string, value: number }>}
+ * @param {Array} stops Array of threshold stops
+ * @returns {Array<{ color: string, value: number }>} Interpolated stops,
+ * or original "stops" value if invalid/empty
  */
 const interpolateStops = (stops) => {
-  if (!stops || !stops.length) {
+  if (!stops || !Array.isArray(stops) || !stops.length) {
     return stops;
   }
-  if (stops[0].value == null || stops[stops.length - 1].value == null) {
-    const error = 'The first and last thresholds must have a set "value"';
+  if (!stops[0] || stops[0].value == null
+    || !stops[stops.length - 1] || stops[stops.length - 1].value == null) { // null or undefined
+    const error = 'The first and last thresholds must have a set "value"'; // ?? { isError: false }
     log(error);
-    throw new Error(error);
+    return [];
   }
 
   let leftValuedIndex = 0;
   let rightValuedIndex = null;
 
   return stops.map((stop, stopIndex) => {
-    if (stop.value != null) {
+    if (stop && stop.value != null) { // not null & undefined
       leftValuedIndex = stopIndex;
       return { ...stop };
     }
 
     if (rightValuedIndex == null || stopIndex > rightValuedIndex) {
       rightValuedIndex = findFirstValuedIndex(stops, stopIndex);
+      if (rightValuedIndex === -1) {
+        // impossible case since first & last entries are already checked
+        return null;
+      }
     }
 
     // y = mx + b
@@ -110,42 +116,48 @@ const interpolateStops = (stops) => {
       color: typeof stop === 'string' ? stop : stop.color,
       value: m * (stopIndex - leftValuedIndex) + leftValue,
     };
-  });
+  }).filter(entry => entry !== null);
 };
 
 /**
- * Process color_thresholds array: first reverse it,
+ * Process color_thresholds array: first interpolate it (if needed),
  * then either return it "as is" (if type = smooth)
  * or augment it with additional stops to prevent an unneeded color transition (if type = hard)
- * @param {Array<{ color: string, value: number }>} stops Initial color_thresholds array
+ * @param {Array<{ color: string, value?: number }>} stops Initial color_thresholds array
  * @param {string} type Type of color thresholds transition
  * @returns {Array<{ color: string, value: number }>} Processed color_thresholds array
  */
 const computeThresholds = (stops, type) => {
+  if (!Array.isArray(stops) || !stops.length) {
+    return [];
+  }
   const valuedStops = interpolateStops(stops);
+  if (!valuedStops.length) {
+    return [];
+  }
   valuedStops.sort((a, b) => b.value - a.value);
 
   if (type === 'smooth') {
     return valuedStops;
-  } else {
-    const rect = [].concat(...valuedStops.map((stop, i) => {
-      const nextStop = valuedStops[i + 1];
-      const delta = nextStop
-        ? Math.abs(stop.value - nextStop.value) * 0.0001
-        : Math.abs(stop.value) * 0.0001 || 0.0001;
-      return [
-        stop,
-        {
-          value: stop.value - delta,
-          color: nextStop ? nextStop.color : stop.color,
-        },
-      ];
-    }));
-    return rect;
   }
+
+  const rect = [].concat(...valuedStops.map((stop, i) => {
+    const nextStop = valuedStops[i + 1];
+    const delta = nextStop
+      ? Math.abs(stop.value - nextStop.value) * 0.0001
+      : Math.abs(stop.value) * 0.0001 || 0.0001;
+    return [
+      stop,
+      {
+        value: stop.value - delta,
+        color: nextStop ? nextStop.color : stop.color,
+      },
+    ];
+  }));
+  return rect;
 };
 
-export default (config) => {
+const buildConfig = (config) => {
   // warn about outdated config options
   if (config.line_color_above || config.line_color_below) {
     log(
@@ -366,4 +378,11 @@ export default (config) => {
     entityFactors,
     axisFactors,
   };
+};
+
+export {
+  buildConfig,
+  findFirstValuedIndex, // testing only
+  interpolateStops, // testing only
+  computeThresholds, // testing only
 };

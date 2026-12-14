@@ -1,0 +1,164 @@
+/**
+ * Tests for computeThresholds().
+ *
+ * The file is disabled (renamed to *.dis) & thus is not used during a build process;
+ * remove the "dis" extension to use it locally in your VSCode devcontainer.
+ */
+
+import { expect, describe, it } from 'vitest';
+import { computeThresholds } from '../../src/buildConfig';
+import type { ColorThresholdsEntryType } from '../types/colorThresholdsType';
+
+const INVALID_STOPS: any[] = [
+  undefined,
+  null,
+  123,
+  'abc',
+  true,
+  false,
+  {},
+  [],
+];
+
+const DELTA = (now: number, next?: number): number =>
+  (next !== undefined
+    ? Math.abs(now - next) * 0.0001
+    : Math.abs(now) * 0.0001 || 0.0001);
+
+describe('computeThresholds', () => {
+  describe('empty, non-array or invalid edge stops', () => {
+    INVALID_STOPS.forEach((stops) => {
+      it(`stops = ${JSON.stringify(stops)}`, () => {
+        expect(computeThresholds(stops, 'smooth')).toStrictEqual([]);
+        expect(computeThresholds(stops, 'hard')).toStrictEqual([]);
+      });
+    });
+
+    it('no value on first or last stop', () => {
+      const noValueFirst: ColorThresholdsEntryType[] = [
+        { color: 'blue' },
+        { color: 'red', value: 10 },
+      ];
+      const noValueLast: ColorThresholdsEntryType[] = [
+        { color: 'blue', value: 0 },
+        { color: 'red' },
+      ];
+      expect(computeThresholds(noValueFirst, 'smooth')).toStrictEqual([]);
+      expect(computeThresholds(noValueLast, 'hard')).toStrictEqual([]);
+    });
+  });
+
+  describe('type = "smooth"', () => {
+    it('check sorting', () => {
+      const stops: ColorThresholdsEntryType[] = [
+        { color: 'blue', value: 10 },
+        { color: 'red', value: 30 },
+        { color: 'green', value: 20 },
+      ];
+      const cloned = structuredClone(stops);
+      const result = computeThresholds(stops, 'smooth');
+      expect(result).toStrictEqual([ // properly sorted
+        { color: 'red', value: 30 },
+        { color: 'green', value: 20 },
+        { color: 'blue', value: 10 },
+      ]);
+      expect(stops).toStrictEqual(cloned); // not mutated
+    });
+
+    it('interpolation', () => {
+      const stops: ColorThresholdsEntryType[] = [
+        { color: 'blue', value: 0 },
+        { color: 'green' },
+        { color: 'red', value: 20 },
+      ];
+      const result = computeThresholds(stops, 'smooth');
+      expect(result).toStrictEqual([
+        { color: 'red', value: 20 },
+        { color: 'green', value: 10 }, // interpolated
+        { color: 'blue', value: 0 },
+      ]);
+    });
+  });
+
+  describe('type = "hard"', () => {
+    it('added stops', () => {
+      const stops: ColorThresholdsEntryType[] = [
+        { color: 'blue', value: 0 },
+        { color: 'green', value: 10 },
+        { color: 'red', value: 20 },
+      ];
+      const result = computeThresholds(stops, 'hard');
+      expect(result.length).toEqual(6);
+      ///
+      const delta01 = DELTA(20, 10);
+      expect(delta01).toBeCloseTo(0.001, 6);
+      ///
+      const delta23 = DELTA(10, 0);
+      expect(delta23).toBeCloseTo(0.001, 6);
+      ///
+      const delta45 = DELTA(0, undefined);
+      expect(delta45).toBeCloseTo(0.0001, 6);
+      ///
+      expect(result).toStrictEqual([
+        { color: 'red', value: 20 },
+        { color: 'green', value: expect.closeTo(20 - delta01, 6) },
+        { color: 'green', value: 10 },
+        { color: 'blue', value: expect.closeTo(10 - delta23, 6) },
+        { color: 'blue', value: 0 },
+        { color: 'blue', value: expect.closeTo(0 - delta45, 6) },
+      ]);
+    });
+
+    it('negative value, single stop', () => {
+      const stops: ColorThresholdsEntryType[] = [
+        { color: 'purple', value: -50 },
+      ];
+      // delta = |-50| * 0.0001 = 0.005
+      const result = computeThresholds(stops, 'hard');
+      expect(result.length).toEqual(2);
+      ///
+      const delta = DELTA(-50, undefined);
+      expect(delta).toBeCloseTo(0.005, 6);
+      ///
+      expect(result).toStrictEqual([
+        { color: 'purple', value: -50 },
+        { color: 'purple', value: expect.closeTo(-50 - delta, 6) },
+      ]);
+    });
+
+    it('same stop values', () => { // synthetic case
+      const stops: ColorThresholdsEntryType[] = [
+        { color: 'blue', value: 10 },
+        { color: 'red', value: 10 },
+      ];
+      const result = computeThresholds(stops, 'hard');
+      expect(result.length).toEqual(4);
+      ///
+      const delta = DELTA(10, undefined);
+      expect(delta).toBeCloseTo(0.001, 6);
+      ///
+      expect(result).toStrictEqual([
+        { color: 'blue', value: 10 },
+        { color: 'red', value: 10 },
+        { color: 'red', value: 10 },
+        { color: 'red', value: expect.closeTo(10 - delta, 6) },
+      ]);
+    });
+
+    describe('unknown/undefined transition type', () => {
+      const stops: ColorThresholdsEntryType[] = [
+        { color: 'blue', value: 0 },
+        { color: 'red', value: 10 },
+      ];
+      const normalResult = computeThresholds(stops, 'hard');
+      it('unknown', () => {
+        const result = computeThresholds(stops, 'xxx');
+        expect(result).toStrictEqual(normalResult);
+      });
+      it('undefined', () => {
+        const result = computeThresholds(stops, undefined as any);
+        expect(result).toStrictEqual(normalResult);
+      });
+    });
+  });
+});
