@@ -385,7 +385,7 @@ const getIntervalEndDate = (date, groupBy) => {
 
 /**
  * Check if 'show.state' option enables an 'overall' calculation
- * @param {string} stateOption config.show.state option value
+ * @param {string | any} stateOption config.show.state option value
  * @returns {boolean} True if overall calculation is requested, false otherwise
  */
 const isOverallState = (stateOption) => {
@@ -396,7 +396,7 @@ const isOverallState = (stateOption) => {
 
 /**
  * Parse the 'show.state' option to determine a method for 'overall' calculation
- * @param {string} stateOption config.show.state option value
+ * @param {string | any} stateOption config.show.state option value
  * @returns {string|undefined} Aggregate function name
  */
 const parseOverallFuncName = (stateOption) => {
