@@ -385,7 +385,7 @@ const getIntervalEndDate = (date, groupBy) => {
 
 /**
  * Check if 'show.state' option enables an 'overall' calculation
- * @param {string} stateOption config.show.state option value
+ * @param {string | any} stateOption config.show.state option value
  * @returns {boolean} True if overall calculation is requested, false otherwise
  */
 const isOverallState = (stateOption) => {
@@ -396,7 +396,7 @@ const isOverallState = (stateOption) => {
 
 /**
  * Parse the 'show.state' option to determine a method for 'overall' calculation
- * @param {string} stateOption config.show.state option value
+ * @param {string | any} stateOption config.show.state option value
  * @returns {string|undefined} Aggregate function name
  */
 const parseOverallFuncName = (stateOption) => {
@@ -409,22 +409,28 @@ const parseOverallFuncName = (stateOption) => {
 /**
 * Return an object attribute value
 * @returns {any} Value of an attribute/subattribute
-* @param obj stateObj.attributes
-* @param path Attribute defined as either a singular attribute or a tree-like path
+* @param {any} obj stateObj.attributes
+* @param {string | any} path Attribute defined as either a singular attribute or a tree-like path
 */
 const getObjectAttr = (obj, path) => {
-  if (!obj) {
-    return;
+  if (!obj || typeof obj !== 'object' /* invalid object */
+    || typeof path !== 'string' || !path /* invalid path */) {
+    return undefined;
   }
-  return path.split('.').reduce((res, key) => res && res[key], obj);
+  return path.split('.').reduce(
+    (res, key) => (res && typeof res === 'object' // dict or array
+      ? res[key]
+      : undefined),
+    obj,
+  );
 };
 
 /**
 * Check if an attribute path represents a nested object path (contains a dot separator)
 * @returns {boolean} True if a path contains a dot separator, false otherwise
-* @param {string} path Attribute defined as either a singular attribute or a tree-like path
+* @param {string | any} path Attribute defined as either a singular attribute or a tree-like path
 */
-const isObjectAttr = path => path.includes('.');
+const isObjectAttr = path => (typeof path === 'string' && path.includes('.'));
 
 /**
 * Convert a raw historic value using a state_map option.
@@ -483,7 +489,7 @@ const getMonotoneTangent = (pA, pB, pC) => {
 };
 
 /**
- * Calculate a medium point
+ * Calculate a midpoint
  * @param {number} Ax X coord for point 1
  * @param {number} Ay Y coord for point 1
  * @param {number} Bx X coord for point 2

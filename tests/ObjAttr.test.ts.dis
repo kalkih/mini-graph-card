@@ -20,15 +20,19 @@ const OBJECT = {
   dict: {
     ijk: 123,
     lmn: 'zzz',
+    value_zero: 0,
+    value_false: false,
+    value_empty: '',
+    value_null: null,
   },
 };
 
 interface VariantType {
   path: string;
-  expected: number | string | any;
+  expected: any;
 }
 
-const VARIANTS: VariantType[] = [
+const VARIANTS_OK: VariantType[] = [
   {
     path: 'abc',
     expected: OBJECT.abc,
@@ -49,6 +53,42 @@ const VARIANTS: VariantType[] = [
     path: 'dict.lmn',
     expected: OBJECT.dict.lmn,
   },
+  {
+    path: 'dict.value_zero',
+    expected: OBJECT.dict.value_zero,
+  },
+  {
+    path: 'dict.value_false',
+    expected: OBJECT.dict.value_false,
+  },
+  {
+    path: 'dict.value_empty',
+    expected: OBJECT.dict.value_empty,
+  },
+  {
+    path: 'dict.value_null',
+    expected: OBJECT.dict.value_null,
+  },
+];
+
+const VARIANTS_PATH_NOT_VALID_STRING: any[] = [
+  undefined, null,
+  123, 0, -123,
+  NaN, Infinity,
+  true, false,
+  '', ' ',
+  {}, {abc: 123},
+  [], ['abc','def'],
+];
+
+const VARIANTS_OBJECT_NOT_VALID: any[] = [
+  undefined, null,
+  123, 0, -123,
+  NaN, Infinity,
+  'abc', '',
+  true, false,
+  {},
+  [],
 ];
 
 describe("isObjectAttr", () => {
@@ -56,42 +96,91 @@ describe("isObjectAttr", () => {
     const result = isObjectAttr('x.y');
     expect(result).toBe(true);
   });
+
   it('does not contain a dot separator', () => {
-    const result = isObjectAttr('xy');
+    const result = isObjectAttr('abc');
     expect(result).toBe(false);
+  });
+
+  describe('not a valid string', () => {
+    VARIANTS_PATH_NOT_VALID_STRING.forEach((variant) => {
+      it(`[${JSON.stringify(variant)}]`, () => {
+        const result = isObjectAttr(variant);
+        expect(result).toBe(false);
+      });
+    });
   });
 });
 
+////////////////////////////////////////////////////////////////////////////////
+
 describe("getObjectAttr", () => {
-  it('object = null', () => {
-    const result = getObjectAttr(null, 'abc');
-    expect(result).toBeUndefined();
+  describe('invalid object', () => {
+    VARIANTS_OBJECT_NOT_VALID.forEach((variant) => {
+      it(`[${JSON.stringify(variant)}]`, () => {
+        const result = getObjectAttr(variant, 'abc.key');
+        expect(result).toBeUndefined();
+      });
+    });
   });
 
-  it('object = undefined', () => {
-    const result = getObjectAttr(undefined, 'abc');
-    expect(result).toBeUndefined();
+  describe('invalid path', () => {
+    describe('not a string', () => {
+      VARIANTS_PATH_NOT_VALID_STRING.forEach((variant) => {
+        it(`[${JSON.stringify(variant)}]`, () => {
+          const result = getObjectAttr(OBJECT, variant);
+          expect(result).toBeUndefined();
+        });
+      });
+    });
+
+    it('attribute not found', () => {
+      const result = getObjectAttr(OBJECT, 'xxx');
+      expect(result).toBeUndefined();
+    });
+
+    it('first part is wrong', () => {
+      const result = getObjectAttr(OBJECT, 'arr_complexxxx.0.value_2');
+      expect(result).toBeUndefined();
+    });
+
+    it('middle part is wrong', () => {
+      const result = getObjectAttr(OBJECT, 'arr_complex.5.value_2');
+      expect(result).toBeUndefined();
+    });
+
+    it('last part is wrong', () => {
+      const result = getObjectAttr(OBJECT, 'arr_complex.2.value_xxx');
+      expect(result).toBeUndefined();
+    });
+
+    it('last part is wrong (2)', () => {
+      const result = getObjectAttr(OBJECT, 'dict.value_zero.abc');
+      expect(result).toBeUndefined();
+    });
+
+    it('last part is wrong (3)', () => {
+      const result = getObjectAttr(OBJECT, 'dict.value_false.abc');
+      expect(result).toBeUndefined();
+    });
+
+    it('last part is wrong (4)', () => {
+      const result = getObjectAttr(OBJECT, 'dict.value_empty.abc');
+      expect(result).toBeUndefined();
+    });
+
+    it('last part is wrong (5)', () => {
+      const result = getObjectAttr(OBJECT, 'dict.value_null.abc');
+      expect(result).toBeUndefined();
+    });
   });
 
-  it('object = empty', () => {
-    const result = getObjectAttr({}, 'abc');
-    expect(result).toBeUndefined();
-  });
-
-  it('object does not contain the attr', () => {
-    const result = getObjectAttr(OBJECT, 'abcdef');
-    expect(result).toBeUndefined();
-  });
-
-  it('path is incorrect - middle part is wrong', () => {
-    const result = getObjectAttr(OBJECT, 'arr_complex.5.value_2');
-    expect(result).toBeUndefined();
-  });
-
-  VARIANTS.forEach((variant) => {
-    it(`${variant.path}`, () => {
-      const result = getObjectAttr(OBJECT, variant.path);
-      expect(result).toEqual(variant.expected);
+  describe('valid cases', () => {
+    VARIANTS_OK.forEach((variant) => {
+      it(`${variant.path}`, () => {
+        const result = getObjectAttr(OBJECT, variant.path);
+        expect(result).toEqual(variant.expected);
+      });
     });
   });
 });

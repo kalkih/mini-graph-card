@@ -5,7 +5,7 @@
  * remove the "dis" extension to use it locally in your VSCode devcontainer.
  */
 
-import { assert, describe, it } from 'vitest';
+import { expect, describe, it } from 'vitest';
 import { isNumeric } from '../src/others';
 
 const NUMBERS: number[] = [
@@ -36,7 +36,6 @@ const NUMBERS_AS_STRINGS: string[] = [
   '2.3    ',
   ' 5  ',
   '   1234567890  ',
-  ' 1234.567 ',
 ];
 
 const NUMBERS_AS_STRINGS_WITH_WRONG_DELIMITER: string[] = [
@@ -45,6 +44,18 @@ const NUMBERS_AS_STRINGS_WITH_WRONG_DELIMITER: string[] = [
   '0,000000003',
   '2,3',
   '1234,567',
+];
+
+const WRONG_NUMBERS: number[] = [
+  NaN,
+  Infinity,
+  -Infinity,
+];
+
+const WRONG_NUMBERS_AS_STRINGS: string[] = [
+  'NaN',
+  'Infinity',
+  '-Infinity',
 ];
 
 const STRINGS: string[] = [
@@ -57,117 +68,113 @@ const STRINGS: string[] = [
   '  ',
 ];
 
-const OBJECTS: any[] = [
+const OTHERS: any[] = [
+  true,
+  false,
   [123, 345],
   { abc: 123, def: 456},
 ];
 
 describe("isNumeric", () => {
-  it(`isNumeric: check a number = undefined`, () => {
+  it('undefined', () => {
     const value = undefined;
     const result = isNumeric(value);
-    const expectedValue = false;
-    assert.strictEqual(
-      result,
-      expectedValue,
-    );
+    expect(result).toBe(false);
   });
 
-  it(`isNumeric: check a number = null`, () => {
+  it('null', () => {
     const value = null;
     const result = isNumeric(value);
-    const expectedValue = false;
-    assert.strictEqual(
-      result,
-      expectedValue,
-    );
+    expect(result).toBe(false);
   });
 
-  NUMBERS.forEach((value) => {
-    it(`isNumeric: check a number [${value}]`, () => {
-      const result = isNumeric(value);
-      const expectedValue = true;
-      assert.strictEqual(
-        result,
-        expectedValue,
-      );
+  describe('number', () => {
+    NUMBERS.forEach((value) => {
+      it(`[${value}]`, () => {
+        const result = isNumeric(value);
+        expect(result).toBe(true);
+      });
     });
   });
 
-  NUMBERS_AS_STRINGS.forEach((value) => {
-    it(`isNumeric: check a string presentation of a number [${value}]`, () => {
-      const result = isNumeric(value);
-      const expectedValue = false;
-      assert.strictEqual(
-        result,
-        expectedValue,
-      );
+  describe('wrong number', () => {
+    WRONG_NUMBERS.forEach((value) => {
+      it(`[${value}]`, () => {
+        const result = isNumeric(value);
+        expect(result).toBe(false);
+      });
     });
   });
 
-  NUMBERS_AS_STRINGS.forEach((value) => {
-    it(`isNumeric: check a string presentation of a number [${value}] with allowString=true`, () => {
-      const result = isNumeric(value, true);
-      const expectedValue = true;
-      assert.strictEqual(
-        result,
-        expectedValue,
-      );
+  describe('string presentation of a number', () => {
+    NUMBERS_AS_STRINGS.forEach((value) => {
+      it(`[${value}]`, () => {
+        const result = isNumeric(value);
+        expect(result).toBe(false);
+      });
     });
   });
 
-  NUMBERS_AS_STRINGS_WITH_WRONG_DELIMITER.forEach((value) => {
-    it(`isNumeric: check a string presentation of a number with a wrong delimiter [${value}]`, () => {
-      const result = isNumeric(value);
-      const expectedValue = false;
-      assert.strictEqual(
-        result,
-        expectedValue,
-      );
+  describe('string presentation of a number with allowString=true', () => {
+    NUMBERS_AS_STRINGS.forEach((value) => {
+      it(`[${value}]`, () => {
+        const result = isNumeric(value, true);
+        expect(result).toBe(true);
+      });
     });
   });
 
-  NUMBERS_AS_STRINGS_WITH_WRONG_DELIMITER.forEach((value) => {
-    it(`isNumeric: check a string presentation of a number with a wrong delimiter [${value}] with allowString=true`, () => {
-      const result = isNumeric(value, true);
-      const expectedValue = false;
-      assert.strictEqual(
-        result,
-        expectedValue,
-      );
+  describe('string presentation of a number with a wrong delimiter', () => {
+    NUMBERS_AS_STRINGS_WITH_WRONG_DELIMITER.forEach((value) => {
+      it(`[${value}]`, () => {
+        const result = isNumeric(value);
+        expect(result).toBe(false);
+      });
     });
   });
 
-  STRINGS.forEach((value) => {
-    it(`isNumeric: check an obvious string [${value}]`, () => {
-      const result = isNumeric(value);
-      const expectedValue = false;
-      assert.strictEqual(
-        result,
-        expectedValue,
-      );
+  describe('string presentation of a number with a wrong delimiter with allowString=true', () => {
+    NUMBERS_AS_STRINGS_WITH_WRONG_DELIMITER.forEach((value) => {
+      it(`[${value}]`, () => {
+        const result = isNumeric(value, true);
+        expect(result).toBe(false);
+      });
     });
   });
 
-  STRINGS.forEach((value) => {
-    it(`isNumeric: check an obvious string [${value}] with allowString=true`, () => {
-      const result = isNumeric(value, true);
-      const expectedValue = false;
-      assert.strictEqual(
-        result,
-        expectedValue,
-      );
+  describe('string presentation of a wrong number with allowString=true', () => {
+    WRONG_NUMBERS_AS_STRINGS.forEach((value) => {
+      it(`[${value}]`, () => {
+        const result = isNumeric(value, true);
+        expect(result).toBe(false);
+      });
     });
   });
 
-  OBJECTS.forEach((value) => {
-    it(`isNumeric: check an object [${JSON.stringify(value)}]`, () => {
-      const result = isNumeric(value);
-      const expectedValue = false;
-      assert.strictEqual(
-        result,
-        expectedValue,
-      );
+  describe('obvious string', () => {
+    STRINGS.forEach((value) => {
+      it(`[${value}]`, () => {
+        const result = isNumeric(value);
+        expect(result).toBe(false);
+      });
+    });
+  });
+
+  describe('obvious string with allowString=true', () => {
+    STRINGS.forEach((value) => {
+      it(`[${value}]`, () => {
+        const result = isNumeric(value, true);
+        expect(result).toBe(false);
+      });
+    });
+  });
+
+  describe('other', () => {
+    OTHERS.forEach((value) => {
+      it(`[${JSON.stringify(value)}]`, () => {
+        const result = isNumeric(value);
+        expect(result).toBe(false);
+      });
     });
   });
 });

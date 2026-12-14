@@ -12,9 +12,72 @@ const VARS = {
   a: 123,
   b: 'abc',
   c: [0, 1, 3],
+  ///
+  d: 0,
+  e: false,
+  f: '',
+  g: '  ',
+  h: undefined,
+  i: null,
 };
 
 const VARIANTS: any[] = [
+  {
+    descr: "not a template",
+    template: "text",
+    vars: VARS,
+    result: "text",
+  },
+  {
+    descr: "not a template (2)",
+    template: 123,
+    vars: VARS,
+    result: "123",
+  },
+  {
+    descr: "not a template (3)",
+    template: 0,
+    vars: VARS,
+    result: "0",
+  },
+  {
+    descr: "not a template (4)",
+    template: true,
+    vars: VARS,
+    result: "true",
+  },
+  {
+    descr: "not a template (5)",
+    template: false,
+    vars: VARS,
+    result: "false",
+  },
+  ///
+  {
+    descr: "vars = undefined",
+    template: "${a} Hello! [${b}] array=${c}",
+    vars: undefined,
+    result: "${a} Hello! [${b}] array=${c}",
+  },
+  {
+    descr: "vars = null",
+    template: "${a} Hello! [${b}] array=${c}",
+    vars: null,
+    result: "${a} Hello! [${b}] array=${c}",
+  },
+  {
+    descr: "vars = 123",
+    template: "${a} Hello! [${b}] array=${c}",
+    vars: 123,
+    result: "${a} Hello! [${b}] array=${c}",
+  },
+  {
+    descr: "vars = array",
+    template: "${a} Hello! [${b}] array=${c}",
+    vars: ['qqq'],
+    result: "${a} Hello! [${b}] array=${c}",
+  },
+  ///
   {
     descr: "simple",
     template: "${a} Hello! [${b}] array=${c}",
@@ -56,6 +119,13 @@ const VARIANTS: any[] = [
     template: "${a} Hello! [${b] array=${c}",
     vars: VARS,
     result: "123 Hello! [${b] array=0,1,3",
+  },
+  ///
+  {
+    descr: "processing falsy variables",
+    template: "[${d}] [${e}] [${f}] [${g}] [${h}] [${i}]",
+    vars: VARS,
+    result: "[0] [false] [] [  ] [${h}] [null]",
   },
 ];
 
