@@ -1,0 +1,38 @@
+/**
+ * Tests for isString() function.
+ *
+ * The file is disabled (renamed to *.dis) & thus is not used during a build process;
+ * remove the "dis" extension to use it locally in your VSCode devcontainer.
+ */
+
+import { expect, describe, it } from 'vitest';
+import { isString } from '../src/others';
+
+const VARIANTS_TRUE = [
+  'abc', ' abc', 'abc ',
+  '123',
+];
+
+const VARIANTS_FALSE = [
+  '', ' ',
+  123, 0, NaN, Infinity,
+  true, false,
+  {}, {abc: 'def'},
+  [], [123,456], ['abc','def'],
+  undefined, null,
+];
+
+describe("isString", () => {
+  VARIANTS_TRUE.forEach((variant) => {
+    it(`value = [${variant}]`, () => {
+      const result = isString(variant);
+      expect(result).toBe(true);
+    });
+  });
+  VARIANTS_FALSE.forEach((variant) => {
+    it(`value = [${JSON.stringify(variant)}]`, () => {
+      const result = isString(variant);
+      expect(result).toBe(false);
+    });
+  });
+});
