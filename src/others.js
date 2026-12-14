@@ -42,16 +42,15 @@ const isNumeric = (value, allowString = false) => {
 const NUMERIC_DOMAINS = ['counter', 'input_number', 'number'];
 
 const isNumericEntity = (hass, entityId) => {
+  if (!isString(entityId)) return false; // just in case
   const domain = entityId.split('.')[0];
   if (NUMERIC_DOMAINS.includes(domain)) return true;
   if (domain !== 'sensor') return false;
-  if (!hass) {
-    // assumption when hass is not ready
-    return domain === 'sensor';
-  }
-  const stateObj = hass.states[entityId];
-  if (!stateObj) return false;
-  return !!stateObj.attributes.unit_of_measurement || !!stateObj.attributes.state_class;
+  if (hass === undefined || hass === null) return true; // assumption when hass is not ready
+  if (typeof hass !== 'object') return false;
+  const stateObj = hass.states && hass.states[entityId];
+  if (!stateObj || !stateObj.attributes) return false;
+  return isString(stateObj.attributes.unit_of_measurement) || isString(stateObj.attributes.state_class);
 };
 
 /**
