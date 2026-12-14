@@ -20,7 +20,7 @@ describe("getMonotoneTangent()", () => {
       p2 = [0, 0, 0];
       p3 = [0, 0, 0];
       const result = getMonotoneTangent(p1, p2, p3);
-      expect(result).toBeCloseTo(0, 6);
+      expect(result).toEqual(0);
     });
 
     it('zero Y, diff X', () => {
@@ -135,6 +135,14 @@ describe("getMonotoneTangent()", () => {
       p3 = [20, 20, 0];
       const result = getMonotoneTangent(p1, p2, p3);
       expect(result).toBeCloseTo(-3, 6);
+    });
+
+    it('deltaX is different', () => { // synthetic case because deltaX is same
+      p1 = [0, 0, 0];
+      p2 = [10, 10, 0];
+      p3 = [30, 20, 0];
+      const result = getMonotoneTangent(p1, p2, p3);
+      expect(result).toBeCloseTo(9/13, 6);
     });
   });
 });
