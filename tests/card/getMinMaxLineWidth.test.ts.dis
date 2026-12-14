@@ -8,7 +8,7 @@
 // @vitest-environment jsdom
 import { expect, describe, it, beforeEach } from 'vitest';
 import MiniGraphCard from '../../src/main';
-import { fallbackUndefinedNull } from '../../src/others';
+import { getFirstDefinedItem } from '../../src/utils';
 import type { ConfigType } from '../types/configType';
 import type { EntityConfigType } from '../types/entityConfigType';
 import { DEFAULT_LINE_WIDTH } from '../../src/const';
@@ -252,7 +252,7 @@ describe("MiniGraphCard::_getMinMaxLineWidth()", () => {
         );
         card.config = { ...variant.config, entities: entityCfgs };
         const result = card._getMinMaxLineWidth();
-        const defaultValue = fallbackUndefinedNull(variant.config.line_width, DEFAULT_LINE_WIDTH);
+        const defaultValue = getFirstDefinedItem(variant.config.line_width, DEFAULT_LINE_WIDTH);
         const expected = { min: defaultValue, max: defaultValue };
         expect(result).toEqual(expected);
       });
