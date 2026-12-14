@@ -8,11 +8,14 @@
 import { expect, describe, it } from 'vitest';
 import { computeThresholds } from '../../src/buildConfig';
 import type { ColorThresholdsEntryType } from '../types/colorThresholdsType';
+import { getStringifiedValue } from '../../src/utils';
 
 const INVALID_STOPS: any[] = [
   undefined,
   null,
   123,
+  NaN,
+  Infinity,
   'abc',
   true,
   false,
@@ -28,7 +31,7 @@ const DELTA = (now: number, next?: number): number =>
 describe('computeThresholds', () => {
   describe('empty, non-array or invalid edge stops', () => {
     INVALID_STOPS.forEach((stops) => {
-      it(`stops = ${JSON.stringify(stops)}`, () => {
+      it(`stops = ${getStringifiedValue(stops)}`, () => {
         expect(computeThresholds(stops, 'smooth')).toStrictEqual([]);
         expect(computeThresholds(stops, 'hard')).toStrictEqual([]);
       });
