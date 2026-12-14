@@ -5,18 +5,11 @@
  * and do not belong to other modules like "locale.js"
  */
 
-import { log } from './utils';
+import {
+  log,
+  getStringifiedValue,
+} from './utils';
 import { X, Y } from './const';
-
-/**
- * Check if a value is 'undefined' or 'null'; fallback to a provided fallback value if true
- * @param {any} value Value to check
- * @param {any} fallback Fallback value
- * @returns {any}
- */
-const fallbackUndefinedNull = (value, fallback) => (value !== null && value !== undefined
-  ? value
-  : fallback);
 
 const isString = value => typeof value === 'string' && value.trim() !== '';
 
@@ -49,16 +42,16 @@ const isNumeric = (value, allowString = false) => {
 const NUMERIC_DOMAINS = ['counter', 'input_number', 'number'];
 
 const isNumericEntity = (hass, entityId) => {
+  if (!isString(entityId)) return false; // just in case
   const domain = entityId.split('.')[0];
   if (NUMERIC_DOMAINS.includes(domain)) return true;
   if (domain !== 'sensor') return false;
-  if (!hass) {
-    // assumption when hass is not ready
-    return domain === 'sensor';
-  }
-  const stateObj = hass.states[entityId];
-  if (!stateObj) return false;
-  return !!stateObj.attributes.unit_of_measurement || !!stateObj.attributes.state_class;
+  if (hass === undefined || hass === null) return true; // assumption when hass is not ready
+  if (typeof hass !== 'object') return false;
+  const stateObj = hass.states && hass.states[entityId];
+  if (!stateObj || !stateObj.attributes) return false;
+  return isString(stateObj.attributes.unit_of_measurement)
+    || isString(stateObj.attributes.state_class);
 };
 
 /**
@@ -74,13 +67,13 @@ const logStringWarning = (value, option) => {
 
 /**
   * Return a multiplying factor (exponential or scale) based on a "value_factor" option
-  * @param {object} config Card config
+  * @param {object | any} config Card config
   * @param {number} [index] Index of an entity in config.entities
   * (`undefined` stands for a primary Y-axis, `-1` - for a secondary Y-axis)
   * @returns {number} Multiplying factor
   */
 const getFactor = (config, index = undefined) => {
-  if (!config) {
+  if (!config || typeof config !== 'object' /* safe guard for tests */) {
     // fallback to a default factor (safe guard just in case)
     return 1;
   }
@@ -89,14 +82,15 @@ const getFactor = (config, index = undefined) => {
   const validIndex = isNumber(index)
     && index >= 0
     && Array.isArray(config.entities)
-    && config.entities[index];
+    && config.entities[index] !== undefined;
 
   const selectValueFactor = (cfg, axis) => {
     let vf;
     let place;
     if (cfg.y_axis
       && cfg.y_axis[axis]
-      && cfg.y_axis[axis].value_factor !== undefined) {
+      && cfg.y_axis[axis].value_factor !== undefined
+      && cfg.y_axis[axis].value_factor !== null) {
       vf = cfg.y_axis[axis].value_factor;
       place = axis;
     } else {
@@ -138,12 +132,12 @@ const getFactor = (config, index = undefined) => {
     ? yAxis !== 'global'
       ? `y_axis.${yAxis}.value_factor`
       : 'value_factor'
-    : `entities[${index}].value_factor`;
+    : `entities[${index}].value_factor`; // temporarily not working
 
   const getExponent = factor => 10 ** factor;
-  const logInvalidValueFactor = factor_obj => log(`invalid "${displayOption}": [${JSON.stringify(factor_obj)}]`);
+  const logInvalidValueFactor = factor_obj => log(`invalid "${displayOption}": [${getStringifiedValue(factor_obj)}]`);
 
-  if (typeof value_factor === 'object') {
+  if (typeof value_factor === 'object' && !Array.isArray(value_factor)) {
     const { type, factor } = value_factor;
     if (type === undefined || factor === undefined
       || type === null || factor === null // also covered by isString & isNumeric
@@ -258,7 +252,7 @@ const getBoundsForCustomZeroPosition = (boundary, zeroPos, invert) => {
     }
   }
 
-  return [l2, u2];
+  return [l2 + 0, u2 + 0]; // prevent "-0"
 };
 
 /**
@@ -445,7 +439,6 @@ const convertStateByMap = (res, stateMapConfig) => {
   const keepValues = stateMapConfig.keep_values;
   if (stateMapArray.length === 0 || keepValues === true) {
     // the "stateMapArray.length === 0" check is only needed for tests
-    // comment when not debugging
     return;
   }
   const stringState = String(res.state);
@@ -503,7 +496,6 @@ const getMidPoint = (Ax, Ay, Bx, By) => {
 };
 
 export {
-  fallbackUndefinedNull,
   isString,
   isNumber,
   isNumeric,

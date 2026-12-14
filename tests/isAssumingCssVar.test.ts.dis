@@ -1,0 +1,69 @@
+/**
+ * Tests for isAssumingCssVar() function.
+ *
+ * The file is disabled (renamed to *.dis) & thus is not used during a build process;
+ * remove the "dis" extension to use it locally in your VSCode devcontainer.
+ */
+
+import { expect, describe, it } from 'vitest';
+import { isAssumingCssVar } from '../src/color';
+import { getStringifiedValue } from '../src/utils';
+
+const VARIANTS_TRUE: string[] = [
+  'var(--a)',
+  'var(--primary-color)',
+  'var(--my-var-123)',
+  'var(--primary-color, #ff0000)',
+  'var(--primary-color, rgb(255, 0, 0))',
+  '  var(--primary-color)  ',
+];
+
+const VARIANTS_FALSE: any[] = [
+  '',
+  ' ',
+  'red',
+  '#ff0000',
+  'rgb(255, 0, 0)',
+  '--primary-color',
+  'var()',
+  'var(--)',
+  'var(--primary-color',
+  'var(--primary-color) xxx',
+  'var(-primary-color)',
+  'var( --primary-color)',
+  'VAR(--primary-color)',
+  'xxx: var(--primary-color)',
+  ///
+  123,
+  0,
+  NaN,
+  Infinity,
+  true,
+  false,
+  {},
+  { color: 'var(--primary-color)' },
+  [],
+  ['var(--primary-color)'],
+  undefined,
+  null,
+];
+
+describe('isAssumingCssVar', () => {
+  describe('valid', () => {
+    VARIANTS_TRUE.forEach((variant) => {
+      it(`value = [${variant}]`, () => {
+        const result = isAssumingCssVar(variant);
+        expect(result).toBe(true);
+      });
+    });
+  });
+
+  describe('invalid', () => {
+    VARIANTS_FALSE.forEach((variant) => {
+      it(`value = [${getStringifiedValue(variant)}]`, () => {
+        const result = isAssumingCssVar(variant);
+        expect(result).toBe(false);
+      });
+    });
+  });
+});

@@ -7,6 +7,7 @@
 
 import { expect, describe, it } from 'vitest';
 import { isNumeric } from '../src/others';
+import { getStringifiedValue } from '../src/utils';
 
 const NUMBERS: number[] = [
   -200.1,
@@ -171,7 +172,7 @@ describe("isNumeric", () => {
 
   describe('other', () => {
     OTHERS.forEach((value) => {
-      it(`[${JSON.stringify(value)}]`, () => {
+      it(`[${getStringifiedValue(value)}]`, () => {
         const result = isNumeric(value);
         expect(result).toBe(false);
       });

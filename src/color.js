@@ -1,6 +1,15 @@
 import { interpolateRgb } from 'd3-interpolate';
+import { isString } from './others';
 
-const isAssumingCssVar = value => (typeof value === 'string' && value.trim().startsWith('var(--'));
+const isAssumingCssVar = (value) => {
+  if (!isString(value)) {
+    return false;
+  }
+  const trimmed = value.trim();
+  return trimmed.startsWith('var(--')
+    && trimmed.endsWith(')')
+    && trimmed.length > 7;
+};
 
 const convertCssVarToValue = (cssVar) => {
   const name = cssVar.trim().replace('var(', '').replace(')', '');
@@ -24,4 +33,5 @@ const interpolateRGB = (start, end, y) => {
 
 export {
   interpolateRGB,
+  isAssumingCssVar, // tests only
 };

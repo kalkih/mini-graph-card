@@ -50,6 +50,13 @@ describe("convertStateByMap()", () => {
         convertStateByMap(res, stateMapConfig);
         expect(res.state).toEqual(3);
       });
+
+      it('convert to index (keep_values undefined)', () => {
+        delete stateMapConfig.keep_values;
+        const res = { state: 'green' };
+        convertStateByMap(res, stateMapConfig);
+        expect(res.state).toEqual(1);
+      });
     });
 
     describe('numbers in mapping', () => {

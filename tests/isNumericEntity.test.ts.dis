@@ -7,22 +7,49 @@
 
 import { expect, describe, it } from 'vitest';
 import { isNumericEntity } from '../src/others';
+import { getStringifiedValue } from '../src/utils';
 import { hass } from './common/hass';
+
+const WRONG_ENTITY_ID: any[] = [
+  '', ' ',
+  123, 0, NaN, Infinity,
+  true, false,
+  {}, {abc: 'def'},
+  [], [123,456], ['abc','def'],
+  undefined, null,
+];
+
+const VALID_SENSOR: string = 'sensor.xxx';
+
+const HASS_NOT_READY: any[] = [
+  undefined, null,
+];
+
+const WRONG_HASS: any[] = [
+  '', ' ',
+  0, 123, NaN, Infinity,
+  false, true,
+  {}, {abc: 'def'},
+  [], [123,456], ['abc','def'],
+  'abc',
+  { states: {} },
+  { states: { [VALID_SENSOR]: {} } },
+];
 
 const VARIANTS: any[] = [
   {
     descr: 'Numeric: input_number',
-    entityId: 'input_number',
+    entityId: 'input_number.xxx',
     expected: true,
   },
   {
     descr: 'Numeric: number',
-    entityId: 'number',
+    entityId: 'number.xxx',
     expected: true,
   },
   {
     descr: 'Numeric: counter',
-    entityId: 'counter',
+    entityId: 'counter.xxx',
     expected: true,
   },
   //////////////////////////////////////////
@@ -57,13 +84,59 @@ const VARIANTS: any[] = [
     entityId: 'sensor.numerical_3',
     expected: true,
   },
+//////////////////////////////////////////
+  {
+    descr: 'Sensor non-existing',
+    entityId: 'sensor.non_existing',
+    expected: false,
+  },
+  {
+    descr: 'Sensor with empty uom',
+    entityId: 'sensor.empty_uom',
+    expected: false,
+  },
+  {
+    descr: 'Sensor with null state_class',
+    entityId: 'sensor.null_state_class',
+    expected: false,
+  },
 ];
 
 describe("isNumericEntity", () => {
-  VARIANTS.forEach((variant) => {
-    it(variant.descr, () => {
-      const result = isNumericEntity(hass, variant.entityId);
-      expect(result).toEqual(variant.expected)
+  describe('wrong entityId', () => {
+    WRONG_ENTITY_ID.forEach((variant) => {
+      it(`entityId = [${getStringifiedValue(variant)}]`, () => {
+        const result = isNumericEntity(hass, variant);
+        expect(result).toBe(false);
+      });
     });
   });
+
+  describe('hass is invalid', () => {
+    WRONG_HASS.forEach((variant) => {
+      it(`hass = [${getStringifiedValue(variant)}]`, () => {
+        const result = isNumericEntity(variant, VALID_SENSOR);
+        expect(result).toBe(false);
+      });
+    });
+  });
+
+  describe('hass is not ready', () => {
+    HASS_NOT_READY.forEach((variant) => {
+      it(`hass = [${getStringifiedValue(variant)}]`, () => {
+        const result = isNumericEntity(variant, VALID_SENSOR);
+        expect(result).toBe(true);
+      });
+    });
+  });
+
+  describe('hass is ready', () => {
+    VARIANTS.forEach((variant) => {
+      it(variant.descr, () => {
+        const result = isNumericEntity(hass, variant.entityId);
+        expect(result).toBe(variant.expected);
+      });
+    });
+  });
+
 });

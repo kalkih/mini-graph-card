@@ -7,6 +7,7 @@
 
 import { expect, describe, it } from 'vitest';
 import { getBound } from '../src/others';
+import { getStringifiedValue } from '../src/utils';
 
 const NUMBERS: number[] = [
   -1234567890,
@@ -86,62 +87,78 @@ const WRONG_TYPES: any[] = [
 ];
 
 describe("getBound", () => {
-  WRONG_NUMBERS.forEach((value) => {
-    it(`wrong number [${value}]`, () => {
-      const result = getBound(value);
-      expect(result).toBeUndefined();
+  describe('wrong number', () => {
+    WRONG_NUMBERS.forEach((value) => {
+      it(`[${value}]`, () => {
+        const result = getBound(value);
+        expect(result).toBeUndefined();
+      });
     });
   });
 
-  NUMBERS.forEach((value) => {
-    it(`number [${value}]`, () => {
-      const result = getBound(value);
-      const expectedValue = { value: value + 0, soft: false };
-      expect(result).toStrictEqual(expectedValue);
+  describe('number', () => {
+    NUMBERS.forEach((value) => {
+      it(`[${value}]`, () => {
+        const result = getBound(value);
+        const expectedValue = { value: value + 0, soft: false };
+        expect(result).toStrictEqual(expectedValue);
+      });
     });
   });
 
-  NUMBERS_AS_STRINGS.forEach((value) => {
-    it(`string presentation of a number [${value}]`, () => {
-      const result = getBound(value);
-      const expectedValue = { value: Number(value) + 0, soft: false };
-      expect(result).toStrictEqual(expectedValue);
+  describe('string presentation of a number', () => {
+    NUMBERS_AS_STRINGS.forEach((value) => {
+      it(`[${value}]`, () => {
+        const result = getBound(value);
+        const expectedValue = { value: Number(value) + 0, soft: false };
+        expect(result).toStrictEqual(expectedValue);
+      });
     });
   });
 
-  NUMBERS_AS_STRINGS_WITH_WRONG_DELIMITER.forEach((value) => {
-    it(`string presentation of a number with a wrong delimiter [${value}]`, () => {
-      const result = getBound(value);
-      expect(result).toBeUndefined();
+  describe('string presentation of a number with a wrong delimiter', () => {
+    NUMBERS_AS_STRINGS_WITH_WRONG_DELIMITER.forEach((value) => {
+      it(`[${value}]`, () => {
+        const result = getBound(value);
+        expect(result).toBeUndefined();
+      });
     });
   });
 
-  NUMBERS_WITH_SOFT.forEach((value) => {
-    it(`~value [${value}]`, () => {
-      const result = getBound(value);
-      const expectedValue = { value: Number(value.slice(1)), soft: true };
-      expect(result).toStrictEqual(expectedValue);
+  describe('~value', () => {
+    NUMBERS_WITH_SOFT.forEach((value) => {
+      it(`[${value}]`, () => {
+        const result = getBound(value);
+        const expectedValue = { value: Number(value.slice(1)), soft: true };
+        expect(result).toStrictEqual(expectedValue);
+      });
     });
   });
 
-  NUMBERS_WITH_SOFT_WITH_WRONG_DELIMITER.forEach((value) => {
-    it(`~value with a wrong delimiter [${value}]`, () => {
-      const result = getBound(value);
-      expect(result).toBeUndefined();
+  describe('~value with a wrong delimiter', () => {
+    NUMBERS_WITH_SOFT_WITH_WRONG_DELIMITER.forEach((value) => {
+      it(`[${value}]`, () => {
+        const result = getBound(value);
+        expect(result).toBeUndefined();
+      });
     });
   });
 
-  STRINGS.forEach((value) => {
-    it(`string [${value}]`, () => {
-      const result = getBound(value);
-      expect(result).toBeUndefined();
+  describe('string', () => {
+    STRINGS.forEach((value) => {
+      it(`[${value}]`, () => {
+        const result = getBound(value);
+        expect(result).toBeUndefined();
+      });
     });
   });
 
-  WRONG_TYPES.forEach((value) => {
-    it(`wrong type [${JSON.stringify(value)}]`, () => {
-      const result = getBound(value);
-      expect(result).toBeUndefined();
+  describe('wrong type', () => {
+    WRONG_TYPES.forEach((value) => {
+      it(`[${getStringifiedValue(value)}]`, () => {
+        const result = getBound(value);
+        expect(result).toBeUndefined();
+      });
     });
   });
 });

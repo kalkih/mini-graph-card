@@ -26,7 +26,6 @@ import {
   NBSP, LONG_DASH,
 } from './const';
 import {
-  fallbackUndefinedNull,
   isNumeric,
   isNumericEntity,
   isEntryAnimated,
@@ -219,7 +218,7 @@ export default class MiniGraphCard extends LitElement {
   * @returns {object} min & max "line_width" values
   */
   _getMinMaxLineWidth() {
-    const defaultValue = fallbackUndefinedNull(this.config.line_width, DEFAULT_LINE_WIDTH);
+    const defaultValue = getFirstDefinedItem(this.config.line_width, DEFAULT_LINE_WIDTH);
     const arr = this.config.entities
       .filter(entityConfig => entityConfig.show_graph !== false)
       .map((entityConfig) => {

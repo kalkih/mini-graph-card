@@ -87,7 +87,7 @@ const VARIANTS: any[] = [
     bounds: [0, 0],
     zeroPos: 0,
     invert: undefined,
-    expected: [-Number.EPSILON, Number.EPSILON],
+    expected: [-Number.EPSILON, Number.EPSILON / 9999],
   },
   {
     description: 'bounds positive',
@@ -159,7 +159,7 @@ const VARIANTS: any[] = [
     bounds: [0, 0],
     zeroPos: 1,
     invert: undefined,
-    expected: [-Number.EPSILON, Number.EPSILON],
+    expected: [-Number.EPSILON, Number.EPSILON * 9999],
   },
   {
     description: 'bounds positive',
@@ -303,7 +303,7 @@ const VARIANTS: any[] = [
     bounds: [0, 0],
     zeroPos: 0.4,
     invert: undefined,
-    expected: [-Number.EPSILON, Number.EPSILON],
+    expected: [-Number.EPSILON, Number.EPSILON * 2/3],
   },
   {
     description: 'bounds positive',
@@ -375,7 +375,7 @@ const VARIANTS: any[] = [
     bounds: [0, 0],
     zeroPos: 0.25,
     invert: undefined,
-    expected: [-Number.EPSILON, Number.EPSILON],
+    expected: [-Number.EPSILON, Number.EPSILON / 3],
   },
   {
     description: 'bounds positive',
@@ -447,7 +447,7 @@ const VARIANTS: any[] = [
     bounds: [0, 0],
     zeroPos: 0.1,
     invert: undefined,
-    expected: [-Number.EPSILON, Number.EPSILON],
+    expected: [-Number.EPSILON, Number.EPSILON / 9],
   },
   {
     description: 'bounds positive',
@@ -519,7 +519,7 @@ const VARIANTS: any[] = [
     bounds: [0, 0],
     zeroPos: 0.05,
     invert: undefined,
-    expected: [-Number.EPSILON, Number.EPSILON],
+    expected: [-Number.EPSILON, Number.EPSILON / 19],
   },
   {
     description: 'bounds positive',
@@ -591,7 +591,7 @@ const VARIANTS: any[] = [
     bounds: [0, 0],
     zeroPos: 0.6,
     invert: undefined,
-    expected: [-Number.EPSILON, Number.EPSILON],
+    expected: [-Number.EPSILON, Number.EPSILON * 3/2],
   },
   {
     description: 'bounds positive',
@@ -663,7 +663,7 @@ const VARIANTS: any[] = [
     bounds: [0, 0],
     zeroPos: 0.9,
     invert: undefined,
-    expected: [-Number.EPSILON, Number.EPSILON],
+    expected: [-Number.EPSILON, Number.EPSILON * 9],
   },
   {
     description: 'bounds positive',
@@ -735,7 +735,7 @@ const VARIANTS: any[] = [
     bounds: [0, 0],
     zeroPos: 0.95,
     invert: undefined,
-    expected: [-Number.EPSILON, Number.EPSILON],
+    expected: [-Number.EPSILON, Number.EPSILON * 19],
   },
   {
     description: 'bounds positive',
@@ -952,7 +952,7 @@ const VARIANTS: any[] = [
     bounds: [0, 0],
     zeroPos: 0.4,
     invert: true,
-    expected: [-Number.EPSILON, Number.EPSILON],
+    expected: [-Number.EPSILON, Number.EPSILON * 3/2],
   },
   {
     description: 'bounds positive',
@@ -1024,7 +1024,7 @@ const VARIANTS: any[] = [
     bounds: [0, 0],
     zeroPos: 0.25,
     invert: true,
-    expected: [-Number.EPSILON, Number.EPSILON],
+    expected: [-Number.EPSILON, Number.EPSILON * 3],
   },
   {
     description: 'bounds positive',
@@ -1096,7 +1096,7 @@ const VARIANTS: any[] = [
     bounds: [0, 0],
     zeroPos: 0.1,
     invert: true,
-    expected: [-Number.EPSILON, Number.EPSILON],
+    expected: [-Number.EPSILON, Number.EPSILON * 9],
   },
   {
     description: 'bounds positive',
@@ -1168,7 +1168,7 @@ const VARIANTS: any[] = [
     bounds: [0, 0],
     zeroPos: 0.05,
     invert: true,
-    expected: [-Number.EPSILON, Number.EPSILON],
+    expected: [-Number.EPSILON, Number.EPSILON * 19],
   },
   {
     description: 'bounds positive',
@@ -1240,7 +1240,7 @@ const VARIANTS: any[] = [
     bounds: [0, 0],
     zeroPos: 0.6,
     invert: true,
-    expected: [-Number.EPSILON, Number.EPSILON],
+    expected: [-Number.EPSILON, Number.EPSILON * 2/3],
   },
   {
     description: 'bounds positive',
@@ -1312,7 +1312,7 @@ const VARIANTS: any[] = [
     bounds: [0, 0],
     zeroPos: 0.9,
     invert: true,
-    expected: [-Number.EPSILON, Number.EPSILON],
+    expected: [-Number.EPSILON, Number.EPSILON / 9],
   },
   {
     description: 'bounds positive',
@@ -1384,7 +1384,7 @@ const VARIANTS: any[] = [
     bounds: [0, 0],
     zeroPos: 0.95,
     invert: true,
-    expected: [-Number.EPSILON, Number.EPSILON],
+    expected: [-Number.EPSILON, Number.EPSILON / 19],
   },
   {
     description: 'bounds positive',
@@ -1456,7 +1456,7 @@ const VARIANTS: any[] = [
     bounds: [0, 0],
     zeroPos: 0,
     invert: true,
-    expected: [-Number.EPSILON, Number.EPSILON],
+    expected: [-Number.EPSILON, Number.EPSILON * 9999],
   },
   {
     description: 'bounds positive',
@@ -1528,7 +1528,7 @@ const VARIANTS: any[] = [
     bounds: [0, 0],
     zeroPos: 1,
     invert: true,
-    expected: [-Number.EPSILON, Number.EPSILON],
+    expected: [-Number.EPSILON, Number.EPSILON / 9999],
   },
   {
     description: 'bounds positive',
@@ -1612,9 +1612,11 @@ describe("getBoundsForCustomZeroPosition", () => {
         expected_0 = variant.expected[0];
         expected_1 = variant.expected[1];
       }
-      expect(result[0]).toBeCloseTo(expected_0, 4);
-      expect(result[1]).toBeCloseTo(expected_1, 4);
+      const precision = variant.bounds[0] === 0 && variant.bounds[1] === 0
+        ? 17 // high precision to capture possible errors for "bounds=[0,0]" cases
+        : 4;
+      expect(result[0]).toBeCloseTo(expected_0, precision);
+      expect(result[1]).toBeCloseTo(expected_1, precision);
     });
   });
-
 });
