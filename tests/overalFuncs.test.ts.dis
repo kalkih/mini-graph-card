@@ -72,8 +72,8 @@ const VARIANTS: VariantType[] = [
     parsed: undefined,
   },
   {
-    descr: "option does not contain 'overall_'",
-    optionValue: 'overal',
+    descr: "option does not contain 'overall' (typo)",
+    optionValue: 'overal', // typo
     isOverall: false,
     parsed: undefined,
   },
@@ -84,10 +84,22 @@ const VARIANTS: VariantType[] = [
     parsed: undefined,
   },
   {
+    descr: "option is 'overallabc' (no '_')",
+    optionValue: 'overallabc',
+    isOverall: false,
+    parsed: undefined,
+  },
+  {
     descr: "option contains 'overall_'",
     optionValue: 'overall_abc',
     isOverall: true,
     parsed: 'abc',
+  },
+  {
+    descr: "option contains 'overall_' (2)",
+    optionValue: 'overall_abc_def',
+    isOverall: true,
+    parsed: 'abc_def',
   },
   {
     descr: "option is 'overall'",
