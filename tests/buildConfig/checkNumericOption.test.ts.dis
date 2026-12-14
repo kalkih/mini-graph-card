@@ -8,6 +8,7 @@
 import { assert, describe, expect, it } from 'vitest';
 import { checkNumericOption, checkIntegerOption } from '../../src/checkOption';
 import { isNumeric } from '../../src/others';
+import { getStringifiedValue } from '../../src/utils';
 
 interface ConfigType {
   some_option?: number | string | any;
@@ -259,9 +260,7 @@ const VARIANTS: VariantType[] = [
 ];
 
 const LOG_VALUE = (variant: VariantType): string => {
-  let msg = typeof variant.value === 'object'
-    ? JSON.stringify(variant.value)
-    : variant.value;
+  let msg = getStringifiedValue(variant.value);
   msg = `value = [${msg}], default = ${variant.defaultValue} `;
   if (variant.allowString !== undefined || variant.allowUndefined !== undefined) {
     msg += ` (`;
