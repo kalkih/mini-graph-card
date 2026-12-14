@@ -1,0 +1,176 @@
+/**
+ * Tests for getFirstDefinedItem() function.
+ *
+ * The file is disabled (renamed to *.dis) & thus is not used during a build process;
+ * remove the "dis" extension to use it locally in your VSCode devcontainer.
+ */
+
+import { expect, describe, it } from 'vitest';
+import { getFirstDefinedItem } from '../src/utils';
+
+interface VariantType {
+  descr: string;
+  collection: Array<any> | undefined | null | any;
+  expected?: any;
+}
+
+const VARIANTS: VariantType[] = [
+  {
+    descr: 'collection = undefined',
+    collection: [undefined],
+  },
+  {
+    descr: 'collection = null',
+    collection: [null],
+    expected: undefined,
+  },
+  ///
+  {
+    descr: 'collection = 123',
+    collection: [123],
+  },
+  {
+    descr: 'collection = 0',
+    collection: [0],
+  },
+  {
+    descr: 'collection = -123',
+    collection: [-123],
+  },
+  {
+    descr: 'collection = NaN',
+    collection: [NaN],
+  },
+  {
+    descr: 'collection = Infinity',
+    collection: [Infinity],
+  },
+  ///
+  {
+    descr: 'collection = string',
+    collection: ['abc'],
+  },
+  {
+    descr: 'collection = empty string',
+    collection: [''],
+  },
+  {
+    descr: 'collection = empty string (2)',
+    collection: [' '],
+  },
+  ///
+  {
+    descr: 'collection = true',
+    collection: [true],
+  },
+  {
+    descr: 'collection = false',
+    collection: [false],
+  },
+  ///
+  {
+    descr: 'collection = {}',
+    collection: [{}],
+  },
+  {
+    descr: 'collection = {abc:123}',
+    collection: [{abc:123}],
+  },
+  ///
+  {
+    descr: 'collection = []',
+    collection: [[]],
+  },
+  {
+    descr: 'collection = [undefined, 123]',
+    collection: [[undefined, 123]],
+  },
+  ///
+  {
+    descr: 'collection = empty',
+    collection: [],
+    expected: undefined,
+  },
+  ///
+  {
+    descr: 'collection = undefined, undefined, 123',
+    collection: [undefined, undefined, 123],
+    expected: 123,
+  },
+  {
+    descr: 'collection = null, null, 123',
+    collection: [null, null, 123],
+    expected: 123,
+  },
+  {
+    descr: 'collection = undefined, null, 123',
+    collection: [undefined, null, 123],
+    expected: 123,
+  },
+  {
+    descr: 'collection = null, undefined,  123',
+    collection: [null, undefined, 123],
+    expected: 123,
+  },
+  {
+    descr: 'collection = undefined, null, 123, undefined',
+    collection: [undefined, null, 123, undefined],
+    expected: 123,
+  },
+  {
+    descr: 'collection = null, undefined,  123, null',
+    collection: [null, undefined, 123, null],
+    expected: 123,
+  },
+  ///
+  {
+    descr: 'collection = 0, 123',
+    collection: [0, 123],
+    expected: 0,
+  },
+  {
+    descr: 'collection = NaN, 123',
+    collection: [NaN, 123],
+    expected: NaN,
+  },
+  ///
+  {
+    descr: 'collection = empty, string',
+    collection: ['', 'abc'],
+    expected: '',
+  },
+  ///
+  {
+    descr: 'collection = object, undefined, object',
+    collection: [{abc: 123}, undefined, {def: 456}],
+    expected: {abc: 123},
+  },
+  {
+    descr: 'collection = undefined, object, object',
+    collection: [undefined, {def: 456}, {abc: 123}],
+    expected: {def: 456},
+  },
+  ///
+  {
+    descr: 'collection = array, undefined, array',
+    collection: [[123, 456], undefined, [456, 123]],
+    expected: [123, 456],
+  },
+  {
+    descr: 'collection = undefined, array, array',
+    collection: [undefined, [456, 123], [123, 456]],
+    expected: [456, 123],
+  },
+];
+
+describe("getFirstDefinedItem", () => {
+  VARIANTS.forEach((variant) => {
+    it(variant.descr, () => {
+      const result = getFirstDefinedItem(...variant.collection);
+      const expected = 'expected' in variant
+        ? variant.expected
+        : variant.collection[0];
+      expect(result).toEqual(expected);
+    });
+  });
+});
