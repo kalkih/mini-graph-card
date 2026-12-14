@@ -50,7 +50,8 @@ const isNumericEntity = (hass, entityId) => {
   if (typeof hass !== 'object') return false;
   const stateObj = hass.states && hass.states[entityId];
   if (!stateObj || !stateObj.attributes) return false;
-  return isString(stateObj.attributes.unit_of_measurement) || isString(stateObj.attributes.state_class);
+  return isString(stateObj.attributes.unit_of_measurement)
+    || isString(stateObj.attributes.state_class);
 };
 
 /**
