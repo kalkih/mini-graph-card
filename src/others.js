@@ -489,7 +489,7 @@ const getMonotoneTangent = (pA, pB, pC) => {
 };
 
 /**
- * Calculate a medium point
+ * Calculate a midpoint
  * @param {number} Ax X coord for point 1
  * @param {number} Ay Y coord for point 1
  * @param {number} Bx X coord for point 2
