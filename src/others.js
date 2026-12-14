@@ -5,18 +5,11 @@
  * and do not belong to other modules like "locale.js"
  */
 
-import { log } from './utils';
+import {
+  log,
+  getStringifiedValue,
+} from './utils';
 import { X, Y } from './const';
-
-/**
- * Check if a value is 'undefined' or 'null'; fallback to a provided fallback value if true
- * @param {any} value Value to check
- * @param {any} fallback Fallback value
- * @returns {any}
- */
-const fallbackUndefinedNull = (value, fallback) => (value !== null && value !== undefined
-  ? value
-  : fallback);
 
 const isString = value => typeof value === 'string' && value.trim() !== '';
 
@@ -141,7 +134,7 @@ const getFactor = (config, index = undefined) => {
     : `entities[${index}].value_factor`;
 
   const getExponent = factor => 10 ** factor;
-  const logInvalidValueFactor = factor_obj => log(`invalid "${displayOption}": [${JSON.stringify(factor_obj)}]`);
+  const logInvalidValueFactor = factor_obj => log(`invalid "${displayOption}": [${getStringifiedValue(factor_obj)}]`);
 
   if (typeof value_factor === 'object') {
     const { type, factor } = value_factor;
@@ -503,7 +496,6 @@ const getMidPoint = (Ax, Ay, Bx, By) => {
 };
 
 export {
-  fallbackUndefinedNull,
   isString,
   isNumber,
   isNumeric,
