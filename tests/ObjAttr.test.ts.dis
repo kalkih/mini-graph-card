@@ -7,6 +7,7 @@
 
 import { expect, describe, it } from 'vitest';
 import { getObjectAttr, isObjectAttr } from '../src/others';
+import { getStringifiedValue } from '../src/utils';
 
 const OBJECT = {
   abc: 123,
@@ -104,7 +105,7 @@ describe("isObjectAttr", () => {
 
   describe('not a valid string', () => {
     VARIANTS_PATH_NOT_VALID_STRING.forEach((variant) => {
-      it(`[${JSON.stringify(variant)}]`, () => {
+      it(`[${getStringifiedValue(variant)}]`, () => {
         const result = isObjectAttr(variant);
         expect(result).toBe(false);
       });
@@ -117,7 +118,7 @@ describe("isObjectAttr", () => {
 describe("getObjectAttr", () => {
   describe('invalid object', () => {
     VARIANTS_OBJECT_NOT_VALID.forEach((variant) => {
-      it(`[${JSON.stringify(variant)}]`, () => {
+      it(`[${getStringifiedValue(variant)}]`, () => {
         const result = getObjectAttr(variant, 'abc.key');
         expect(result).toBeUndefined();
       });
@@ -127,7 +128,7 @@ describe("getObjectAttr", () => {
   describe('invalid path', () => {
     describe('not a string', () => {
       VARIANTS_PATH_NOT_VALID_STRING.forEach((variant) => {
-        it(`[${JSON.stringify(variant)}]`, () => {
+        it(`[${getStringifiedValue(variant)}]`, () => {
           const result = getObjectAttr(OBJECT, variant);
           expect(result).toBeUndefined();
         });
