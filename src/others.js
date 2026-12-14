@@ -66,13 +66,13 @@ const logStringWarning = (value, option) => {
 
 /**
   * Return a multiplying factor (exponential or scale) based on a "value_factor" option
-  * @param {object} config Card config
+  * @param {object | any} config Card config
   * @param {number} [index] Index of an entity in config.entities
   * (`undefined` stands for a primary Y-axis, `-1` - for a secondary Y-axis)
   * @returns {number} Multiplying factor
   */
 const getFactor = (config, index = undefined) => {
-  if (!config) {
+  if (!config || typeof config !== 'object' /* safe guard for tests */) {
     // fallback to a default factor (safe guard just in case)
     return 1;
   }
@@ -81,14 +81,15 @@ const getFactor = (config, index = undefined) => {
   const validIndex = isNumber(index)
     && index >= 0
     && Array.isArray(config.entities)
-    && config.entities[index];
+    && config.entities[index] !== undefined;
 
   const selectValueFactor = (cfg, axis) => {
     let vf;
     let place;
     if (cfg.y_axis
       && cfg.y_axis[axis]
-      && cfg.y_axis[axis].value_factor !== undefined) {
+      && cfg.y_axis[axis].value_factor !== undefined
+      && cfg.y_axis[axis].value_factor !== null) {
       vf = cfg.y_axis[axis].value_factor;
       place = axis;
     } else {
@@ -130,12 +131,12 @@ const getFactor = (config, index = undefined) => {
     ? yAxis !== 'global'
       ? `y_axis.${yAxis}.value_factor`
       : 'value_factor'
-    : `entities[${index}].value_factor`;
+    : `entities[${index}].value_factor`; // temporarily not working
 
   const getExponent = factor => 10 ** factor;
   const logInvalidValueFactor = factor_obj => log(`invalid "${displayOption}": [${getStringifiedValue(factor_obj)}]`);
 
-  if (typeof value_factor === 'object') {
+  if (typeof value_factor === 'object' && !Array.isArray(value_factor)) {
     const { type, factor } = value_factor;
     if (type === undefined || factor === undefined
       || type === null || factor === null // also covered by isString & isNumeric
