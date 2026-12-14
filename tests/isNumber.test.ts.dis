@@ -7,6 +7,7 @@
 
 import { expect, describe, it } from 'vitest';
 import { isNumber } from '../src/others';
+import { getStringifiedValue } from '../src/utils';
 
 const VARIANTS_TRUE = [
   123, -123,
@@ -33,7 +34,7 @@ describe("isNumber", () => {
     });
   });
   VARIANTS_FALSE.forEach((variant) => {
-    it(`value = [${JSON.stringify(variant)}]`, () => {
+    it(`value = [${getStringifiedValue(variant)}]`, () => {
       const result = isNumber(variant);
       expect(result).toBe(false);
     });
