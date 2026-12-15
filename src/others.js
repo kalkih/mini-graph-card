@@ -200,6 +200,54 @@ const parseBound = (bound) => {
 };
 
 /**
+ * Calculate a bound
+ * @param {'min'|'max'} type Type of bound
+ * @param {Array<object>} series Array of Graph objects
+ * @param {number|undefined} configVal User-defined boundary (clean number)
+ * @param {boolean} isSoft True if the boundary is soft, false otherwise
+ * @param {number} fallback Default boundary if series is empty
+ * @returns {number} Calculated bound
+ */
+const getBound = (type, series, configVal, isSoft, fallback) => {
+  if (type !== 'min' && type !== 'max') {
+    const error = `The type "${type}" must be "min" or "max"`;
+    log(error);
+    throw new Error(error);
+  }
+
+  // Max/min values from a Graph object can be NaN - filter them out
+  const validGraphValues = series
+    .map(ele => ele[type])
+    .filter(val => !Number.isNaN(val));
+
+  if (configVal === undefined) {
+    // dynamic boundary depending on values
+    if (validGraphValues.length === 0) {
+      // no valid coords in Graph - use a fallback
+      return fallback;
+    }
+    // take a max/min value out of ["max/min value of each Graph object"]
+    const computed = Math[type](...validGraphValues);
+    return isNumeric(computed) // just in case
+      ? computed
+      : fallback;
+  }
+
+  if (!isSoft) {
+    // fixed boundary - take a user defined boundary
+    return configVal;
+  }
+
+  // soft boundary (respecting out of range values)
+  if (validGraphValues.length === 0) {
+    // no valid coords in Graph - take a user defined boundary
+    return configVal;
+  }
+  // take a max/min value out of ["user-defined boundary", "max/min value of each Graph object"]
+  return Math[type](configVal, ...validGraphValues);
+};
+
+/**
  * Applies zero_position constraint to boundaries [lower, upper]
  * @param {Array<number>} boundary Current [lower, upper] boundaries
  * @param {number} zeroPos zero_position config value (0..1)
