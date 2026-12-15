@@ -628,7 +628,7 @@ export default class MiniGraphCard extends LitElement {
       return html``;
     }
 
-    this.updateFormatFromLocale();
+    this.updateFormatFromLocale(); // update format on every render
 
     return html`
       <ha-card
