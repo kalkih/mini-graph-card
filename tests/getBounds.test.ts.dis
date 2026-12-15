@@ -1,27 +1,20 @@
 /**
- * Tests for MiniGraphCard::getBoundaries().
+ * Tests for getBounds().
  *
  * The file is disabled (renamed to *.dis) & thus is not used during a build process;
  * remove the "dis" extension to use it locally in your VSCode devcontainer.
  */
 
-// @vitest-environment jsdom
-import { expect, describe, it, beforeEach } from 'vitest';
-import MiniGraphCard from '../../src/main';
-import { GRAPH_OBJECTS_NAN, GRAPH_OBJECTS } from '../common/graph';
-import type { BoundsArrayType } from '../types/boundsType';
+import { expect, describe, it } from 'vitest';
+import { GRAPH_OBJECTS_NAN, GRAPH_OBJECTS } from './common/graph';
+import { getBounds } from '../src/others';
+import type { BoundsArrayType } from './types/boundsType';
 
 const BOUNDS_USER_DEFINED: BoundsArrayType = [100, 110];
 const FALLBACK: BoundsArrayType = [90, 200];
 const MIN_RANGE: number = 0; // minRange is checked in another tests
 
-describe("MiniGraphCard::getBoundaries()", () => {
-  let card: MiniGraphCard;
-
-  beforeEach(() => {
-    card = new MiniGraphCard();
-  });
-
+describe('getBounds()', () => {
   for (let arrayIndex = 0; arrayIndex < 3; arrayIndex += 1) {
     // 0 - testing empty array,
     // 1 - testing 'valid data + NaNs'
@@ -111,7 +104,7 @@ describe("MiniGraphCard::getBoundaries()", () => {
                                   ? structuredClone(GRAPH_OBJECTS)
                                   : structuredClone(GRAPH_OBJECTS_NAN);
 
-                              const result = card.getBoundaries(
+                              const result = getBounds(
                                 series,
                                 configVal[0],
                                 configVal[1],
@@ -163,7 +156,7 @@ describe("MiniGraphCard::getBoundaries()", () => {
     const FLATLINE_1 = [{ min: 1, max: 1 }];
 
     it('flatline 0, lowerBound = 1, minRange = 0', () => {
-      const result = card.getBoundaries(
+      const result = getBounds(
         FLATLINE_0,
         1,
         undefined,
@@ -176,7 +169,7 @@ describe("MiniGraphCard::getBoundaries()", () => {
     });
 
     it('flatline 0, lowerBound = 1, minRange = 10', () => {
-      const result = card.getBoundaries(
+      const result = getBounds(
         FLATLINE_0,
         1,
         undefined,
@@ -189,7 +182,7 @@ describe("MiniGraphCard::getBoundaries()", () => {
     });
 
     it('flatline 1, upperBound = 0, minRange = 0', () => {
-      const result = card.getBoundaries(
+      const result = getBounds(
         FLATLINE_1,
         undefined,
         0,
@@ -202,7 +195,7 @@ describe("MiniGraphCard::getBoundaries()", () => {
     });
 
     it('flatline 1, upperBound = 0, minRange = 10', () => {
-      const result = card.getBoundaries(
+      const result = getBounds(
         FLATLINE_1,
         undefined,
         0,
@@ -215,7 +208,7 @@ describe("MiniGraphCard::getBoundaries()", () => {
     });
 
     it('graph series [-300, 150], lowerBound = 200', () => {
-      const result = card.getBoundaries(
+      const result = getBounds(
         structuredClone(GRAPH_OBJECTS),
         200,
         undefined,
@@ -228,7 +221,7 @@ describe("MiniGraphCard::getBoundaries()", () => {
     });
 
     it('graph series [-300, 150], lowerBound = ~200', () => {
-      const result = card.getBoundaries(
+      const result = getBounds(
         structuredClone(GRAPH_OBJECTS),
         200,
         undefined,
@@ -241,7 +234,7 @@ describe("MiniGraphCard::getBoundaries()", () => {
     });
 
     it('graph series [-300, 150], upperBound = -400', () => {
-      const result = card.getBoundaries(
+      const result = getBounds(
         structuredClone(GRAPH_OBJECTS),
         undefined,
         -400,
@@ -254,7 +247,7 @@ describe("MiniGraphCard::getBoundaries()", () => {
     });
 
     it('graph series [-300, 150], upperBound = ~-400 (no inversion)', () => {
-      const result = card.getBoundaries(
+      const result = getBounds(
         structuredClone(GRAPH_OBJECTS),
         undefined,
         -400,

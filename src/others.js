@@ -178,7 +178,7 @@ const getFactor = (config, index = undefined) => {
  * @param {any} bound Bound with a possible "~" prefix
  * @returns {{value: number, soft: boolean}|undefined} Parsed value, or undefined
  */
-const getBound = (bound) => {
+const parseBound = (bound) => {
   if (typeof bound !== 'number' && typeof bound !== 'string') {
     return undefined;
   }
@@ -197,6 +197,161 @@ const getBound = (bound) => {
   }
 
   return undefined;
+};
+
+/**
+ * Calculate a bound
+ * @param {'min'|'max'} type Type of bound
+ * @param {Array<object>} series Array of Graph objects
+ * @param {number|undefined} configVal User-defined boundary (clean number)
+ * @param {boolean} isSoft True if the boundary is soft, false otherwise
+ * @param {number} fallback Default boundary if series is empty
+ * @returns {number} Calculated bound
+ */
+const getBound = (type, series, configVal, isSoft, fallback) => {
+  if (type !== 'min' && type !== 'max') {
+    const error = `The type "${type}" must be "min" or "max"`;
+    log(error);
+    throw new Error(error);
+  }
+
+  // Max/min values from a Graph object can be NaN - filter them out
+  const validGraphValues = series
+    .map(ele => ele[type])
+    .filter(val => !Number.isNaN(val));
+
+  if (configVal === undefined) {
+    // dynamic boundary depending on values
+    if (validGraphValues.length === 0) {
+      // no valid coords in Graph - use a fallback
+      return fallback;
+    }
+    // take a max/min value out of ["max/min value of each Graph object"]
+    const computed = Math[type](...validGraphValues);
+    return isNumeric(computed) // just in case
+      ? computed
+      : fallback;
+  }
+
+  if (!isSoft) {
+    // fixed boundary - take a user defined boundary
+    return configVal;
+  }
+
+  // soft boundary (respecting out of range values)
+  if (validGraphValues.length === 0) {
+    // no valid coords in Graph - take a user defined boundary
+    return configVal;
+  }
+  // take a max/min value out of ["user-defined boundary", "max/min value of each Graph object"]
+  return Math[type](configVal, ...validGraphValues);
+};
+
+/**
+ * Recalculate boundaries accounting a 'minRange' value
+ * @param {Array<number>} boundary Boundaries for recalculation
+ * @param {number|undefined} lowerBound User-defined min boundary (clean number)
+ * @param {number|undefined} upperBound User-defined max boundary (clean number)
+ * @param {boolean} isSoftLowerBound "Soft" flag for user-defined min boundary
+ * @param {boolean} isSoftUpperBound "Soft" flag for user-defined max boundary
+ * @param {number|undefined} minRange Constraint to define a minimal range
+ * @returns {Array<number>} Recalculated boundaries
+ */
+const getBoundsForMinRange = (
+  boundary,
+  lowerBound,
+  upperBound,
+  isSoftLowerBound,
+  isSoftUpperBound,
+  minRange,
+) => {
+  let newBoundary = [...boundary];
+  if (!minRange) {
+    return newBoundary;
+  }
+
+  const currentRange = Math.abs(boundary[0] - boundary[1]);
+  const diff = parseFloat(minRange) - currentRange;
+
+  if (diff > 0) {
+    // if (minRange <= range), then boundaries are NOT recalculated
+    const weights = [
+      lowerBound !== undefined && !isSoftLowerBound
+        ? 0
+        : 1,
+      upperBound !== undefined && !isSoftUpperBound
+        ? 0
+        : 1,
+    ];
+    const sum = weights[0] + weights[1];
+    if (sum > 0) {
+      newBoundary = [
+        boundary[0] - diff * weights[0] / sum,
+        boundary[1] + diff * weights[1] / sum,
+      ];
+    } else {
+      // increase a range symmetrically
+      newBoundary = [
+        boundary[0] - diff / 2,
+        boundary[1] + diff / 2,
+      ];
+    }
+  }
+
+  return newBoundary;
+};
+
+/**
+ * Calculate bounds for a particular Y-axis
+ * @param {Array<object>} series Array of Graph objects
+ * associated with a particular Y-axis
+ * @param {number|undefined} lowerBound User-defined min bound (clean number)
+ * @param {number|undefined} upperBound User-defined max bound (clean number)
+ * @param {boolean} isSoftLowerBound "Soft" flag for user-defined min bound
+ * @param {boolean} isSoftUpperBound "Soft" flag for user-defined max bound
+ * @param {Array<number>} fallback Default bounds if series is empty
+ * @param {number|undefined} minRange Constraint to define a minimal range
+ * @returns {Array<number>} Calculated bounds
+ */
+const getBounds = (
+  series,
+  lowerBound,
+  upperBound,
+  isSoftLowerBound,
+  isSoftUpperBound,
+  fallback,
+  minRange,
+) => {
+  // calculate max/min bounds
+  let [lower, upper] = [
+    getBound('min', series, lowerBound, isSoftLowerBound, fallback[0]),
+    getBound('max', series, upperBound, isSoftUpperBound, fallback[1]),
+  ];
+
+  // prevent "upper < lower" case:
+  // may only happen when user defined either lower_bound or upper_bound
+  if (lower > upper) {
+    if (lowerBound !== undefined) {
+      upper = lower;
+    } else if (upperBound !== undefined) {
+      lower = upper;
+    }
+  }
+  let boundary = [lower, upper];
+
+  // re-calculate bounds using a defined constraint
+  if (minRange) {
+    boundary = getBoundsForMinRange(
+      boundary,
+      lowerBound,
+      upperBound,
+      isSoftLowerBound,
+      isSoftUpperBound,
+      minRange,
+    );
+  }
+
+  return boundary;
 };
 
 /**
@@ -253,60 +408,6 @@ const getBoundsForCustomZeroPosition = (boundary, zeroPos, invert) => {
   }
 
   return [l2 + 0, u2 + 0]; // prevent "-0"
-};
-
-/**
- * Recalculate boundaries accounting a 'minRange' value
- * @param {Array<number>} boundary Boundaries for recalculation
- * @param {number|undefined} lowerBound User-defined min boundary (clean number)
- * @param {number|undefined} upperBound User-defined max boundary (clean number)
- * @param {boolean} isSoftLowerBound "Soft" flag for user-defined min boundary
- * @param {boolean} isSoftUpperBound "Soft" flag for user-defined max boundary
- * @param {number|undefined} minRange Constraint to define a minimal range
- * @returns {Array<number>} Recalculated boundaries
- */
-const getBoundsForMinRange = (
-  boundary,
-  lowerBound,
-  upperBound,
-  isSoftLowerBound,
-  isSoftUpperBound,
-  minRange,
-) => {
-  let newBoundary = [...boundary];
-  if (!minRange) {
-    return newBoundary;
-  }
-
-  const currentRange = Math.abs(boundary[0] - boundary[1]);
-  const diff = parseFloat(minRange) - currentRange;
-
-  if (diff > 0) {
-    // if (minRange <= range), then boundaries are NOT recalculated
-    const weights = [
-      lowerBound !== undefined && !isSoftLowerBound
-        ? 0
-        : 1,
-      upperBound !== undefined && !isSoftUpperBound
-        ? 0
-        : 1,
-    ];
-    const sum = weights[0] + weights[1];
-    if (sum > 0) {
-      newBoundary = [
-        boundary[0] - diff * weights[0] / sum,
-        boundary[1] + diff * weights[1] / sum,
-      ];
-    } else {
-      // increase a range symmetrically
-      newBoundary = [
-        boundary[0] - diff / 2,
-        boundary[1] + diff / 2,
-      ];
-    }
-  }
-
-  return newBoundary;
 };
 
 /**
@@ -502,9 +603,11 @@ export {
   isNumericEntity,
   logStringWarning,
   getFactor,
+  parseBound,
   getBound,
+  getBounds,
   getBoundsForCustomZeroPosition,
-  getBoundsForMinRange,
+  getBoundsForMinRange, // for tests only
   isEntryAnimated,
   getIntervalEndDate,
   parseOverallFuncName,

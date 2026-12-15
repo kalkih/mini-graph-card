@@ -30,8 +30,8 @@ import {
   isNumericEntity,
   isEntryAnimated,
   getIntervalEndDate,
+  getBounds,
   getBoundsForCustomZeroPosition,
-  getBoundsForMinRange,
   parseOverallFuncName,
   isOverallState,
   getObjectAttr,
@@ -59,7 +59,7 @@ import {
   transformFetchedPoints,
 } from './history';
 
-const isUnavailableState = value => ['unavailable'].includes(value);
+const isUnavailableState = value => value === 'unavailable';
 
 // 'export' is only needed for testing
 export default class MiniGraphCard extends LitElement {
@@ -256,7 +256,7 @@ export default class MiniGraphCard extends LitElement {
         ? secondaryYaxisStateMap
         : primaryYaxisStateMap;
       const stateMap = getFirstDefinedItem(
-        entityConfig && entityConfig.state_map,
+        entityConfig.state_map,
         yaxisStateMap,
         this.config.state_map,
       );
@@ -269,7 +269,7 @@ export default class MiniGraphCard extends LitElement {
 
   /**
   * Returns per-axis state_map configs for both Y-axes
-  * @returns {{primary: object, secondary: object}} per-axis state_map configs
+  * @returns {{primary: object|null, secondary: object|null}} per-axis state_map configs
   */
   _getAxisStateMap() {
     const axisStateMap = {};
@@ -285,11 +285,8 @@ export default class MiniGraphCard extends LitElement {
         ? this.primaryYaxisEntities
         : this.secondaryYaxisEntities;
       const stateMapCfgs = entityCfgs.filter(
-        (entityConfig) => {
-          const stateMapConfig = entityConfig.state_map;
-          return stateMapConfig !== undefined
-            && stateMapConfig !== null;
-        },
+        entityConfig => (entityConfig.state_map !== undefined
+          && entityConfig.state_map !== null),
       ).map(
         entityConfig => entityConfig.state_map,
       );
@@ -308,10 +305,11 @@ export default class MiniGraphCard extends LitElement {
         stateMapConfig = null;
       } else {
         // no per-entity configs (stateMapCfgs.length = 0)
+        // or there is a relaxed per-entity config for a single entity
         stateMapConfig = null;
       }
 
-      if (!stateMapConfig && stateMapCfgs.length === 0) {
+      if (stateMapCfgs.length === 0) {
         // none entity has own per-entity state_map
         // check for per-axis state_map
         const perAxisStateMap = axesConfig
@@ -1516,11 +1514,13 @@ export default class MiniGraphCard extends LitElement {
   * @param {string} label 'min', 'max' or 'zero'
   * @returns {boolean} True if the label is permitted, false otherwise
   */
-  getAxisLabelPermitted(axis, label) {
+  _getAxisLabelPermitted(axis, label) {
     const isSecondary = axis === 'secondary';
-    const axisConfig = this.config.y_axis && isSecondary
-      ? this.config.y_axis.secondary
-      : (this.config.y_axis ? this.config.y_axis.primary : undefined);
+    const axisConfig = this.config.y_axis
+      ? isSecondary
+        ? this.config.y_axis.secondary
+        : this.config.y_axis.primary
+      : undefined;
     const allowedLabels = (axisConfig && axisConfig.labels) || ['max', 'min'];
     const labelPermitted = allowedLabels.includes(label) || allowedLabels.includes('all');
     return labelPermitted;
@@ -1536,8 +1536,8 @@ export default class MiniGraphCard extends LitElement {
       return html``;
     }
     // check allowed Y-axis labels
-    const maxLabelPermitted = this.getAxisLabelPermitted('primary', 'max');
-    const minLabelPermitted = this.getAxisLabelPermitted('primary', 'min');
+    const maxLabelPermitted = this._getAxisLabelPermitted('primary', 'max');
+    const minLabelPermitted = this._getAxisLabelPermitted('primary', 'min');
     const inactive = this.tooltip.entityIndex !== undefined
       && this.config.entities[this.tooltip.entityIndex].y_axis === 'secondary'
       && !(this._isBarGraph[this.tooltip.entityIndex] && this.tooltip.bucketIndex !== -1);
@@ -1574,8 +1574,8 @@ export default class MiniGraphCard extends LitElement {
       return html``;
     }
     // check allowed Y-axis labels
-    const maxLabelPermitted = this.getAxisLabelPermitted('secondary', 'max');
-    const minLabelPermitted = this.getAxisLabelPermitted('secondary', 'min');
+    const maxLabelPermitted = this._getAxisLabelPermitted('secondary', 'max');
+    const minLabelPermitted = this._getAxisLabelPermitted('secondary', 'min');
     const inactive = this.tooltip.entityIndex !== undefined
       && this.config.entities[this.tooltip.entityIndex].y_axis !== 'secondary'
       && !(this._isBarGraph[this.tooltip.entityIndex] && this.tooltip.bucketIndex !== -1);
@@ -1609,7 +1609,7 @@ export default class MiniGraphCard extends LitElement {
   */
   renderLabelZero(axis) {
     // check allowed Y-axis labels
-    if (!this.getAxisLabelPermitted(axis, 'zero')) {
+    if (!this._getAxisLabelPermitted(axis, 'zero')) {
       // zero label is not permitted
       return html``;
     }
@@ -2096,17 +2096,16 @@ export default class MiniGraphCard extends LitElement {
   /**
   * Returns a 'decimals' settings for an entity/static value
   * @param {{index?: number, origin?: string}} context Context of call
+  * @returns {number | undefined} Number of decimals, or undefined
   */
   _getDecimals(context) {
-    const index = context && context.index;
-    const origin = context && context.origin;
+    if (!context) {
+      return undefined;
+    }
+    const { index, origin } = context;
     let dec;
     const globalDecimals = this.config.decimals;
     const configYaxis = this.config.y_axis;
-    // console.log('config', this.config);
-    // console.log('globalDecimals',globalDecimals);
-    // console.log('configYaxis',configYaxis);
-    // console.log('index',index);
     if (origin === 'axis_primary') {
       // for a primary Y-axis
       const primaryDecimals = configYaxis
@@ -2126,12 +2125,11 @@ export default class MiniGraphCard extends LitElement {
     } else if (index >= 0) {
       // for a state or attribute value
       const entityConfig = this.config.entities[index];
-      // console.log('entityConfig',entityConfig);
       dec = entityConfig && entityConfig.decimals !== undefined
         ? entityConfig.decimals
         : globalDecimals;
     }
-    return dec;
+    return dec; // undefined in case of wrong context
   }
 
   /**
@@ -2468,107 +2466,6 @@ export default class MiniGraphCard extends LitElement {
   }
 
   /**
-   * Calculate a boundary
-   * @param {'min'|'max'} type Type of boundary
-   * @param {Array<object>} series Array of Graph objects
-   * @param {number|undefined} configVal User-defined boundary (clean number)
-   * @param {boolean} isSoft True if the boundary is soft, false otherwise
-   * @param {number} fallback Default boundary if series is empty
-   * @returns {number} Calculated boundary
-   */
-  getBoundary(type, series, configVal, isSoft, fallback) {
-    if (!(type in Math)) {
-      const error = `The type "${type}" is not present on the Math object`;
-      log(error);
-      throw new Error(error);
-    }
-
-    // Max/min values from a Graph object can be NaN - filter them out
-    const validGraphValues = series
-      .map(ele => ele[type])
-      .filter(val => !Number.isNaN(val));
-
-    if (configVal === undefined) {
-      // dynamic boundary depending on values
-      if (validGraphValues.length === 0) {
-        // no valid coords in Graph - use a fallback
-        return fallback;
-      }
-      // take a max/min value out of ["max/min value of each Graph object"]
-      const computed = Math[type](...validGraphValues);
-      return isNumeric(computed) // just in case
-        ? computed
-        : fallback;
-    }
-
-    if (!isSoft) {
-      // fixed boundary - take a user defined boundary
-      return configVal;
-    }
-
-    // soft boundary (respecting out of range values)
-    if (validGraphValues.length === 0) {
-      // no valid coords in Graph - take a user defined boundary
-      return configVal;
-    }
-    // take a max/min value out of ["user-defined boundary", "max/min value of each Graph object"]
-    return Math[type](configVal, ...validGraphValues);
-  }
-
-  /**
-   * Calculate boundaries for a particular Y-axis
-   * @param {Array<object>} series Array of Graph objects
-   * associated with a particular Y-axis
-   * @param {number|undefined} lowerBound User-defined min boundary (clean number)
-   * @param {number|undefined} upperBound User-defined max boundary (clean number)
-   * @param {boolean} isSoftLowerBound "Soft" flag for user-defined min boundary
-   * @param {boolean} isSoftUpperBound "Soft" flag for user-defined max boundary
-   * @param {Array<number>} fallback Default boundaries if series is empty
-   * @param {number|undefined} minRange Constraint to define a minimal range
-   * @returns {Array<number>} Calculated boundaries
-   */
-  getBoundaries(
-    series,
-    lowerBound,
-    upperBound,
-    isSoftLowerBound,
-    isSoftUpperBound,
-    fallback,
-    minRange,
-  ) {
-    // calculate max/min boundaries
-    let [lower, upper] = [
-      this.getBoundary('min', series, lowerBound, isSoftLowerBound, fallback[0]),
-      this.getBoundary('max', series, upperBound, isSoftUpperBound, fallback[1]),
-    ];
-
-    // prevent "upper < lower" case:
-    // may only happen when user defined either lower_bound or upper_bound
-    if (lower > upper) {
-      if (lowerBound !== undefined) {
-        upper = lower;
-      } else if (upperBound !== undefined) {
-        lower = upper;
-      }
-    }
-    let boundary = [lower, upper];
-
-    // re-calculate boundaries using a defined constraint
-    if (minRange) {
-      boundary = getBoundsForMinRange(
-        boundary,
-        lowerBound,
-        upperBound,
-        isSoftLowerBound,
-        isSoftUpperBound,
-        minRange,
-      );
-    }
-
-    return boundary;
-  }
-
-  /**
    * Update boundaries for all Y-axes: analyze max/min values from Graph objects,
    * account user-defined lower/upper_bound values
    * @returns {void}
@@ -2592,7 +2489,7 @@ export default class MiniGraphCard extends LitElement {
       min_bound_range: primaryMinBoundRange,
       invert: primaryInverted,
     } = primaryAxis || {};
-    this.bound = this.getBoundaries(
+    this.bound = getBounds(
       this.primaryYaxisSeries,
       pLower, pUpper,
       pIsSoftLower, pIsSoftUpper,
@@ -2606,7 +2503,7 @@ export default class MiniGraphCard extends LitElement {
       min_bound_range: secondaryMinBoundRange,
       invert: secondaryInverted,
     } = secondaryAxis || {};
-    this.boundSecondary = this.getBoundaries(
+    this.boundSecondary = getBounds(
       this.secondaryYaxisSeries,
       sLower, sUpper,
       sIsSoftLower, sIsSoftUpper,

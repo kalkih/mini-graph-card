@@ -6,7 +6,7 @@
  */
 
 // @vitest-environment jsdom
-import { expect, describe, it, beforeEach } from 'vitest';
+import { expect, describe, it, beforeAll } from 'vitest';
 import MiniGraphCard from '../../src/main';
 import type { StateMapType, StateMapEntryType } from '../types/stateMapTypes';
 import type { ConfigType } from '../types/configType';
@@ -152,10 +152,28 @@ const VARIANTS: VariantType[] = [
     expected: { map: MAP_STRINGS, keep_values: false },
   },
   {
-    descr: 'per-entity strict, per-axis relaxed ignored',
+    descr: 'no per-entity, per-axis strict (2)',
+    config: {
+      entities: ENTITIES,
+      y_axis: { secondary: { state_map: { map: MAP_STRINGS, keep_values: false } } },
+    },
+    index: 1,
+    expected: { map: MAP_STRINGS, keep_values: false },
+  },
+  {
+    descr: 'per-entity strict for secondary, per-axis relaxed for another axis',
     config: {
       entities: ENTITIES,
       y_axis: { primary: { state_map: { map: MAP_NUMBERS, keep_values: true } } },
+    },
+    index: 5,
+    expected: { map: MAP_STRINGS },
+  },
+  {
+    descr: 'per-entity strict for secondary, per-axis relaxed ignored',
+    config: {
+      entities: ENTITIES,
+      y_axis: { secondary: { state_map: { map: MAP_NUMBERS, keep_values: true } } },
     },
     index: 5,
     expected: { map: MAP_STRINGS },
@@ -205,7 +223,7 @@ const VARIANTS: VariantType[] = [
 describe("MiniGraphCard::_getEntityStateMap()", () => {
   let card: MiniGraphCard;
 
-  beforeEach(() => {
+  beforeAll(() => {
     card = new MiniGraphCard();
   });
 
@@ -215,5 +233,11 @@ describe("MiniGraphCard::_getEntityStateMap()", () => {
       const entityStateMap: (StateMapType | null)[] = card._getEntityStateMap();
       expect(entityStateMap[variant.index]).toEqual(variant.expected);
     });
+  });
+
+  it('entities = []', () => {
+    card.config = { entities: [] };
+    const result = card._getEntityStateMap();
+    expect(result).toEqual([]);
   });
 });
