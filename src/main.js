@@ -269,7 +269,7 @@ export default class MiniGraphCard extends LitElement {
 
   /**
   * Returns per-axis state_map configs for both Y-axes
-  * @returns {{primary: object, secondary: object}} per-axis state_map configs
+  * @returns {{primary: object|null, secondary: object|null}} per-axis state_map configs
   */
   _getAxisStateMap() {
     const axisStateMap = {};
@@ -286,9 +286,8 @@ export default class MiniGraphCard extends LitElement {
         : this.secondaryYaxisEntities;
       const stateMapCfgs = entityCfgs.filter(
         (entityConfig) => {
-          const stateMapConfig = entityConfig.state_map;
-          return stateMapConfig !== undefined
-            && stateMapConfig !== null;
+          return entityConfig.state_map !== undefined
+            && entityConfig.state_map !== null;
         },
       ).map(
         entityConfig => entityConfig.state_map,
@@ -308,10 +307,11 @@ export default class MiniGraphCard extends LitElement {
         stateMapConfig = null;
       } else {
         // no per-entity configs (stateMapCfgs.length = 0)
+        // or there is a relaxed per-entity config for a single entity
         stateMapConfig = null;
       }
 
-      if (!stateMapConfig && stateMapCfgs.length === 0) {
+      if (stateMapCfgs.length === 0) {
         // none entity has own per-entity state_map
         // check for per-axis state_map
         const perAxisStateMap = axesConfig
