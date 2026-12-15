@@ -2096,10 +2096,13 @@ export default class MiniGraphCard extends LitElement {
   /**
   * Returns a 'decimals' settings for an entity/static value
   * @param {{index?: number, origin?: string}} context Context of call
+  * @returns {number | undefined} Number of decimals, or undefined
   */
   _getDecimals(context) {
-    const index = context && context.index;
-    const origin = context && context.origin;
+    if (!context) {
+      return undefined;
+    }
+    const { index, origin } = context;
     let dec;
     const globalDecimals = this.config.decimals;
     const configYaxis = this.config.y_axis;
