@@ -2477,8 +2477,8 @@ export default class MiniGraphCard extends LitElement {
    * @returns {number} Calculated boundary
    */
   getBoundary(type, series, configVal, isSoft, fallback) {
-    if (!(type in Math)) {
-      const error = `The type "${type}" is not present on the Math object`;
+    if (type !== 'min' && type !== 'max') {
+      const error = `The type "${type}" must be "min" or "max"`;
       log(error);
       throw new Error(error);
     }
