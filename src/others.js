@@ -604,8 +604,10 @@ export {
   logStringWarning,
   getFactor,
   parseBound,
+  getBound,
+  getBounds,
   getBoundsForCustomZeroPosition,
-  getBoundsForMinRange,
+  getBoundsForMinRange, // for tests only
   isEntryAnimated,
   getIntervalEndDate,
   parseOverallFuncName,
