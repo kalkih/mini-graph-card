@@ -256,7 +256,7 @@ export default class MiniGraphCard extends LitElement {
         ? secondaryYaxisStateMap
         : primaryYaxisStateMap;
       const stateMap = getFirstDefinedItem(
-        entityConfig && entityConfig.state_map,
+        entityConfig.state_map,
         yaxisStateMap,
         this.config.state_map,
       );
