@@ -30,7 +30,6 @@ import {
   isNumericEntity,
   isEntryAnimated,
   getIntervalEndDate,
-  getBound,
   getBounds,
   getBoundsForCustomZeroPosition,
   parseOverallFuncName,
@@ -2492,7 +2491,7 @@ export default class MiniGraphCard extends LitElement {
       min_bound_range: primaryMinBoundRange,
       invert: primaryInverted,
     } = primaryAxis || {};
-    this.bound = this.getBoundaries(
+    this.bound = getBounds(
       this.primaryYaxisSeries,
       pLower, pUpper,
       pIsSoftLower, pIsSoftUpper,
@@ -2506,7 +2505,7 @@ export default class MiniGraphCard extends LitElement {
       min_bound_range: secondaryMinBoundRange,
       invert: secondaryInverted,
     } = secondaryAxis || {};
-    this.boundSecondary = this.getBoundaries(
+    this.boundSecondary = getBounds(
       this.secondaryYaxisSeries,
       sLower, sUpper,
       sIsSoftLower, sIsSoftUpper,
