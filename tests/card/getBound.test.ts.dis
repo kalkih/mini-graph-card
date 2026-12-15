@@ -1,22 +1,17 @@
 /**
- * Tests for MiniGraphCard::getBoundary().
+ * Tests for getBound().
  *
  * The file is disabled (renamed to *.dis) & thus is not used during a build process;
  * remove the "dis" extension to use it locally in your VSCode devcontainer.
  */
 
-// @vitest-environment jsdom
-import { expect, describe, it, beforeEach } from 'vitest';
-import MiniGraphCard from '../../src/main';
-import { GRAPH_OBJECTS_VALID, GRAPH_OBJECTS_NAN, GRAPH_OBJECTS } from '../common/graph';
+import { expect, describe, it } from 'vitest';
+import { getBound } from '../src/others';
+import { GRAPH_OBJECTS_VALID, GRAPH_OBJECTS_NAN, GRAPH_OBJECTS } from './common/graph';
 
-describe("MiniGraphCard::getBoundary()", () => {
-  let card: MiniGraphCard;
+const CONFIG_VALS: Array<number|undefined> = [undefined, -500, -300, 0, 150, 500];
 
-  beforeEach(() => {
-    card = new MiniGraphCard();
-  });
-
+describe('getBound()', () => {
   for (let minMaxTypeIndex = 0; minMaxTypeIndex < 2; minMaxTypeIndex += 1) {
     // 0 - testing 'min', 1 - testing 'max'
     const minMaxType = minMaxTypeIndex === 0
@@ -24,12 +19,7 @@ describe("MiniGraphCard::getBoundary()", () => {
       : 'max';
 
     describe(`${minMaxType}`, () => {
-      for (let configValProvidedIndex = 0; configValProvidedIndex < 2; configValProvidedIndex += 1) {
-        // 0 - config value is not provided, 1 - is provided
-        const configVal = configValProvidedIndex === 0
-          ? undefined
-          : 123;
-
+      CONFIG_VALS.forEach((configVal) => {
         describe(`configVal = ${configVal}`, () => {
           for (let isSoftIndex = 0; isSoftIndex < 2; isSoftIndex += 1) {
             // 0 - not soft, 1 - soft
@@ -50,7 +40,7 @@ describe("MiniGraphCard::getBoundary()", () => {
                       ? structuredClone(GRAPH_OBJECTS)
                       : [];
                   const fallback = 999;
-                  const result = card.getBoundary(
+                  const result = getBound(
                     minMaxType,
                     series,
                     configVal,
@@ -77,7 +67,7 @@ describe("MiniGraphCard::getBoundary()", () => {
               it('all Graph objects provide NaN for max/min', () => {
                 const series = structuredClone(GRAPH_OBJECTS_NAN);
                 const fallback = 999;
-                const result = card.getBoundary(
+                const result = getBound(
                   minMaxType,
                   series,
                   configVal,
@@ -92,7 +82,17 @@ describe("MiniGraphCard::getBoundary()", () => {
             });
           }
         });
-      }
+      });
     });
   }
+
+  describe('invalid type', () => {
+    const INVALID_TYPES: any[] = ['abs', 'avg', '', null, undefined, 123];
+    INVALID_TYPES.forEach((invalidType) => {
+      it(`type = [${invalidType}]`, () => {
+        expect(() => getBound(invalidType, [], undefined, false, 0))
+          .toThrow(`The type "${invalidType}" must be "min" or "max"`);
+      });
+    });
+  });
 });
