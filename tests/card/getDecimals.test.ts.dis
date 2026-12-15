@@ -6,10 +6,29 @@
  */
 
 // @vitest-environment jsdom
-import { expect, describe, it, beforeEach } from 'vitest';
+import { expect, describe, it, beforeAll } from 'vitest';
 import MiniGraphCard from '../../src/main';
 
 const VARIANTS: any[] = [
+  {
+    descr: 'context = undefined',
+    context: undefined,
+    config: {
+      entities: [],
+      decimals: 55,
+    },
+    expected: undefined,
+  },
+  {
+    descr: 'context = null',
+    context: null,
+    config: {
+      entities: [],
+      decimals: 55,
+    },
+    expected: undefined,
+  },
+  ///////////////////////////////////////////////////////////////////////////////////
   {
     descr: 'per-entity: entities is empty, fallback to global decimals',
     context: {index: 0},
@@ -20,13 +39,23 @@ const VARIANTS: any[] = [
     expected: 55,
   },
   {
-    descr: 'per-entity: entities is empty, fallback to global decimals (undefined)',
+    descr: 'per-entity: entities is empty, fallback to global decimals=0',
+    context: {index: 0},
+    config: {
+      entities: [],
+      decimals: 0,
+    },
+    expected: 0,
+  },
+  {
+    descr: 'per-entity: entities is empty, fallback to global decimals=undefined',
     context: {index: 0},
     config: {
       entities: [],
     },
     expected: undefined,
   },
+  ///
   {
     descr: 'per-entity: decimals not defined per-entity, fallback to global decimals',
     context: {index: 0},
@@ -37,7 +66,16 @@ const VARIANTS: any[] = [
     expected: 66,
   },
   {
-    descr: 'per-entity: decimals not defined per-entity, fallback to global decimals (undefined)',
+    descr: 'per-entity: decimals not defined per-entity, fallback to global decimals=0',
+    context: {index: 0},
+    config: {
+      entities: [{entity: 'sensor.xxx'}],
+      decimals: 0,
+    },
+    expected: 0,
+  },
+  {
+    descr: 'per-entity: decimals not defined per-entity, fallback to global decimals=undefined',
     context: {index: 0},
     config: {
       entities: [{entity: 'sensor.xxx'}],
@@ -55,7 +93,16 @@ const VARIANTS: any[] = [
     expected: 5,
   },
   {
-    descr: 'per-entity: index out of range, fallback to global decimals (undefined)',
+    descr: 'per-entity: index out of range, fallback to global decimals=0',
+    context: {index: 1},
+    config: {
+      entities: [{decimals: 1}],
+      decimals: 0,
+    },
+    expected: 0,
+  },
+  {
+    descr: 'per-entity: index out of range, fallback to global decimals=undefined',
     context: {index: 1},
     config: {
       entities: [{decimals: 1}],
@@ -72,6 +119,14 @@ const VARIANTS: any[] = [
     expected: 5,
   },
   {
+    descr: 'per-entity: use per-entity decimals=0',
+    context: {index: 0},
+    config: {
+      entities: [{entity: 'sensor.xxx', decimals: 0}],
+    },
+    expected: 0,
+  },
+  {
     descr: 'per-entity: fallback to global decimals',
     context: {index: 0},
     config: {
@@ -81,6 +136,15 @@ const VARIANTS: any[] = [
     expected: 4,
   },
   {
+    descr: 'per-entity: fallback to global decimals=0',
+    context: {index: 0},
+    config: {
+      entities: [{entity: 'sensor.xxx'}],
+      decimals: 0,
+    },
+    expected: 0,
+  },
+  {
     descr: 'per-entity: use per-entity decimals, do not fallback to global decimals',
     context: {index: 0},
     config: {
@@ -88,6 +152,15 @@ const VARIANTS: any[] = [
       decimals: 7,
     },
     expected: 6,
+  },
+  {
+    descr: 'per-entity: use per-entity decimals=0, do not fallback to global decimals',
+    context: {index: 0},
+    config: {
+      entities: [{entity: 'sensor.xxx', decimals: 0}],
+      decimals: 7,
+    },
+    expected: 0,
   },
   ///////////////////////////////////////////////////////////////////////////////////
   {
@@ -100,7 +173,16 @@ const VARIANTS: any[] = [
     expected: 8,
   },
   {
-    descr: 'primary axis: set decimals for primary axis, fallback to global decimals (undefined)',
+    descr: 'primary axis: set decimals for primary axis, fallback to global decimals=0',
+    context: {origin: 'axis_primary'},
+    config: {
+      entities: [{entity: 'sensor.xxx', decimals: 1}],
+      decimals: 0,
+    },
+    expected: 0,
+  },
+  {
+    descr: 'primary axis: set decimals for primary axis, fallback to global decimals=undefined',
     context: {origin: 'axis_primary'},
     config: {
       entities: [{entity: 'sensor.xxx', decimals: 1}],
@@ -108,7 +190,7 @@ const VARIANTS: any[] = [
     expected: undefined,
   },
   {
-    descr: 'primary axis: set decimals for primary axis, fallback to global decimals (undefined) (2)',
+    descr: 'primary axis: set decimals for primary axis, fallback to global decimals=undefined (2)',
     context: {origin: 'axis_primary'},
     config: {
       entities: [{entity: 'sensor.xxx', decimals: 1}],
@@ -117,7 +199,7 @@ const VARIANTS: any[] = [
     expected: undefined,
   },
   {
-    descr: 'primary axis: set decimals for primary axis, fallback to global decimals (undefined) (3)',
+    descr: 'primary axis: set decimals for primary axis, fallback to global decimals=undefined (3)',
     context: {origin: 'axis_primary'},
     config: {
       entities: [{entity: 'sensor.xxx', decimals: 1}],
@@ -126,7 +208,7 @@ const VARIANTS: any[] = [
     expected: undefined,
   },
   {
-    descr: 'primary axis: set decimals for primary axis, fallback to global decimals (undefined) (4)',
+    descr: 'primary axis: set decimals for primary axis, fallback to global decimals=undefined (4)',
     context: {origin: 'axis_primary'},
     config: {
       entities: [{entity: 'sensor.xxx', decimals: 1}],
@@ -134,6 +216,7 @@ const VARIANTS: any[] = [
     },
     expected: undefined,
   },
+  ///
   {
     descr: 'primary axis: set decimals for primary axis',
     context: {origin: 'axis_primary'},
@@ -144,6 +227,15 @@ const VARIANTS: any[] = [
     expected: 9,
   },
   {
+    descr: 'primary axis: set decimals=0 for primary axis',
+    context: {origin: 'axis_primary'},
+    config: {
+      entities: [{entity: 'sensor.xxx', decimals: 1}],
+      y_axis: { primary: { lower_bound: 1, decimals: 0 } },
+    },
+    expected: 0,
+  },
+  {
     descr: 'primary axis: set decimals for primary axis, do not fallback to global decimals',
     context: {origin: 'axis_primary'},
     config: {
@@ -152,6 +244,16 @@ const VARIANTS: any[] = [
       decimals: 11,
     },
     expected: 10,
+  },
+  {
+    descr: 'primary axis: set decimals=0 for primary axis, do not fallback to global decimals',
+    context: {origin: 'axis_primary'},
+    config: {
+      entities: [{entity: 'sensor.xxx', decimals: 1}],
+      y_axis: { primary: { lower_bound: 1, decimals: 0 } },
+      decimals: 11,
+    },
+    expected: 0,
   },
   ///////////////////////////////////////////////////////////////////////////////////
   {
@@ -164,7 +266,16 @@ const VARIANTS: any[] = [
     expected: 80,
   },
   {
-    descr: 'secondary axis: set decimals for secondary axis, fallback to global decimals (undefined)',
+    descr: 'secondary axis: set decimals for secondary axis, fallback to global decimals=0',
+    context: {origin: 'axis_secondary'},
+    config: {
+      entities: [{entity: 'sensor.xxx', decimals: 1}],
+      decimals: 0,
+    },
+    expected: 0,
+  },
+  {
+    descr: 'secondary axis: set decimals for secondary axis, fallback to global decimals=undefined',
     context: {origin: 'axis_secondary'},
     config: {
       entities: [{entity: 'sensor.xxx', decimals: 1}],
@@ -172,7 +283,7 @@ const VARIANTS: any[] = [
     expected: undefined,
   },
   {
-    descr: 'secondary axis: set decimals for secondary axis, fallback to global decimals (undefined) (2)',
+    descr: 'secondary axis: set decimals for secondary axis, fallback to global decimals=undefined (2)',
     context: {origin: 'axis_secondary'},
     config: {
       entities: [{entity: 'sensor.xxx', decimals: 1}],
@@ -181,7 +292,7 @@ const VARIANTS: any[] = [
     expected: undefined,
   },
   {
-    descr: 'secondary axis: set decimals for secondary axis, fallback to global decimals (undefined) (3)',
+    descr: 'secondary axis: set decimals for secondary axis, fallback to global decimals=undefined (3)',
     context: {origin: 'axis_secondary'},
     config: {
       entities: [{entity: 'sensor.xxx', decimals: 1}],
@@ -190,7 +301,7 @@ const VARIANTS: any[] = [
     expected: undefined,
   },
   {
-    descr: 'secondary axis: set decimals for secondary axis, fallback to global decimals (undefined) (4)',
+    descr: 'secondary axis: set decimals for secondary axis, fallback to global decimals=undefined (4)',
     context: {origin: 'axis_secondary'},
     config: {
       entities: [{entity: 'sensor.xxx', decimals: 1}],
@@ -198,6 +309,7 @@ const VARIANTS: any[] = [
     },
     expected: undefined,
   },
+  ///
   {
     descr: 'secondary axis: set decimals for secondary axis',
     context: {origin: 'axis_secondary'},
@@ -206,6 +318,15 @@ const VARIANTS: any[] = [
       y_axis: { secondary: { lower_bound: 1, decimals: 90 } },
     },
     expected: 90,
+  },
+  {
+    descr: 'secondary axis: set decimals=0 for secondary axis',
+    context: {origin: 'axis_secondary'},
+    config: {
+      entities: [{entity: 'sensor.xxx', decimals: 1}],
+      y_axis: { secondary: { lower_bound: 1, decimals: 0 } },
+    },
+    expected: 0,
   },
   {
     descr: 'secondary axis: set decimals for secondary axis, do not fallback to global decimals',
@@ -217,19 +338,28 @@ const VARIANTS: any[] = [
     },
     expected: 100,
   },
+  {
+    descr: 'secondary axis: set decimals=0 for secondary axis, do not fallback to global decimals',
+    context: {origin: 'axis_secondary'},
+    config: {
+      entities: [{entity: 'sensor.xxx', decimals: 1}],
+      y_axis: { secondary: { lower_bound: 1, decimals: 0 } },
+      decimals: 110,
+    },
+    expected: 0,
+  },
 ];
 
 describe("MiniGraphCard::_getDecimals()", () => {
   let card: MiniGraphCard;
 
-  beforeEach(() => {
+  beforeAll(() => {
     card = new MiniGraphCard();
   });
 
   VARIANTS.forEach((variant) => {
     it(variant.descr, () => {
-      card.config = JSON.parse(JSON.stringify(variant.config));
-      // console.log('variant.config, card.config', variant.config, card.config);
+      card.config = variant.config;
       const result = card._getDecimals(variant.context);
       expect(result).toEqual(variant.expected);
     });
