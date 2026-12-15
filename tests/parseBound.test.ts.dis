@@ -1,12 +1,12 @@
 /**
- * Tests for getBound().
+ * Tests for parseBound().
  *
  * The file is disabled (renamed to *.dis) & thus is not used during a build process;
  * remove the "dis" extension to use it locally in your VSCode devcontainer.
  */
 
 import { expect, describe, it } from 'vitest';
-import { getBound } from '../src/others';
+import { parseBound } from '../src/others';
 import { getStringifiedValue } from '../src/utils';
 
 const NUMBERS: number[] = [
@@ -86,11 +86,11 @@ const WRONG_TYPES: any[] = [
   null,
 ];
 
-describe("getBound", () => {
+describe("parseBound", () => {
   describe('wrong number', () => {
     WRONG_NUMBERS.forEach((value) => {
       it(`[${value}]`, () => {
-        const result = getBound(value);
+        const result = parseBound(value);
         expect(result).toBeUndefined();
       });
     });
@@ -99,7 +99,7 @@ describe("getBound", () => {
   describe('number', () => {
     NUMBERS.forEach((value) => {
       it(`[${value}]`, () => {
-        const result = getBound(value);
+        const result = parseBound(value);
         const expectedValue = { value: value + 0, soft: false };
         expect(result).toStrictEqual(expectedValue);
       });
@@ -109,7 +109,7 @@ describe("getBound", () => {
   describe('string presentation of a number', () => {
     NUMBERS_AS_STRINGS.forEach((value) => {
       it(`[${value}]`, () => {
-        const result = getBound(value);
+        const result = parseBound(value);
         const expectedValue = { value: Number(value) + 0, soft: false };
         expect(result).toStrictEqual(expectedValue);
       });
@@ -119,7 +119,7 @@ describe("getBound", () => {
   describe('string presentation of a number with a wrong delimiter', () => {
     NUMBERS_AS_STRINGS_WITH_WRONG_DELIMITER.forEach((value) => {
       it(`[${value}]`, () => {
-        const result = getBound(value);
+        const result = parseBound(value);
         expect(result).toBeUndefined();
       });
     });
@@ -128,7 +128,7 @@ describe("getBound", () => {
   describe('~value', () => {
     NUMBERS_WITH_SOFT.forEach((value) => {
       it(`[${value}]`, () => {
-        const result = getBound(value);
+        const result = parseBound(value);
         const expectedValue = { value: Number(value.slice(1)), soft: true };
         expect(result).toStrictEqual(expectedValue);
       });
@@ -138,7 +138,7 @@ describe("getBound", () => {
   describe('~value with a wrong delimiter', () => {
     NUMBERS_WITH_SOFT_WITH_WRONG_DELIMITER.forEach((value) => {
       it(`[${value}]`, () => {
-        const result = getBound(value);
+        const result = parseBound(value);
         expect(result).toBeUndefined();
       });
     });
@@ -147,7 +147,7 @@ describe("getBound", () => {
   describe('string', () => {
     STRINGS.forEach((value) => {
       it(`[${value}]`, () => {
-        const result = getBound(value);
+        const result = parseBound(value);
         expect(result).toBeUndefined();
       });
     });
@@ -156,7 +156,7 @@ describe("getBound", () => {
   describe('wrong type', () => {
     WRONG_TYPES.forEach((value) => {
       it(`[${getStringifiedValue(value)}]`, () => {
-        const result = getBound(value);
+        const result = parseBound(value);
         expect(result).toBeUndefined();
       });
     });
