@@ -1516,11 +1516,13 @@ export default class MiniGraphCard extends LitElement {
   * @param {string} label 'min', 'max' or 'zero'
   * @returns {boolean} True if the label is permitted, false otherwise
   */
-  getAxisLabelPermitted(axis, label) {
+  _getAxisLabelPermitted(axis, label) {
     const isSecondary = axis === 'secondary';
-    const axisConfig = this.config.y_axis && isSecondary
-      ? this.config.y_axis.secondary
-      : (this.config.y_axis ? this.config.y_axis.primary : undefined);
+    const axisConfig = this.config.y_axis
+      ? isSecondary
+        ? this.config.y_axis.secondary
+        : this.config.y_axis.primary
+      : undefined;
     const allowedLabels = (axisConfig && axisConfig.labels) || ['max', 'min'];
     const labelPermitted = allowedLabels.includes(label) || allowedLabels.includes('all');
     return labelPermitted;
@@ -1536,8 +1538,8 @@ export default class MiniGraphCard extends LitElement {
       return html``;
     }
     // check allowed Y-axis labels
-    const maxLabelPermitted = this.getAxisLabelPermitted('primary', 'max');
-    const minLabelPermitted = this.getAxisLabelPermitted('primary', 'min');
+    const maxLabelPermitted = this._getAxisLabelPermitted('primary', 'max');
+    const minLabelPermitted = this._getAxisLabelPermitted('primary', 'min');
     const inactive = this.tooltip.entityIndex !== undefined
       && this.config.entities[this.tooltip.entityIndex].y_axis === 'secondary'
       && !(this._isBarGraph[this.tooltip.entityIndex] && this.tooltip.bucketIndex !== -1);
@@ -1574,8 +1576,8 @@ export default class MiniGraphCard extends LitElement {
       return html``;
     }
     // check allowed Y-axis labels
-    const maxLabelPermitted = this.getAxisLabelPermitted('secondary', 'max');
-    const minLabelPermitted = this.getAxisLabelPermitted('secondary', 'min');
+    const maxLabelPermitted = this._getAxisLabelPermitted('secondary', 'max');
+    const minLabelPermitted = this._getAxisLabelPermitted('secondary', 'min');
     const inactive = this.tooltip.entityIndex !== undefined
       && this.config.entities[this.tooltip.entityIndex].y_axis !== 'secondary'
       && !(this._isBarGraph[this.tooltip.entityIndex] && this.tooltip.bucketIndex !== -1);
@@ -1609,7 +1611,7 @@ export default class MiniGraphCard extends LitElement {
   */
   renderLabelZero(axis) {
     // check allowed Y-axis labels
-    if (!this.getAxisLabelPermitted(axis, 'zero')) {
+    if (!this._getAxisLabelPermitted(axis, 'zero')) {
       // zero label is not permitted
       return html``;
     }
