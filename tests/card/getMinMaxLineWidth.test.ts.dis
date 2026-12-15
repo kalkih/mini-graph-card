@@ -6,7 +6,7 @@
  */
 
 // @vitest-environment jsdom
-import { expect, describe, it, beforeEach } from 'vitest';
+import { expect, describe, it, beforeAll } from 'vitest';
 import MiniGraphCard from '../../src/main';
 import { getFirstDefinedItem } from '../../src/utils';
 import type { ConfigType } from '../types/configType';
@@ -145,7 +145,7 @@ const VARIANTS: VariantType[] = [
   },
   ////////////////////////////////////////////////////////////////////
   {
-    descr: '(\"all set\") individual line_width (global=0)',
+    descr: '("all set") individual line_width (global=0)',
     config: {
       entities: ENTITIES_FULL,
       line_width: 0,
@@ -155,7 +155,7 @@ const VARIANTS: VariantType[] = [
     expected_false_2: { min: 1, max: 45 },
   },
   {
-    descr: '(\"all set\") individual line_width (global=smallest)',
+    descr: '("all set") individual line_width (global=smallest)',
     config: {
       entities: ENTITIES_FULL,
       line_width: 0.5,
@@ -165,7 +165,7 @@ const VARIANTS: VariantType[] = [
     expected_false_2: { min: 1, max: 45 },
   },
   {
-    descr: '(\"all set\") individual line_width (global=biggest)',
+    descr: '("all set") individual line_width (global=biggest)',
     config: {
       entities: ENTITIES_FULL,
       line_width: 100,
@@ -175,7 +175,7 @@ const VARIANTS: VariantType[] = [
     expected_false_2: { min: 1, max: 45 },
   },
   {
-    descr: '(\"all set\") individual line_width (global=average)',
+    descr: '("all set") individual line_width (global=average)',
     config: {
       entities: ENTITIES_FULL,
       line_width: 15,
@@ -189,7 +189,7 @@ const VARIANTS: VariantType[] = [
 describe("MiniGraphCard::_getMinMaxLineWidth()", () => {
   let card: MiniGraphCard;
 
-  beforeEach(() => {
+  beforeAll(() => {
     card = new MiniGraphCard();
   });
 
