@@ -8,7 +8,7 @@ import {
   isNumber,
   isNumeric,
   logStringWarning,
-  getBound,
+  parseBound,
   isEntryAnimated,
 } from './others';
 
@@ -453,10 +453,10 @@ const checkBoundOption = (config, option, logOptionName) => {
     return undefined;
   }
 
-  // getBound() can handle wrong data types
-  const parsed = getBound(value);
+  // parseBound() can handle wrong data types
+  const parsed = parseBound(value);
   if (parsed !== undefined) {
-    // getBound() returns a valid numeric bound with a boolean 'soft' flag
+    // parseBound() returns a valid numeric bound with a boolean 'soft' flag
     if (!parsed.soft && typeof value === 'string') {
       // check for a "string number"
       // log a warning in case of a string presentation of a number
