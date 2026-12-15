@@ -2126,7 +2126,7 @@ export default class MiniGraphCard extends LitElement {
         ? entityConfig.decimals
         : globalDecimals;
     }
-    return dec;
+    return dec; // undefined in case of wrong context
   }
 
   /**
