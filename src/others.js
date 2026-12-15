@@ -248,59 +248,57 @@ const getBound = (type, series, configVal, isSoft, fallback) => {
 };
 
 /**
- * Applies zero_position constraint to boundaries [lower, upper]
- * @param {Array<number>} boundary Current [lower, upper] boundaries
- * @param {number} zeroPos zero_position config value (0..1)
- * @param {boolean} invert True if the Y-axis is inverted, false otherwise
- * @returns {Array<number>} New boundaries
+ * Recalculate boundaries accounting a 'minRange' value
+ * @param {Array<number>} boundary Boundaries for recalculation
+ * @param {number|undefined} lowerBound User-defined min boundary (clean number)
+ * @param {number|undefined} upperBound User-defined max boundary (clean number)
+ * @param {boolean} isSoftLowerBound "Soft" flag for user-defined min boundary
+ * @param {boolean} isSoftUpperBound "Soft" flag for user-defined max boundary
+ * @param {number|undefined} minRange Constraint to define a minimal range
+ * @returns {Array<number>} Recalculated boundaries
  */
-const getBoundsForCustomZeroPosition = (boundary, zeroPos, invert) => {
-  if (zeroPos === undefined || zeroPos === null) {
-    return boundary;
+const getBoundsForMinRange = (
+  boundary,
+  lowerBound,
+  upperBound,
+  isSoftLowerBound,
+  isSoftUpperBound,
+  minRange,
+) => {
+  let newBoundary = [...boundary];
+  if (!minRange) {
+    return newBoundary;
   }
 
-  let l1 = boundary[0];
-  const u1 = boundary[1];
+  const currentRange = Math.abs(boundary[0] - boundary[1]);
+  const diff = parseFloat(minRange) - currentRange;
 
-  // prevent division by 0
-  const safeZeroPos = Math.max(0.0001, Math.min(0.9999, zeroPos));
-
-  const topWeight = invert
-    ? (1 - safeZeroPos)
-    : safeZeroPos;
-  const bottomWeight = invert
-    ? safeZeroPos
-    : (1 - safeZeroPos);
-
-  if (u1 === l1) {
-    l1 = u1 - Number.EPSILON;
-  }
-
-  let l2;
-  let u2;
-
-  const prioritizedUpper = (u1 >= 0 && l1 >= 0)
-    || ((u1 > 0 && l1 < 0)
-      && (Math.abs(u1) >= Math.abs(l1))
-    );
-
-  if (prioritizedUpper) {
-    u2 = u1;
-    l2 = -u2 * bottomWeight / topWeight;
-    if (l1 < 0 && Math.abs(l2) < Math.abs(l1)) {
-      l2 = l1;
-      u2 = -l2 * topWeight / bottomWeight;
-    }
-  } else {
-    l2 = l1;
-    u2 = -l2 * topWeight / bottomWeight;
-    if (u1 > 0 && Math.abs(u2) < Math.abs(u1)) {
-      u2 = u1;
-      l2 = -u2 * bottomWeight / topWeight;
+  if (diff > 0) {
+    // if (minRange <= range), then boundaries are NOT recalculated
+    const weights = [
+      lowerBound !== undefined && !isSoftLowerBound
+        ? 0
+        : 1,
+      upperBound !== undefined && !isSoftUpperBound
+        ? 0
+        : 1,
+    ];
+    const sum = weights[0] + weights[1];
+    if (sum > 0) {
+      newBoundary = [
+        boundary[0] - diff * weights[0] / sum,
+        boundary[1] + diff * weights[1] / sum,
+      ];
+    } else {
+      // increase a range symmetrically
+      newBoundary = [
+        boundary[0] - diff / 2,
+        boundary[1] + diff / 2,
+      ];
     }
   }
 
-  return [l2 + 0, u2 + 0]; // prevent "-0"
+  return newBoundary;
 };
 
 /**
@@ -357,57 +355,59 @@ const getBounds = (
 };
 
 /**
- * Recalculate boundaries accounting a 'minRange' value
- * @param {Array<number>} boundary Boundaries for recalculation
- * @param {number|undefined} lowerBound User-defined min boundary (clean number)
- * @param {number|undefined} upperBound User-defined max boundary (clean number)
- * @param {boolean} isSoftLowerBound "Soft" flag for user-defined min boundary
- * @param {boolean} isSoftUpperBound "Soft" flag for user-defined max boundary
- * @param {number|undefined} minRange Constraint to define a minimal range
- * @returns {Array<number>} Recalculated boundaries
+ * Applies zero_position constraint to boundaries [lower, upper]
+ * @param {Array<number>} boundary Current [lower, upper] boundaries
+ * @param {number} zeroPos zero_position config value (0..1)
+ * @param {boolean} invert True if the Y-axis is inverted, false otherwise
+ * @returns {Array<number>} New boundaries
  */
-const getBoundsForMinRange = (
-  boundary,
-  lowerBound,
-  upperBound,
-  isSoftLowerBound,
-  isSoftUpperBound,
-  minRange,
-) => {
-  let newBoundary = [...boundary];
-  if (!minRange) {
-    return newBoundary;
+const getBoundsForCustomZeroPosition = (boundary, zeroPos, invert) => {
+  if (zeroPos === undefined || zeroPos === null) {
+    return boundary;
   }
 
-  const currentRange = Math.abs(boundary[0] - boundary[1]);
-  const diff = parseFloat(minRange) - currentRange;
+  let l1 = boundary[0];
+  const u1 = boundary[1];
 
-  if (diff > 0) {
-    // if (minRange <= range), then boundaries are NOT recalculated
-    const weights = [
-      lowerBound !== undefined && !isSoftLowerBound
-        ? 0
-        : 1,
-      upperBound !== undefined && !isSoftUpperBound
-        ? 0
-        : 1,
-    ];
-    const sum = weights[0] + weights[1];
-    if (sum > 0) {
-      newBoundary = [
-        boundary[0] - diff * weights[0] / sum,
-        boundary[1] + diff * weights[1] / sum,
-      ];
-    } else {
-      // increase a range symmetrically
-      newBoundary = [
-        boundary[0] - diff / 2,
-        boundary[1] + diff / 2,
-      ];
+  // prevent division by 0
+  const safeZeroPos = Math.max(0.0001, Math.min(0.9999, zeroPos));
+
+  const topWeight = invert
+    ? (1 - safeZeroPos)
+    : safeZeroPos;
+  const bottomWeight = invert
+    ? safeZeroPos
+    : (1 - safeZeroPos);
+
+  if (u1 === l1) {
+    l1 = u1 - Number.EPSILON;
+  }
+
+  let l2;
+  let u2;
+
+  const prioritizedUpper = (u1 >= 0 && l1 >= 0)
+    || ((u1 > 0 && l1 < 0)
+      && (Math.abs(u1) >= Math.abs(l1))
+    );
+
+  if (prioritizedUpper) {
+    u2 = u1;
+    l2 = -u2 * bottomWeight / topWeight;
+    if (l1 < 0 && Math.abs(l2) < Math.abs(l1)) {
+      l2 = l1;
+      u2 = -l2 * topWeight / bottomWeight;
+    }
+  } else {
+    l2 = l1;
+    u2 = -l2 * topWeight / bottomWeight;
+    if (u1 > 0 && Math.abs(u2) < Math.abs(u1)) {
+      u2 = u1;
+      l2 = -u2 * bottomWeight / topWeight;
     }
   }
 
-  return newBoundary;
+  return [l2 + 0, u2 + 0]; // prevent "-0"
 };
 
 /**
