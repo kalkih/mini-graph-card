@@ -304,6 +304,59 @@ const getBoundsForCustomZeroPosition = (boundary, zeroPos, invert) => {
 };
 
 /**
+ * Calculate bounds for a particular Y-axis
+ * @param {Array<object>} series Array of Graph objects
+ * associated with a particular Y-axis
+ * @param {number|undefined} lowerBound User-defined min bound (clean number)
+ * @param {number|undefined} upperBound User-defined max bound (clean number)
+ * @param {boolean} isSoftLowerBound "Soft" flag for user-defined min bound
+ * @param {boolean} isSoftUpperBound "Soft" flag for user-defined max bound
+ * @param {Array<number>} fallback Default bounds if series is empty
+ * @param {number|undefined} minRange Constraint to define a minimal range
+ * @returns {Array<number>} Calculated bounds
+ */
+const getBounds = (
+  series,
+  lowerBound,
+  upperBound,
+  isSoftLowerBound,
+  isSoftUpperBound,
+  fallback,
+  minRange,
+) => {
+  // calculate max/min bounds
+  let [lower, upper] = [
+    getBound('min', series, lowerBound, isSoftLowerBound, fallback[0]),
+    getBound('max', series, upperBound, isSoftUpperBound, fallback[1]),
+  ];
+
+  // prevent "upper < lower" case:
+  // may only happen when user defined either lower_bound or upper_bound
+  if (lower > upper) {
+    if (lowerBound !== undefined) {
+      upper = lower;
+    } else if (upperBound !== undefined) {
+      lower = upper;
+    }
+  }
+  let boundary = [lower, upper];
+
+  // re-calculate bounds using a defined constraint
+  if (minRange) {
+    boundary = getBoundsForMinRange(
+      boundary,
+      lowerBound,
+      upperBound,
+      isSoftLowerBound,
+      isSoftUpperBound,
+      minRange,
+    );
+  }
+
+  return boundary;
+};
+
+/**
  * Recalculate boundaries accounting a 'minRange' value
  * @param {Array<number>} boundary Boundaries for recalculation
  * @param {number|undefined} lowerBound User-defined min boundary (clean number)
