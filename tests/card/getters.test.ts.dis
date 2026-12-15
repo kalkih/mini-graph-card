@@ -50,7 +50,7 @@ const createCard = () => {
 describe('entity & series getters', () => {
   let card: any;
 
-  beforeEach(() => {
+  beforeEach(() => { // to avoid problems with changed config & saved cached props
     card = createCard();
   });
 
