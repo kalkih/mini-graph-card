@@ -2469,59 +2469,6 @@ export default class MiniGraphCard extends LitElement {
   }
 
   /**
-   * Calculate boundaries for a particular Y-axis
-   * @param {Array<object>} series Array of Graph objects
-   * associated with a particular Y-axis
-   * @param {number|undefined} lowerBound User-defined min boundary (clean number)
-   * @param {number|undefined} upperBound User-defined max boundary (clean number)
-   * @param {boolean} isSoftLowerBound "Soft" flag for user-defined min boundary
-   * @param {boolean} isSoftUpperBound "Soft" flag for user-defined max boundary
-   * @param {Array<number>} fallback Default boundaries if series is empty
-   * @param {number|undefined} minRange Constraint to define a minimal range
-   * @returns {Array<number>} Calculated boundaries
-   */
-  getBoundaries(
-    series,
-    lowerBound,
-    upperBound,
-    isSoftLowerBound,
-    isSoftUpperBound,
-    fallback,
-    minRange,
-  ) {
-    // calculate max/min boundaries
-    let [lower, upper] = [
-      getBound('min', series, lowerBound, isSoftLowerBound, fallback[0]),
-      getBound('max', series, upperBound, isSoftUpperBound, fallback[1]),
-    ];
-
-    // prevent "upper < lower" case:
-    // may only happen when user defined either lower_bound or upper_bound
-    if (lower > upper) {
-      if (lowerBound !== undefined) {
-        upper = lower;
-      } else if (upperBound !== undefined) {
-        lower = upper;
-      }
-    }
-    let boundary = [lower, upper];
-
-    // re-calculate boundaries using a defined constraint
-    if (minRange) {
-      boundary = getBoundsForMinRange(
-        boundary,
-        lowerBound,
-        upperBound,
-        isSoftLowerBound,
-        isSoftUpperBound,
-        minRange,
-      );
-    }
-
-    return boundary;
-  }
-
-  /**
    * Update boundaries for all Y-axes: analyze max/min values from Graph objects,
    * account user-defined lower/upper_bound values
    * @returns {void}
