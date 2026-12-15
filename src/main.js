@@ -285,10 +285,8 @@ export default class MiniGraphCard extends LitElement {
         ? this.primaryYaxisEntities
         : this.secondaryYaxisEntities;
       const stateMapCfgs = entityCfgs.filter(
-        (entityConfig) => {
-          return entityConfig.state_map !== undefined
-            && entityConfig.state_map !== null;
-        },
+        entityConfig => (entityConfig.state_map !== undefined
+          && entityConfig.state_map !== null),
       ).map(
         entityConfig => entityConfig.state_map,
       );
