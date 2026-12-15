@@ -1,0 +1,214 @@
+/**
+ * Tests for getters of MiniGraphCard.
+ *
+ * The file is disabled (renamed to *.dis) & thus is not used during a build process;
+ * remove the "dis" extension to use it locally in your VSCode devcontainer.
+ */
+
+// @vitest-environment jsdom
+import { expect, describe, it, beforeEach } from 'vitest';
+import MiniGraphCard from '../../src/main';
+
+const createCard = () => {
+  const card = new MiniGraphCard();
+  card.config = {
+    entities: [
+      { // line, primary, visible, legend visible
+        index: 0,
+        entity: 'sensor.1',
+      },
+      { // line, secondary, visible, legend hidden
+         index: 1,
+         entity: 'sensor.2',
+         y_axis: 'secondary',
+         show_legend: false,
+      },
+      { // bar, primary, visible, legend visible
+        index: 2,
+        entity: 'sensor.3',
+        graph: 'bar',
+      },
+      { // bar, hidden
+        index: 3,
+        entity: 'sensor.4',
+        graph: 'bar',
+        show_graph: false,
+        y_axis: 'secondary',
+      },
+      { // line, hidden
+        index: 4,
+        entity: 'sensor.5',
+        show_graph: false,
+        show_legend: true
+      },
+    ],
+  };
+  card._isBarGraph = [false, false, true, true, false];
+  return card;
+};
+
+describe('entity & series getters', () => {
+  let card: any;
+
+  beforeEach(() => {
+    card = createCard();
+  });
+
+  it('visibleEntities', () => {
+    const result = card.visibleEntities;
+    const expected = [{
+      index: 0,
+      entity: 'sensor.1',
+    },
+    {
+        index: 1,
+        entity: 'sensor.2',
+        y_axis: 'secondary',
+        show_legend: false,
+    },
+    {
+      index: 2,
+      entity: 'sensor.3',
+      graph: 'bar',
+    }];
+    expect(result).toEqual(expected);
+  });
+
+  it('visibleBarEntities', () => {
+    const result = card.visibleBarEntities;
+    const expected = [{
+      index: 2,
+      entity: 'sensor.3',
+      graph: 'bar',
+    }];
+    expect(result).toEqual(expected);
+  });
+
+  it('visibleBarEntities + show.graph = "bar"', () => {
+    card.config = {
+      show: { graph: 'bar' },
+      entities: [
+        { entity: 'sensor.a' },
+        { entity: 'sensor.b', graph: 'line' },
+        { entity: 'sensor.c', show_graph: false },
+      ],
+    };
+    card._isBarGraph = [true, false, true];
+    const result = card.visibleBarEntities;
+    const expected = [{
+      entity: 'sensor.a',
+    }];
+    expect(result).toEqual(expected);
+  });
+
+  it('primaryYaxisEntities', () => {
+    const result = card.primaryYaxisEntities;
+    const expected = [{
+      index: 0,
+      entity: 'sensor.1',
+    },
+    {
+      index: 2,
+      entity: 'sensor.3',
+      graph: 'bar',
+    }];
+    expect(result).toEqual(expected);
+  });
+
+  it('secondaryYaxisEntities', () => {
+    const result = card.secondaryYaxisEntities;
+    const expected = [{
+        index: 1,
+        entity: 'sensor.2',
+        y_axis: 'secondary',
+        show_legend: false,
+    }];
+    expect(result).toEqual(expected);
+  });
+
+  it('visibleLegends', () => {
+    const result = card.visibleLegends;
+    const expected = [{
+      index: 0,
+      entity: 'sensor.1',
+    },
+    {
+      index: 2,
+      entity: 'sensor.3',
+      graph: 'bar',
+    }];
+    expect(result).toEqual(expected);
+  });
+
+  it('primaryYaxisSeries & secondaryYaxisSeries', () => {
+    const graph0 = [{ min: 0, max: 10 }];
+    const graph1 = [{ min: -10, max: 20 }]; // secondary
+    const graph2 = [{ min: -20, max: 30 }];
+    const graph3 = [{ min: -30, max: 40 }]; // secondary, hidden
+    const graph4 = [{ min: -40, max: 50 }]; // hidden
+
+    card.Graph = [graph0, graph1, graph2, graph3, graph4];
+
+    expect(card.primaryYaxisSeries).toEqual([graph0, graph2]);
+    expect(card.secondaryYaxisSeries).toEqual([graph1]);
+
+    const newGraph0 = [{ min: 1, max: 11 }];
+    card.Graph[0] = newGraph0;
+    expect(card.primaryYaxisSeries).toEqual([newGraph0, graph2]);
+  });
+
+  describe('check caching', () => {
+    // results are cached - link is SAME
+    it('same link for different calls', () => {
+      expect(card.visibleEntities).toBe(card.visibleEntities);
+      expect(card.visibleBarEntities).toBe(card.visibleBarEntities);
+      expect(card.primaryYaxisEntities).toBe(card.primaryYaxisEntities);
+      expect(card.secondaryYaxisEntities).toBe(card.secondaryYaxisEntities);
+      expect(card.visibleLegends).toBe(card.visibleLegends);
+    });
+
+    it('resets all caches when setConfig() is called again', () => {
+      const prevVisible = card.visibleEntities;
+      const prevBars = card.visibleBarEntities;
+      const prevPrimary = card.primaryYaxisEntities;
+      const prevSecondary = card.secondaryYaxisEntities;
+      const prevLegends = card.visibleLegends;
+
+      // cached "_xxx" properties are reset in setConfig
+      const newConfig = {
+        entities: [{
+          entity: 'sensor.new',
+          graph: 'bar',
+          y_axis: 'secondary',
+      }]};
+      card.setConfig(newConfig);
+
+      // links are different
+      expect(card.visibleEntities).not.toBe(prevVisible);
+      expect(card.visibleBarEntities).not.toBe(prevBars);
+      expect(card.primaryYaxisEntities).not.toBe(prevPrimary);
+      expect(card.secondaryYaxisEntities).not.toBe(prevSecondary);
+      expect(card.visibleLegends).not.toBe(prevLegends);
+
+      let result = card.visibleEntities;
+      const expected = [{
+        entity: 'sensor.new',
+        graph: 'bar',
+        y_axis: 'secondary',
+      }];
+      expect(result).toEqual(expected);
+
+      result = card.visibleBarEntities;
+      expect(result).toEqual(expected);
+
+      result = card.primaryYaxisEntities;
+      expect(result).toEqual([]);
+
+      result = card.secondaryYaxisEntities;
+      expect(result).toEqual(expected);
+
+      result = card.visibleLegends;
+      expect(result).toEqual(expected);
+    });
+  });
+});
