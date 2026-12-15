@@ -178,7 +178,7 @@ const getFactor = (config, index = undefined) => {
  * @param {any} bound Bound with a possible "~" prefix
  * @returns {{value: number, soft: boolean}|undefined} Parsed value, or undefined
  */
-const getBound = (bound) => {
+const parseBound = (bound) => {
   if (typeof bound !== 'number' && typeof bound !== 'string') {
     return undefined;
   }
@@ -502,7 +502,7 @@ export {
   isNumericEntity,
   logStringWarning,
   getFactor,
-  getBound,
+  parseBound,
   getBoundsForCustomZeroPosition,
   getBoundsForMinRange,
   isEntryAnimated,
