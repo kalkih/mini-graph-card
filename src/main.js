@@ -30,6 +30,7 @@ import {
   isNumericEntity,
   isEntryAnimated,
   getIntervalEndDate,
+  getBound,
   getBoundsForCustomZeroPosition,
   getBoundsForMinRange,
   parseOverallFuncName,
@@ -2468,54 +2469,6 @@ export default class MiniGraphCard extends LitElement {
   }
 
   /**
-   * Calculate a boundary
-   * @param {'min'|'max'} type Type of boundary
-   * @param {Array<object>} series Array of Graph objects
-   * @param {number|undefined} configVal User-defined boundary (clean number)
-   * @param {boolean} isSoft True if the boundary is soft, false otherwise
-   * @param {number} fallback Default boundary if series is empty
-   * @returns {number} Calculated boundary
-   */
-  getBoundary(type, series, configVal, isSoft, fallback) {
-    if (type !== 'min' && type !== 'max') {
-      const error = `The type "${type}" must be "min" or "max"`;
-      log(error);
-      throw new Error(error);
-    }
-
-    // Max/min values from a Graph object can be NaN - filter them out
-    const validGraphValues = series
-      .map(ele => ele[type])
-      .filter(val => !Number.isNaN(val));
-
-    if (configVal === undefined) {
-      // dynamic boundary depending on values
-      if (validGraphValues.length === 0) {
-        // no valid coords in Graph - use a fallback
-        return fallback;
-      }
-      // take a max/min value out of ["max/min value of each Graph object"]
-      const computed = Math[type](...validGraphValues);
-      return isNumeric(computed) // just in case
-        ? computed
-        : fallback;
-    }
-
-    if (!isSoft) {
-      // fixed boundary - take a user defined boundary
-      return configVal;
-    }
-
-    // soft boundary (respecting out of range values)
-    if (validGraphValues.length === 0) {
-      // no valid coords in Graph - take a user defined boundary
-      return configVal;
-    }
-    // take a max/min value out of ["user-defined boundary", "max/min value of each Graph object"]
-    return Math[type](configVal, ...validGraphValues);
-  }
-
-  /**
    * Calculate boundaries for a particular Y-axis
    * @param {Array<object>} series Array of Graph objects
    * associated with a particular Y-axis
@@ -2538,8 +2491,8 @@ export default class MiniGraphCard extends LitElement {
   ) {
     // calculate max/min boundaries
     let [lower, upper] = [
-      this.getBoundary('min', series, lowerBound, isSoftLowerBound, fallback[0]),
-      this.getBoundary('max', series, upperBound, isSoftUpperBound, fallback[1]),
+      getBound('min', series, lowerBound, isSoftLowerBound, fallback[0]),
+      getBound('max', series, upperBound, isSoftUpperBound, fallback[1]),
     ];
 
     // prevent "upper < lower" case:
