@@ -196,7 +196,7 @@ const VARIANTS: VariantType[] = [
     config: {
       entities: ENTITIES,
     },
-    // expected null - unless overidden by a global strict state_map
+    // expected null - unless overridden by a global strict state_map
     expected_global_primary: true,
     expected_global_secondary: true,
   },
@@ -232,7 +232,7 @@ const VARIANTS_ONE_INSTANCE: VariantType[] = [
 ];
 /////////////////////////////////////////////////////////////////////////////////////////
 
-describe("MiniGraphCard::_getAxisStateMap()", () => {
+describe('MiniGraphCard::_getAxisStateMap()', () => {
   let card: MiniGraphCard;
 
   beforeEach(() => {
@@ -249,23 +249,23 @@ describe("MiniGraphCard::_getAxisStateMap()", () => {
     const nullGlobalStateMap = globalIndex !== 1; // only strict global state_map can be used
     switch (globalIndex) {
       case 0:
-        globalDescr = "No global state_map";
+        globalDescr = 'No global state_map';
         globalStateMap = undefined;
         break;
       case 1:
-        globalDescr = "global strict state_map";
+        globalDescr = 'global strict state_map';
         globalStateMap = STATE_MAP_STRICT_GLOBAL;
         break;
       case 2:
-        globalDescr = "global strict state_map (empty map)";
+        globalDescr = 'global strict state_map (empty map)';
         globalStateMap = STATE_MAP_STRICT_EMPTY;
         break;
       case 3:
-        globalDescr = "global relaxed state_map";
+        globalDescr = 'global relaxed state_map';
         globalStateMap = STATE_MAP_RELAXED;
         break;
       case 4:
-        globalDescr = "global relaxed state_map (empty map)";
+        globalDescr = 'global relaxed state_map (empty map)';
         globalStateMap = STATE_MAP_RELAXED_EMPTY;
         break;
     }
@@ -515,4 +515,35 @@ describe("MiniGraphCard::_getAxisStateMap()", () => {
       }
     });
   }
+
+  describe('y_axis undefined', () => {
+    it('single entity w/o y_axis', () => {
+      card.config = {
+        entities: [{ state_map: STATE_MAP_STRICT }],
+      };
+      const stateMapConfig = card._getAxisStateMap();
+      const expected = { primary: STATE_MAP_STRICT, secondary: null };
+      expect(stateMapConfig).toEqual(expected);
+    });
+
+    it('global strict state_map', () => {
+      card.config = {
+        entities: [{ entity: 'sensor.xxx' }],
+        state_map: STATE_MAP_STRICT_GLOBAL,
+      };
+      const stateMapConfig = card._getAxisStateMap();
+      const expected = { primary: STATE_MAP_STRICT_GLOBAL, secondary: STATE_MAP_STRICT_GLOBAL };
+      expect(stateMapConfig).toEqual(expected);
+    });
+
+    it('global strict state_map, empty entities array', () => {
+      card.config = {
+        entities: [],
+        state_map: STATE_MAP_STRICT_GLOBAL,
+      };
+      const stateMapConfig = card._getAxisStateMap();
+      const expected = { primary: STATE_MAP_STRICT_GLOBAL, secondary: STATE_MAP_STRICT_GLOBAL };
+      expect(stateMapConfig).toEqual(expected);
+    });
+  });
 });
