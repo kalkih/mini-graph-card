@@ -1,0 +1,172 @@
+/**
+ * Tests for MiniGraphCard::_getAxisLabelPermitted().
+ *
+ * The file is disabled (renamed to *.dis) & thus is not used during a build process;
+ * remove the "dis" extension to use it locally in your VSCode devcontainer.
+ */
+
+// @vitest-environment jsdom
+import { expect, describe, it, beforeAll, beforeEach } from 'vitest';
+import MiniGraphCard from '../../src/main';
+
+const LABELS = ['min', 'max', 'zero'] as const;
+const AXES = ['primary', 'secondary'] as const;
+
+interface VariantType {
+  descr: string;
+  config: any;
+  expected: {
+    primary: [boolean, boolean, boolean]; // [min, max, zero]
+    secondary: [boolean, boolean, boolean]; // [min, max, zero]
+  };
+}
+
+const VARIANTS: VariantType[] = [
+  {
+    descr: 'y_axis is undefined',
+    config: {},
+    expected: {
+      primary: [true, true, false],
+      secondary: [true, true, false],
+    },
+  },
+  {
+    descr: 'y_axis is empty',
+    config: {
+      y_axis: {},
+    },
+    expected: {
+      primary: [true, true, false],
+      secondary: [true, true, false],
+    },
+  },
+  {
+    descr: 'labels are undefined',
+    config: {
+      y_axis: {
+        primary: {},
+        secondary: {},
+      },
+    },
+    expected: {
+      primary: [true, true, false],
+      secondary: [true, true, false],
+    },
+  },
+  {
+    descr: 'labels = []',
+    config: {
+      y_axis: {
+        primary: { labels: [] },
+        secondary: { labels: [] },
+      },
+    },
+    expected: {
+      primary: [false, false, false],
+      secondary: [false, false, false],
+    },
+  },
+  {
+    descr: 'single label',
+    config: {
+      y_axis: {
+        primary: { labels: ['zero'] },
+        secondary: { labels: ['max'] },
+      },
+    },
+    expected: {
+      primary: [false, false, true],
+      secondary: [false, true, false],
+    },
+  },
+  {
+    descr: 'multiple labels',
+    config: {
+      y_axis: {
+        primary: { labels: ['min', 'zero'] },
+        secondary: { labels: ['max', 'zero'] },
+      },
+    },
+    expected: {
+      primary: [true, false, true],
+      secondary: [false, true, true],
+    },
+  },
+  {
+    descr: 'labels = all',
+    config: {
+      y_axis: {
+        primary: { labels: ['all'] },
+        secondary: { labels: ['min', 'all'] },
+      },
+    },
+    expected: {
+      primary: [true, true, true],
+      secondary: [true, true, true],
+    },
+  },
+  {
+    descr: 'only for primary',
+    config: {
+      y_axis: {
+        primary: { labels: ['zero'] },
+      },
+    },
+    expected: {
+      primary: [false, false, true],
+      secondary: [true, true, false],
+    },
+  },
+  {
+    descr: 'only for secondary',
+    config: {
+      y_axis: {
+        secondary: { labels: ['zero'] },
+      },
+    },
+    expected: {
+      primary: [true, true, false],
+      secondary: [false, false, true],
+    },
+  },
+];
+
+describe('MiniGraphCard::_getAxisLabelPermitted()', () => {
+  let card: MiniGraphCard;
+
+  beforeAll(() => {
+    card = new MiniGraphCard();
+  });
+
+  VARIANTS.forEach((variant) => {
+    describe(variant.descr, () => {
+      // config is not mutated in _getAxisLabelPermitted(),
+      // but beforeEach() is used for clarity
+      beforeEach(() => {
+        card.config = variant.config;
+      });
+
+      AXES.forEach((axis) => {
+        LABELS.forEach((label, labelIndex) => {
+          it(`${axis} -> "${label}"`, () => {
+            const result = card._getAxisLabelPermitted(axis, label);
+            expect(result).toEqual(variant.expected[axis][labelIndex]);
+          });
+        });
+      });
+    });
+  });
+
+  it('treat unknown/undefined axis as "primary"', () => {
+    card.config = {
+      y_axis: {
+        primary: { labels: ['zero'] },
+        secondary: { labels: ['max'] },
+      },
+    };
+    let result = card._getAxisLabelPermitted(undefined as any, 'zero');
+    expect(result).toBe(true);
+    result = card._getAxisLabelPermitted('unknown', 'max');
+    expect(result).toBe(false);
+  });
+});
