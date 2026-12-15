@@ -59,7 +59,7 @@ import {
   transformFetchedPoints,
 } from './history';
 
-const isUnavailableState = value => ['unavailable'].includes(value);
+const isUnavailableState = value => value === 'unavailable';
 
 // 'export' is only needed for testing
 export default class MiniGraphCard extends LitElement {
