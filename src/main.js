@@ -1729,7 +1729,8 @@ export default class MiniGraphCard extends LitElement {
   get visibleBarEntities() {
     if (this._visibleBarEntitiesCache === undefined) {
       this._visibleBarEntitiesCache = this.config.entities
-        .filter((_, index) => this._isBarGraph[index]);
+        .filter((entityConfig, index) => entityConfig.show_graph !== false
+          && this._isBarGraph[index]);
     }
     return this._visibleBarEntitiesCache;
   }
