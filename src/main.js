@@ -2103,10 +2103,6 @@ export default class MiniGraphCard extends LitElement {
     let dec;
     const globalDecimals = this.config.decimals;
     const configYaxis = this.config.y_axis;
-    // console.log('config', this.config);
-    // console.log('globalDecimals',globalDecimals);
-    // console.log('configYaxis',configYaxis);
-    // console.log('index',index);
     if (origin === 'axis_primary') {
       // for a primary Y-axis
       const primaryDecimals = configYaxis
@@ -2126,7 +2122,6 @@ export default class MiniGraphCard extends LitElement {
     } else if (index >= 0) {
       // for a state or attribute value
       const entityConfig = this.config.entities[index];
-      // console.log('entityConfig',entityConfig);
       dec = entityConfig && entityConfig.decimals !== undefined
         ? entityConfig.decimals
         : globalDecimals;
