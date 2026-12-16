@@ -1955,7 +1955,7 @@ export default class MiniGraphCard extends LitElement {
       // note: no usual need to map the "unavailable" word
       if (!stateMap && !isUnavailableState(inState)) {
         log(`value [${inState}] not found in state_map:`
-          + ` [${getStringifiedValue(stateMapArray)}]`); // ?? { isError: false }
+          + ` [${getStringifiedValue(stateMapArray)}]`);
       }
     } else {
       // relaxed mode - state_map presumably contains particular values to be "re-labeled"
