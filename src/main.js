@@ -1921,7 +1921,7 @@ export default class MiniGraphCard extends LitElement {
 
   /**
   * Returns a mapped string/number value for a state/attribute or a static_value
-  * @returns {{hideUnit: (boolean|undefined), result: (string|undefined)}
+  * @returns {{hideUnit: boolean|undefined, result: string|undefined}
   * } Object containing mapping results
   * @param {object} stateMapConfig state_map mapping array
   * @param {number|string} inState Value of a state/attribute ("unformatted") or a static_value
@@ -1929,115 +1929,113 @@ export default class MiniGraphCard extends LitElement {
   * (only needed to process a `raw` token)
   */
   _mapState(stateMapConfig, inState, context) {
+    let hideUnit;
+    let result;
     const stateMapArray = stateMapConfig.map;
-    const keepValues = stateMapConfig.keep_values;
+    if (!stateMapArray.length) {
+      return { hideUnit, result }; // undefined
+    }
 
+    const keepValues = stateMapConfig.keep_values;
     const globalHideUnit = stateMapConfig.hide_unit;
     const globalLabel = stateMapConfig.label;
 
-    let hideUnit;
-    let result;
-
-    if (stateMapArray.length > 0) {
-      let stateMap;
-      if (!keepValues) {
-        // strict mode - state_map presumably contains all possible values
-        if (isNumeric(inState, true)) {
-          // float value must be converted to a positive integer
-          let roundedValue = Math.round(Number(inState));
-          roundedValue = Math.max(0, roundedValue);
-          stateMap = stateMapArray[roundedValue];
-        } else {
-          stateMap = stateMapArray.find(state => state.value === inState);
-        }
-
-        // note: no usual need to map the "unavailable" word
-        if (!stateMap && !isUnavailableState(inState)) {
-          log(`value [${inState}] not found in state_map:`
-            + ` [${getStringifiedValue(stateMapArray)}]`);
-        }
+    let stateMap;
+    if (!keepValues) {
+      // strict mode - state_map presumably contains all possible values
+      if (isNumeric(inState, true)) {
+        // float value must be converted to a positive integer
+        let roundedValue = Math.round(Number(inState));
+        roundedValue = Math.max(0, roundedValue);
+        stateMap = stateMapArray[roundedValue];
       } else {
-        // relaxed mode - state_map presumably contains particular values to be "re-labeled"
-        const isCurrentNumeric = isNumeric(inState, true);
-        const currentValue = isCurrentNumeric ? Number(inState) : NaN;
-        stateMap = stateMapArray.find((state) => {
-          if (isCurrentNumeric) {
-            // try to find using min/max
-            if (state.min !== undefined && state.max !== undefined) {
-              // min - bound included, max - bound excluded
-              return currentValue >= state.min && currentValue < state.max;
-            }
-            // try to find using value & tolerance
-            if (isNumeric(state.value, true)) {
-              const numValue = Number(state.value);
-              const tolerance = state.tolerance || 0;
-              // both bounds are included
-              const delta = Math.abs(currentValue - numValue);
-              const roundedDelta = Math.round(delta * 1e12) / 1e12; // drop tiny fraction digits
-              return roundedDelta <= tolerance;
-            }
-            return false; // not found
+        stateMap = stateMapArray.find(state => state.value === inState);
+      }
+
+      // note: no usual need to map the "unavailable" word
+      if (!stateMap && !isUnavailableState(inState)) {
+        log(`value [${inState}] not found in state_map:`
+          + ` [${getStringifiedValue(stateMapArray)}]`); // ?? { isError: false }
+      }
+    } else {
+      // relaxed mode - state_map presumably contains particular values to be "re-labeled"
+      const isCurrentNumeric = isNumeric(inState, true);
+      const currentValue = isCurrentNumeric ? Number(inState) : NaN;
+      stateMap = stateMapArray.find((state) => {
+        if (isCurrentNumeric) {
+          // try to find using min/max
+          if (state.min !== undefined && state.max !== undefined) {
+            // min - bound included, max - bound excluded
+            return currentValue >= state.min && currentValue < state.max;
           }
-          return state.value === String(inState);
-        });
-      }
+          // try to find using value & tolerance
+          if (isNumeric(state.value, true)) {
+            const numValue = Number(state.value);
+            const tolerance = state.tolerance || 0;
+            // both bounds are included
+            const delta = Math.abs(currentValue - numValue);
+            const roundedDelta = Math.round(delta * 1e12) / 1e12; // drop tiny fraction digits
+            return roundedDelta <= tolerance;
+          }
+          return false; // not found
+        }
+        return state.value === String(inState);
+      });
+    }
 
-      if (stateMap) {
-        const useHideUnit = stateMap.hide_unit !== undefined
-          ? stateMap.hide_unit
-          : globalHideUnit;
-        if (useHideUnit !== undefined) {
-          hideUnit = !!useHideUnit;
-        }
-        const origin = context && context.origin;
-        if (['axis_primary', 'axis_secondary'].includes(origin)) {
-          hideUnit = true;
-        }
+    if (!stateMap) {
+      return { hideUnit, result }; // undefined
+    }
 
-        let useLabel = stateMap.label;
-        if (useLabel === undefined) {
-          // generate automatically
-          useLabel = (typeof globalLabel === 'string')
-            ? globalLabel
-            : undefined;
-        }
-        if (useLabel !== undefined) {
-          // could be a template - check if tokens are present
-          const hasRaw = useLabel.includes('${raw');
-          const hasValue = useLabel.includes('${value');
-          const hasTolerance = useLabel.includes('${tolerance');
-          const hasMin = useLabel.includes('${min');
-          const hasMax = useLabel.includes('${max');
-          const templateContext = {
-            raw: hasRaw && keepValues === true
-              ? this._processState(inState, context)
-              : '', // always '' for keepValues === false
-            value: hasValue && stateMap.value !== undefined
-              ? stateMap.value
-              : '',
-            tolerance: hasTolerance && keepValues === true
-              ? stateMap.tolerance !== undefined
-                ? String(stateMap.tolerance)
-                : stateMap.value !== undefined
-                  ? '0'
-                  : ''
-              : '', // always '' for keepValues === false
-            min: hasMin && stateMap.min !== undefined && keepValues === true
-              ? String(stateMap.min)
-              : '', // always '' for keepValues === false
-            max: hasMax && stateMap.max !== undefined && keepValues === true
-              ? String(stateMap.max)
-              : '', // always '' for keepValues === false
-          };
-          result = renderSimpleTemplate(useLabel, templateContext);
-        } else {
-          result = stateMap.value !== undefined
-            ? String(stateMap.value)
-            : keepValues === false
-              ? undefined
-              : `${stateMap.min} .. ${stateMap.max}`; // min/max are defined if value is undefined
-        }
-      }
+    const useHideUnit = stateMap.hide_unit !== undefined
+      ? stateMap.hide_unit
+      : globalHideUnit;
+    if (useHideUnit !== undefined) {
+      hideUnit = !!useHideUnit;
+    }
+    const origin = context && context.origin;
+    if (['axis_primary', 'axis_secondary'].includes(origin)) {
+      hideUnit = true;
+    }
+
+    const useLabel = stateMap.label !== undefined
+      ? stateMap.label
+      : globalLabel;
+    if (useLabel !== undefined) {
+      // could be a template - check if tokens are present
+      const hasRaw = useLabel.includes('${raw');
+      const hasValue = useLabel.includes('${value');
+      const hasTolerance = useLabel.includes('${tolerance');
+      const hasMin = useLabel.includes('${min');
+      const hasMax = useLabel.includes('${max');
+      const templateContext = {
+        raw: hasRaw && keepValues === true
+          ? this._processState(inState, context)
+          : '', // always '' for !keepValues
+        value: hasValue && stateMap.value !== undefined
+          ? stateMap.value
+          : '',
+        tolerance: hasTolerance && keepValues === true
+          ? stateMap.tolerance !== undefined
+            ? String(stateMap.tolerance)
+            : stateMap.value !== undefined
+              ? '0'
+              : ''
+          : '', // always '' for !keepValues
+        min: hasMin && stateMap.min !== undefined && keepValues === true
+          ? String(stateMap.min)
+          : '', // always '' for !keepValues
+        max: hasMax && stateMap.max !== undefined && keepValues === true
+          ? String(stateMap.max)
+          : '', // always '' for !keepValues
+      };
+      result = renderSimpleTemplate(useLabel, templateContext);
+    } else {
+      // After checkStateMap(), entries w/o "value" can only exist when keep_values = true
+      // and have "min" and "max" defined
+      result = stateMap.value !== undefined
+        ? String(stateMap.value)
+        : `${stateMap.min} .. ${stateMap.max}`;
     }
 
     return { hideUnit, result };
