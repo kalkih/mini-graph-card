@@ -99,35 +99,35 @@ const VARIANTS_RELAXED_NUMBERS: any[] = [
   { descr: 'no label, value', state: 55, results: { result: '55'}, result_tol: 'Value 55 ± 0', result_range: 'Range  .. ' },
   { descr: 'no label, range', state: 56, results: { result: '56 .. 57' }, result_tol: 'Value  ± ', result_range: 'Range 56 .. 57' },
   ///////////////
-  // { descr: 'number 0',   state: 0,   results: { result: 'ABC' }, result_tol: 'Value 0 ± 0', result_range: 'Range  .. ' },
-  // { descr: 'number 100', state: 100, results: { result: 'Danger' }, result_tol: 'Value 100 ± 0', result_range: 'Range  .. ' },
-  // ///////////////
-  // { descr: 'string',                                    state: '100',   results: { result: 'Danger' }, result_tol: 'Value 100 ± 0', result_range: 'Range  .. ' },
-  // { descr: 'string with decimals',                      state: '100.0', results: { result: 'Danger' }, result_tol: 'Value 100 ± 0', result_range: 'Range  .. ' },
-  // { descr: 'string with decimals with wrong separator', state: '100,0', results: { result: 'NUM-COMMA' }, result_tol: 'Value 100,0 ± 0', result_range: 'Range  .. ' },
-  // ///////////////
-  // { descr: 'number, hideUnit=false', state: 300,  results: { result: 'Danger', hideUnit: false }, result_tol: 'Value 300 ± 0', result_range: 'Range  .. ' },
-  // { descr: 'number, hideUnit=true',  state: -100, results: { result: 'Minus', hideUnit: true }, result_tol: 'Value -100 ± 0', result_range: 'Range  .. ' },
-  // ///////////////
-  // { descr: 'number, tolerance-, pass', state: 49.9,  results: { result: '+Middle' }, result_tol: 'Value 50 ± 0.1', result_range: 'Range  .. ' },
-  // { descr: 'number, tolerance+, pass', state: 50.1,  results: { result: '+Middle' }, result_tol: 'Value 50 ± 0.1', result_range: 'Range  .. ' },
-  // { descr: 'number, tolerance-, fail', state: 49.89, results: { } },
-  // { descr: 'number, tolerance+, fail', state: 50.11, results: { } },
-  // ///////////////
-  // { descr: '-number, tolerance-, pass', state: -49.9,  results: { result: '-Middle' }, result_tol: 'Value -50 ± 0.1', result_range: 'Range  .. ' },
-  // { descr: '-number, tolerance+, pass', state: -50.1,  results: { result: '-Middle' }, result_tol: 'Value -50 ± 0.1', result_range: 'Range  .. ' },
-  // { descr: '-number, tolerance-, fail', state: -49.89, results: { } },
-  // { descr: '-number, tolerance+, fail', state: -50.11, results: { } },
-  // ///////////////
-  // { descr: 'number, range, pass',  state: 70,  results: { result: '+Range 1' }, result_tol: 'Value  ± ', result_range: 'Range 69 .. 71' },
-  // { descr: 'number, range, pass',  state: 80,  results: { result: '+Range 0.000001' }, result_tol: 'Value  ± ', result_range: 'Range 79.999999 .. 80.000001' },
-  // { descr: '-number, range, pass', state: -70, results: { result: '-Range 1' }, result_tol: 'Value  ± ', result_range: 'Range -71 .. -69' },
-  // { descr: '-number, range, pass', state: -80, results: { result: '-Range 0.000001' }, result_tol: 'Value  ± ', result_range: 'Range -80.000001 .. -79.999999' },
-  // ///////////////
-  // { descr: 'number, range, pass, exact',  state: 59,  results: { result: '+Range 1 (exact)' }, result_tol: 'Value  ± ', result_range: 'Range 59 .. 61' },
-  // { descr: 'number, range, fail, exact',  state: 61,  results: { }, },
-  // { descr: '-number, range, pass, exact', state: -61, results: { result: '-Range 1 (exact)' }, result_tol: 'Value  ± ', result_range: 'Range -61 .. -59' },
-  // { descr: '-number, range, fail, exact', state: -59, results: { }, },
+  { descr: 'number 0',   state: 0,   results: { result: 'ABC' }, result_tol: 'Value 0 ± 0', result_range: 'Range  .. ' },
+  { descr: 'number 100', state: 100, results: { result: 'Danger' }, result_tol: 'Value 100 ± 0', result_range: 'Range  .. ' },
+  ///////////////
+  { descr: 'string',                                    state: '100',   results: { result: 'Danger' }, result_tol: 'Value 100 ± 0', result_range: 'Range  .. ' },
+  { descr: 'string with decimals',                      state: '100.0', results: { result: 'Danger' }, result_tol: 'Value 100 ± 0', result_range: 'Range  .. ' },
+  { descr: 'string with decimals with wrong separator', state: '100,0', results: { result: 'NUM-COMMA' }, result_tol: 'Value 100,0 ± 0', result_range: 'Range  .. ' },
+  ///////////////
+  { descr: 'number, hideUnit=false', state: 300,  results: { result: 'Danger', hideUnit: false }, result_tol: 'Value 300 ± 0', result_range: 'Range  .. ' },
+  { descr: 'number, hideUnit=true',  state: -100, results: { result: 'Minus', hideUnit: true }, result_tol: 'Value -100 ± 0', result_range: 'Range  .. ' },
+  ///////////////
+  { descr: 'number, tolerance-, pass', state: 49.9,  results: { result: '+Middle' }, result_tol: 'Value 50 ± 0.1', result_range: 'Range  .. ' },
+  { descr: 'number, tolerance+, pass', state: 50.1,  results: { result: '+Middle' }, result_tol: 'Value 50 ± 0.1', result_range: 'Range  .. ' },
+  { descr: 'number, tolerance-, fail', state: 49.89, results: { } },
+  { descr: 'number, tolerance+, fail', state: 50.11, results: { } },
+  ///////////////
+  { descr: '-number, tolerance-, pass', state: -49.9,  results: { result: '-Middle' }, result_tol: 'Value -50 ± 0.1', result_range: 'Range  .. ' },
+  { descr: '-number, tolerance+, pass', state: -50.1,  results: { result: '-Middle' }, result_tol: 'Value -50 ± 0.1', result_range: 'Range  .. ' },
+  { descr: '-number, tolerance-, fail', state: -49.89, results: { } },
+  { descr: '-number, tolerance+, fail', state: -50.11, results: { } },
+  ///////////////
+  { descr: 'number, range, pass',  state: 70,  results: { result: '+Range 1' }, result_tol: 'Value  ± ', result_range: 'Range 69 .. 71' },
+  { descr: 'number, range, pass',  state: 80,  results: { result: '+Range 0.000001' }, result_tol: 'Value  ± ', result_range: 'Range 79.999999 .. 80.000001' },
+  { descr: '-number, range, pass', state: -70, results: { result: '-Range 1' }, result_tol: 'Value  ± ', result_range: 'Range -71 .. -69' },
+  { descr: '-number, range, pass', state: -80, results: { result: '-Range 0.000001' }, result_tol: 'Value  ± ', result_range: 'Range -80.000001 .. -79.999999' },
+  ///////////////
+  { descr: 'number, range, pass, exact',  state: 59,  results: { result: '+Range 1 (exact)' }, result_tol: 'Value  ± ', result_range: 'Range 59 .. 61' },
+  { descr: 'number, range, fail, exact',  state: 61,  results: { }, },
+  { descr: '-number, range, pass, exact', state: -61, results: { result: '-Range 1 (exact)' }, result_tol: 'Value  ± ', result_range: 'Range -61 .. -59' },
+  { descr: '-number, range, fail, exact', state: -59, results: { }, },
 ];
 
 const getHideUnitIndexDescr = (index: number): string => {
@@ -148,7 +148,7 @@ const getGlobalLabelIndexDescr = (index: number): string => {
 describe("MiniGraphCard::_mapState()", () => {
   let card: MiniGraphCard;
 
-  beforeEach(() => {
+  beforeEach(() => { // not beforeAll() for clarity
     card = new MiniGraphCard();
     card._hass = {};
     card._hass.locale = {
@@ -578,5 +578,40 @@ describe("MiniGraphCard::_mapState()", () => {
         }
       });
     }
+  });
+
+  it('map = []', () => {
+    const config = { map: [] };
+    const resultsObj = card._mapState(config, 1, { origin: 'axis_primary'});
+    expect(resultsObj).toEqual({ hideUnit: undefined, result: undefined });
+  });
+
+  it('integer, fractional, negative & out-of-range indexes (strict mode)', () => {
+    const config = { map: [
+      { value: 'zero'},
+      { value: 'one'},
+      { value: 'two'},
+      { value: 'three'},
+    ] };
+    let resultsObj = card._mapState(config, 1, { index: 2 });
+    expect(resultsObj).toEqual({ hideUnit: undefined, result: 'one' });
+    //
+    resultsObj = card._mapState(config, 1, { origin: 'axis_primary' });
+    expect(resultsObj).toEqual({ hideUnit: true, result: 'one' });
+    //
+    resultsObj = card._mapState(config, 3, { origin: 'axis_primary' });
+    expect(resultsObj).toEqual({ hideUnit: true, result: 'three' });
+    //
+    resultsObj = card._mapState(config, 4, { origin: 'axis_primary' });
+    expect(resultsObj).toEqual({ hideUnit: undefined, result: undefined });
+    //
+    resultsObj = card._mapState(config, 3.4, { origin: 'axis_primary' });
+    expect(resultsObj).toEqual({ hideUnit: true, result: 'three' });
+    //
+    resultsObj = card._mapState(config, 3.5, { origin: 'axis_primary' });
+    expect(resultsObj).toEqual({ hideUnit: undefined, result: undefined });
+    //
+    resultsObj = card._mapState(config, -3.4, { origin: 'axis_primary' });
+    expect(resultsObj).toEqual({ hideUnit: true, result: 'zero' });
   });
 });
