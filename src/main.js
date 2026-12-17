@@ -1872,13 +1872,15 @@ export default class MiniGraphCard extends LitElement {
           // use a preserved unit
           unit = this._preservedUom[index];
         } else {
+          // eslint-disable-next-line no-lonely-if
           if (!attribute) {
             // unit for a state
             // try using a unit from config & attributes
             unit = getFirstDefinedItem(
               entityUnit,
               cardUnit,
-              (stateObj && stateObj.attributes && stateObj.attributes.unit_of_measurement) || undefined,
+              (stateObj && stateObj.attributes && stateObj.attributes.unit_of_measurement)
+                || undefined,
               '',
             );
           } else {
