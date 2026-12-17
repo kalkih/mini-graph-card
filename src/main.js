@@ -1847,76 +1847,90 @@ export default class MiniGraphCard extends LitElement {
   * only used to process a preserved unit for a currently unavailable entity
   */
   computeUom(index, inState = undefined) {
-    const entityUnit = this.config.entities[index].unit;
+    const entityConfig = this.config.entities[index];
+    const { attribute, unit: entityUnit } = entityConfig;
     const cardUnit = this.config.unit;
     let unit;
 
-    if (!this.entity[index] && this._isStaticValue[index]) {
-      // processing static_value
-      if (entityUnit !== undefined) {
-        unit = entityUnit;
-      } else if (cardUnit !== undefined) {
-        unit = cardUnit;
-      }
-      return (unit || '');
-    } else {
-      // processing entity
-      const entityId = this.entity[index].entity_id;
-      const stateObj = this._hass.states[entityId];
-      if (!stateObj || isUnavailableState(stateObj.state)) {
-        // processing unavailable state
-        if (inState !== undefined && !isUnavailableState(inState)) {
-          // we need to get a unit for a historical non-unavailable entity
-          if (this._preservedUom[index] !== undefined) {
-            // use a preserved unit
-            unit = this._preservedUom[index];
-          } else {
+    if (!entityConfig.entity && this._isStaticValue[index]) {
+      // processing static value
+      console.log('static');
+      unit = getFirstDefinedItem(
+        entityUnit,
+        cardUnit,
+        '',
+      );
+      return unit;
+    }
+
+    // processing entity
+    const entityId = entityConfig.entity;
+    const stateObj = this._hass.states[entityId];
+    if (!stateObj || isUnavailableState(stateObj.state)) {
+      // processing unavailable state
+      if (inState !== undefined && !isUnavailableState(inState)) {
+        // we need to get a unit for a historical non-unavailable entity
+        if (this._preservedUom[index] !== undefined) {
+          // use a preserved unit
+          unit = this._preservedUom[index];
+        } else {
+          if (!attribute) {
+            // unit for a state
             // try using a unit from config & attributes
-            unit = this.config.entities[index].unit
-              || this.config.unit
-              || stateObj && stateObj.attributes.unit_of_measurement
-              || '';
-          }
-        } else {
-          unit = '';
-        }
-        return unit;
-      } else {
-        // processing normal state
-        if (entityUnit !== undefined) {
-          unit = entityUnit;
-        } else if (cardUnit !== undefined) {
-          unit = cardUnit;
-        } else {
-          // retrieving a native unit
-          const { attribute } = this.config.entities[index];
-          if (!attribute || !isObjectAttr(attribute)) {
-            // any cases except an object attribute
-            let parts;
-            if (attribute) {
-              parts = this._hass.formatEntityAttributeValueToParts(
-                stateObj,
-                attribute,
-              );
-            } else {
-              parts = this._hass.formatEntityStateToParts(
-                stateObj,
-              );
-            }
-            const unitPart = parts.find(part => part.type === 'unit');
-            unit = unitPart && unitPart.value;
+            unit = getFirstDefinedItem(
+              entityUnit,
+              cardUnit,
+              (stateObj && stateObj.attributes && stateObj.attributes.unit_of_measurement) || undefined,
+              '',
+            );
           } else {
-            // object attribute - considered as unitless
-            unit = '';
+            unit = getFirstDefinedItem(
+              entityUnit,
+              cardUnit,
+              '',
+            );
           }
         }
-        // preserve a computed unit
-        if (this._preservedUom[index] === undefined) {
-          this._preservedUom[index] = unit || '';
+      } else {
+        // unavailable or undefined state/attribute
+        unit = '';
+      }
+      return unit;
+    }
+
+    // processing normal state
+    // first try to get a unit from a config
+    unit = getFirstDefinedItem(
+      entityUnit,
+      cardUnit,
+    );
+    if (unit === undefined) {
+      // retrieving a native unit
+      if (!attribute || !isObjectAttr(attribute)) {
+        // any cases except an object attribute
+        let parts;
+        if (attribute) {
+          parts = this._hass.formatEntityAttributeValueToParts(
+            stateObj,
+            attribute,
+          );
+        } else {
+          parts = this._hass.formatEntityStateToParts(
+            stateObj,
+          );
         }
-        return (unit || '');
+        const unitPart = parts.find(part => part.type === 'unit');
+        unit = unitPart && unitPart.value;
+      } else {
+        // object attribute - considered as unitless
+        unit = '';
       }
     }
+    // preserve a computed unit
+    if (this._preservedUom[index] === undefined) {
+      this._preservedUom[index] = unit || '';
+    }
+    return (unit || '');
   }
 
   /**
