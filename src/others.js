@@ -411,6 +411,20 @@ const getBoundsForCustomZeroPosition = (boundary, zeroPos, invert) => {
 };
 
 /**
+ * Checks if an entry represents a "static value".
+ * @param {Array<object> | any} entities Config "entities" array
+ * @returns {Array<boolean>} Array of flags: true if "static value", false otherwise
+ */
+const getIsStaticValue = (entities) => {
+  if (!Array.isArray(entities) || !entities.length) {
+    return [];
+  }
+  return entities.map(
+    entityConfig => Boolean(entityConfig && isNumeric(entityConfig.static_value)),
+  );
+};
+
+/**
  * Checks if animation is enabled for a specific entry in config.entities.
  * @param {object} config Config object
  * @param {number} index Index of an entry in config.entities
@@ -608,6 +622,7 @@ export {
   getBounds,
   getBoundsForCustomZeroPosition,
   getBoundsForMinRange, // for tests only
+  getIsStaticValue,
   isEntryAnimated,
   getIntervalEndDate,
   parseOverallFuncName,

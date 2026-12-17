@@ -28,6 +28,7 @@ import {
 import {
   isNumeric,
   isNumericEntity,
+  getIsStaticValue,
   isEntryAnimated,
   getIntervalEndDate,
   getBounds,
@@ -349,9 +350,7 @@ export default class MiniGraphCard extends LitElement {
     } = buildConfig(config));
 
     // check if an entry is a static value
-    this._isStaticValue = this.config.entities.map(
-      entityConfig => isNumeric(entityConfig.static_value),
-    );
+    this._isStaticValue = getIsStaticValue(this.config.entities);
 
     // check if an entry represents a static_value with 'static.show_inactive: true'
     this._isShowStaticInactive = this.config.entities.map(
@@ -479,7 +478,7 @@ export default class MiniGraphCard extends LitElement {
     if (entity) {
       // Turn off default smoothing for non-numeric entities.
       // Smoothing should be manually turned on in config
-      // in case of addressing a numerical attribute.
+      // in case of addressing a numeric attribute.
       // Warning: this._hass may be undefined by a time of a call -
       // then the method considers all sensors as numeric.
       // Not a big problem since the method is needed in a very rare case
@@ -628,7 +627,7 @@ export default class MiniGraphCard extends LitElement {
       return html``;
     }
 
-    this.updateFormatFromLocale();
+    this.updateFormatFromLocale(); // update format on every render
 
     return html`
       <ha-card
@@ -1729,7 +1728,8 @@ export default class MiniGraphCard extends LitElement {
   get visibleBarEntities() {
     if (this._visibleBarEntitiesCache === undefined) {
       this._visibleBarEntitiesCache = this.config.entities
-        .filter((_, index) => this._isBarGraph[index]);
+        .filter((entityConfig, index) => entityConfig.show_graph !== false
+          && this._isBarGraph[index]);
     }
     return this._visibleBarEntitiesCache;
   }
@@ -1846,81 +1846,96 @@ export default class MiniGraphCard extends LitElement {
   * only used to process a preserved unit for a currently unavailable entity
   */
   computeUom(index, inState = undefined) {
-    const entityUnit = this.config.entities[index].unit;
+    const entityConfig = this.config.entities[index];
+    const { attribute, unit: entityUnit } = entityConfig;
     const cardUnit = this.config.unit;
     let unit;
 
-    if (!this.entity[index] && this._isStaticValue[index]) {
-      // processing static_value
-      if (entityUnit !== undefined) {
-        unit = entityUnit;
-      } else if (cardUnit !== undefined) {
-        unit = cardUnit;
-      }
-      return (unit || '');
-    } else {
-      // processing entity
-      const entityId = this.entity[index].entity_id;
-      const stateObj = this._hass.states[entityId];
-      if (!stateObj || isUnavailableState(stateObj.state)) {
-        // processing unavailable state
-        if (inState !== undefined && !isUnavailableState(inState)) {
-          // we need to get a unit for a historical non-unavailable entity
-          if (this._preservedUom[index] !== undefined) {
-            // use a preserved unit
-            unit = this._preservedUom[index];
-          } else {
+    if (!entityConfig.entity && this._isStaticValue[index]) {
+      // processing static value
+      unit = getFirstDefinedItem(
+        entityUnit,
+        cardUnit,
+        '',
+      );
+      return unit;
+    }
+
+    // processing entity
+    const entityId = entityConfig.entity;
+    const stateObj = this._hass.states[entityId];
+    if (!stateObj || isUnavailableState(stateObj.state)) {
+      // processing unavailable state
+      if (inState !== undefined && !isUnavailableState(inState)) {
+        // we need to get a unit for a historical non-unavailable entity
+        if (this._preservedUom[index] !== undefined) {
+          // use a preserved unit
+          unit = this._preservedUom[index];
+        } else {
+          // eslint-disable-next-line no-lonely-if
+          if (!attribute) {
+            // unit for a state
             // try using a unit from config & attributes
-            unit = this.config.entities[index].unit
-              || this.config.unit
-              || stateObj && stateObj.attributes.unit_of_measurement
-              || '';
-          }
-        } else {
-          unit = '';
-        }
-        return unit;
-      } else {
-        // processing normal state
-        if (entityUnit !== undefined) {
-          unit = entityUnit;
-        } else if (cardUnit !== undefined) {
-          unit = cardUnit;
-        } else {
-          // retrieving a native unit
-          const { attribute } = this.config.entities[index];
-          if (!attribute || !isObjectAttr(attribute)) {
-            // any cases except an object attribute
-            let parts;
-            if (attribute) {
-              parts = this._hass.formatEntityAttributeValueToParts(
-                stateObj,
-                attribute,
-              );
-            } else {
-              parts = this._hass.formatEntityStateToParts(
-                stateObj,
-              );
-            }
-            const unitPart = parts.find(part => part.type === 'unit');
-            unit = unitPart && unitPart.value;
+            unit = getFirstDefinedItem(
+              entityUnit,
+              cardUnit,
+              (stateObj && stateObj.attributes && stateObj.attributes.unit_of_measurement)
+                || undefined,
+              '',
+            );
           } else {
-            // object attribute - considered as unitless
-            unit = '';
+            unit = getFirstDefinedItem(
+              entityUnit,
+              cardUnit,
+              '',
+            );
           }
         }
-        // preserve a computed unit
-        if (this._preservedUom[index] === undefined) {
-          this._preservedUom[index] = unit || '';
+      } else {
+        // unavailable or undefined state/attribute
+        unit = '';
+      }
+      return unit;
+    }
+
+    // processing normal state
+    // first try to get a unit from a config
+    unit = getFirstDefinedItem(
+      entityUnit,
+      cardUnit,
+    );
+    if (unit === undefined) {
+      // retrieving a native unit
+      if (!attribute || !isObjectAttr(attribute)) {
+        // any cases except an object attribute
+        let parts;
+        if (attribute) {
+          parts = this._hass.formatEntityAttributeValueToParts(
+            stateObj,
+            attribute,
+          );
+        } else {
+          parts = this._hass.formatEntityStateToParts(
+            stateObj,
+          );
         }
-        return (unit || '');
+        const unitPart = parts.find(part => part.type === 'unit');
+        unit = unitPart && unitPart.value;
+      } else {
+        // object attribute - considered as unitless
+        unit = '';
       }
     }
+    // preserve a computed unit
+    if (this._preservedUom[index] === undefined) {
+      this._preservedUom[index] = unit || '';
+    }
+    return (unit || '');
   }
 
   /**
   * Returns a mapped string/number value for a state/attribute or a static_value
-  * @returns {{hideUnit: (boolean|undefined), result: (string|undefined)}
+  * @returns {{hideUnit: boolean|undefined, result: string|undefined}
   * } Object containing mapping results
   * @param {object} stateMapConfig state_map mapping array
   * @param {number|string} inState Value of a state/attribute ("unformatted") or a static_value
@@ -1928,115 +1943,113 @@ export default class MiniGraphCard extends LitElement {
   * (only needed to process a `raw` token)
   */
   _mapState(stateMapConfig, inState, context) {
+    let hideUnit;
+    let result;
     const stateMapArray = stateMapConfig.map;
-    const keepValues = stateMapConfig.keep_values;
+    if (!stateMapArray.length) {
+      return { hideUnit, result }; // undefined
+    }
 
+    const keepValues = stateMapConfig.keep_values;
     const globalHideUnit = stateMapConfig.hide_unit;
     const globalLabel = stateMapConfig.label;
 
-    let hideUnit;
-    let result;
-
-    if (stateMapArray.length > 0) {
-      let stateMap;
-      if (!keepValues) {
-        // strict mode - state_map presumably contains all possible values
-        if (isNumeric(inState, true)) {
-          // float value must be converted to a positive integer
-          let roundedValue = Math.round(Number(inState));
-          roundedValue = Math.max(0, roundedValue);
-          stateMap = stateMapArray[roundedValue];
-        } else {
-          stateMap = stateMapArray.find(state => state.value === inState);
-        }
-
-        // note: no usual need to map the "unavailable" word
-        if (!stateMap && !isUnavailableState(inState)) {
-          log(`value [${inState}] not found in state_map:`
-            + ` [${getStringifiedValue(stateMapArray)}]`);
-        }
+    let stateMap;
+    if (!keepValues) {
+      // strict mode - state_map presumably contains all possible values
+      if (isNumeric(inState, true)) {
+        // float value must be converted to a positive integer
+        let roundedValue = Math.round(Number(inState));
+        roundedValue = Math.max(0, roundedValue);
+        stateMap = stateMapArray[roundedValue];
       } else {
-        // relaxed mode - state_map presumably contains particular values to be "re-labeled"
-        const isCurrentNumeric = isNumeric(inState, true);
-        const currentValue = isCurrentNumeric ? Number(inState) : NaN;
-        stateMap = stateMapArray.find((state) => {
-          if (isCurrentNumeric) {
-            // try to find using min/max
-            if (state.min !== undefined && state.max !== undefined) {
-              // min - bound included, max - bound excluded
-              return currentValue >= state.min && currentValue < state.max;
-            }
-            // try to find using value & tolerance
-            if (isNumeric(state.value, true)) {
-              const numValue = Number(state.value);
-              const tolerance = state.tolerance || 0;
-              // both bounds are included
-              const delta = Math.abs(currentValue - numValue);
-              const roundedDelta = Math.round(delta * 1e12) / 1e12; // drop tiny fraction digits
-              return roundedDelta <= tolerance;
-            }
-            return false; // not found
+        stateMap = stateMapArray.find(state => state.value === inState);
+      }
+
+      // note: no usual need to map the "unavailable" word
+      if (!stateMap && !isUnavailableState(inState)) {
+        log(`value [${inState}] not found in state_map:`
+          + ` [${getStringifiedValue(stateMapArray)}]`);
+      }
+    } else {
+      // relaxed mode - state_map presumably contains particular values to be "re-labeled"
+      const isCurrentNumeric = isNumeric(inState, true);
+      const currentValue = isCurrentNumeric ? Number(inState) : NaN;
+      stateMap = stateMapArray.find((state) => {
+        if (isCurrentNumeric) {
+          // try to find using min/max
+          if (state.min !== undefined && state.max !== undefined) {
+            // min - bound included, max - bound excluded
+            return currentValue >= state.min && currentValue < state.max;
           }
-          return state.value === String(inState);
-        });
-      }
+          // try to find using value & tolerance
+          if (isNumeric(state.value, true)) {
+            const numValue = Number(state.value);
+            const tolerance = state.tolerance || 0;
+            // both bounds are included
+            const delta = Math.abs(currentValue - numValue);
+            const roundedDelta = Math.round(delta * 1e12) / 1e12; // drop tiny fraction digits
+            return roundedDelta <= tolerance;
+          }
+          return false; // not found
+        }
+        return state.value === String(inState);
+      });
+    }
 
-      if (stateMap) {
-        const useHideUnit = stateMap.hide_unit !== undefined
-          ? stateMap.hide_unit
-          : globalHideUnit;
-        if (useHideUnit !== undefined) {
-          hideUnit = !!useHideUnit;
-        }
-        const origin = context && context.origin;
-        if (['axis_primary', 'axis_secondary'].includes(origin)) {
-          hideUnit = true;
-        }
+    if (!stateMap) {
+      return { hideUnit, result }; // undefined
+    }
 
-        let useLabel = stateMap.label;
-        if (useLabel === undefined) {
-          // generate automatically
-          useLabel = (typeof globalLabel === 'string')
-            ? globalLabel
-            : undefined;
-        }
-        if (useLabel !== undefined) {
-          // could be a template - check if tokens are present
-          const hasRaw = useLabel.includes('${raw');
-          const hasValue = useLabel.includes('${value');
-          const hasTolerance = useLabel.includes('${tolerance');
-          const hasMin = useLabel.includes('${min');
-          const hasMax = useLabel.includes('${max');
-          const templateContext = {
-            raw: hasRaw && keepValues === true
-              ? this._processState(inState, context)
-              : '', // always '' for keepValues === false
-            value: hasValue && stateMap.value !== undefined
-              ? stateMap.value
-              : '',
-            tolerance: hasTolerance && keepValues === true
-              ? stateMap.tolerance !== undefined
-                ? String(stateMap.tolerance)
-                : stateMap.value !== undefined
-                  ? '0'
-                  : ''
-              : '', // always '' for keepValues === false
-            min: hasMin && stateMap.min !== undefined && keepValues === true
-              ? String(stateMap.min)
-              : '', // always '' for keepValues === false
-            max: hasMax && stateMap.max !== undefined && keepValues === true
-              ? String(stateMap.max)
-              : '', // always '' for keepValues === false
-          };
-          result = renderSimpleTemplate(useLabel, templateContext);
-        } else {
-          result = stateMap.value !== undefined
-            ? String(stateMap.value)
-            : keepValues === false
-              ? undefined
-              : `${stateMap.min} .. ${stateMap.max}`; // min/max are defined if value is undefined
-        }
-      }
+    const useHideUnit = stateMap.hide_unit !== undefined
+      ? stateMap.hide_unit
+      : globalHideUnit;
+    if (useHideUnit !== undefined) {
+      hideUnit = !!useHideUnit;
+    }
+    const origin = context && context.origin;
+    if (['axis_primary', 'axis_secondary'].includes(origin)) {
+      hideUnit = true;
+    }
+
+    const useLabel = stateMap.label !== undefined
+      ? stateMap.label
+      : globalLabel;
+    if (useLabel !== undefined) {
+      // could be a template - check if tokens are present
+      const hasRaw = useLabel.includes('${raw');
+      const hasValue = useLabel.includes('${value');
+      const hasTolerance = useLabel.includes('${tolerance');
+      const hasMin = useLabel.includes('${min');
+      const hasMax = useLabel.includes('${max');
+      const templateContext = {
+        raw: hasRaw && keepValues === true
+          ? this._processState(inState, context)
+          : '', // always '' for !keepValues
+        value: hasValue && stateMap.value !== undefined
+          ? stateMap.value
+          : '',
+        tolerance: hasTolerance && keepValues === true
+          ? stateMap.tolerance !== undefined
+            ? String(stateMap.tolerance)
+            : stateMap.value !== undefined
+              ? '0'
+              : ''
+          : '', // always '' for !keepValues
+        min: hasMin && stateMap.min !== undefined && keepValues === true
+          ? String(stateMap.min)
+          : '', // always '' for !keepValues
+        max: hasMax && stateMap.max !== undefined && keepValues === true
+          ? String(stateMap.max)
+          : '', // always '' for !keepValues
+      };
+      result = renderSimpleTemplate(useLabel, templateContext);
+    } else {
+      // After checkStateMap(), entries w/o "value" can only exist when keep_values = true
+      // and have "min" and "max" defined
+      result = stateMap.value !== undefined
+        ? String(stateMap.value)
+        : `${stateMap.min} .. ${stateMap.max}`;
     }
 
     return { hideUnit, result };
@@ -2183,7 +2196,7 @@ export default class MiniGraphCard extends LitElement {
 
     if (dec === undefined || Number.isNaN(Number(dec)) || Number.isNaN(Number(state))) {
       // no valid "decimals" settings defined,
-      // or a state is not numerical (like 'unavailable') ->
+      // or a state is not numeric (like 'unavailable') ->
       // use a default accuracy
       if (index >= 0 && !this._isStaticValue[index]) {
         // formatting a state or attribute of an entity
@@ -2605,7 +2618,6 @@ export default class MiniGraphCard extends LitElement {
       entityConfig.attribute ? false : skipInitialState,
       !!entityConfig.attribute,
     );
-    // console.log("hist: fetchedHistory", fetchedHistory);
 
     // just in case
     if (!fetchedHistory || fetchedHistory.length === 0 || fetchedHistory[0].length === 0) {
