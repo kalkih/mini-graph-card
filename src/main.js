@@ -478,7 +478,7 @@ export default class MiniGraphCard extends LitElement {
     if (entity) {
       // Turn off default smoothing for non-numeric entities.
       // Smoothing should be manually turned on in config
-      // in case of addressing a numerical attribute.
+      // in case of addressing a numeric attribute.
       // Warning: this._hass may be undefined by a time of a call -
       // then the method considers all sensors as numeric.
       // Not a big problem since the method is needed in a very rare case
@@ -2196,7 +2196,7 @@ export default class MiniGraphCard extends LitElement {
 
     if (dec === undefined || Number.isNaN(Number(dec)) || Number.isNaN(Number(state))) {
       // no valid "decimals" settings defined,
-      // or a state is not numerical (like 'unavailable') ->
+      // or a state is not numeric (like 'unavailable') ->
       // use a default accuracy
       if (index >= 0 && !this._isStaticValue[index]) {
         // formatting a state or attribute of an entity
