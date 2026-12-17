@@ -17,10 +17,10 @@ const config: any = {
     { entity: 'counter.test' }, // 2
     { entity: 'sun.sun' },
     { entity: 'automation.test' }, // 4
-    { entity: 'sensor.non_numerical' }, // 5
-    { entity: 'sensor.numerical_1' },
-    { entity: 'sensor.numerical_2' },
-    { entity: 'sensor.numerical_3' }, // 8
+    { entity: 'sensor.non_numeric' }, // 5
+    { entity: 'sensor.numeric_1' },
+    { entity: 'sensor.numeric_2' },
+    { entity: 'sensor.numeric_3' }, // 8
     { entity: 'sensor.non_existing' },
     { entity: 'sensor.empty_uom' }, // 10
     { entity: 'sensor.null_state_class' },
