@@ -1,0 +1,1968 @@
+/**
+ * Tests for MiniGraphCard::computeUom().
+ *
+ * The file is disabled (renamed to *.dis) & thus is not used during a build process;
+ * remove the "dis" extension to use it locally in your VSCode devcontainer.
+ */
+
+// @vitest-environment jsdom
+import { expect, describe, it, beforeAll, beforeEach } from 'vitest';
+import MiniGraphCard from '../../src/main';
+import { getIsStaticValue } from '../../src/others';
+import { hass, attachFormatFuncs } from '../common/hass';
+import { getStringifiedValue } from '../../src/utils';
+
+const VALUES: any[] = [
+  undefined,
+  null,
+  123,
+  NaN,
+  Infinity,
+  'abc',
+  '',
+  true,
+  false,
+  {},
+  [],
+];
+
+const IN_STATE: string = '123.456';
+
+const UNIT_GLOBAL: string = 'u_global';
+const UNIT_LOCAL: string = 'u_local';
+const ATTR: string = 'attr';
+
+const ADD_GLOBAL_UNIT = (
+  config: Record<string, any>,
+  unit: string | any,
+) => {
+  return { ...config, unit };
+};
+
+const ADD_LOCAL_KEY = (
+  config: Record<string, any>,
+  index: number,
+  key: string,
+  value: string | any,
+) => {
+  const { entities } = config;
+  entities[index] = { ...entities[index], [key]: value };
+  return { ...config, entities };
+};
+
+describe('MiniGraphCard::computeUom()', () => {
+  let card: MiniGraphCard;
+
+  beforeAll(() => {
+    card = new MiniGraphCard();
+  });
+
+  beforeEach(() => {
+    card._preservedUom = [];
+    card._hass = attachFormatFuncs(hass);
+  });
+
+  describe('entity, state', () => {
+    beforeEach(() => {
+      card.config = {
+        entities: [
+          { entity: 'sensor.numeric_unitless' }, // 0
+          { entity: 'sensor.empty_uom' }, // 1
+          { entity: 'sensor.numeric_1' }, // 2
+        ],
+      };
+      card._isStaticValue = getIsStaticValue((card.config as Record<string, any>).entities);
+    });
+
+    describe('entity, current state = available', () => {
+      describe('entity unitless', () => {
+        const index = 0;
+
+        it('Get empty unit', () => {
+          const result = card.computeUom(index);
+          const expected = '';
+          expect(result).toEqual(expected);
+          expect(card._preservedUom[index]).toEqual(expected);
+        });
+
+        it('Get per-entity config unit', () => {
+          ADD_LOCAL_KEY(card.config, index, 'unit', UNIT_LOCAL);
+          const result = card.computeUom(index);
+          const expected = UNIT_LOCAL;
+          expect(result).toEqual(expected);
+          expect(card._preservedUom[index]).toEqual(expected);
+        });
+
+        it('Get empty per-entity config unit', () => {
+          ADD_LOCAL_KEY(card.config, index, 'unit', '');
+          const result = card.computeUom(index);
+          const expected = '';
+          expect(result).toEqual(expected);
+          expect(card._preservedUom[index]).toEqual(expected);
+        });
+
+        it('Get empty per-entity config unit (2)', () => {
+          ADD_LOCAL_KEY(card.config, index, 'unit', null);
+          const result = card.computeUom(index);
+          const expected = '';
+          expect(result).toEqual(expected);
+          expect(card._preservedUom[index]).toEqual(expected);
+        });
+
+        it('Get global config unit', () => {
+          card.config = ADD_GLOBAL_UNIT(card.config, UNIT_GLOBAL);
+          const result = card.computeUom(index);
+          const expected = UNIT_GLOBAL;
+          expect(result).toEqual(expected);
+          expect(card._preservedUom[index]).toEqual(expected);
+        });
+
+        it('Get empty global config unit', () => {
+          card.config = ADD_GLOBAL_UNIT(card.config, '');
+          const result = card.computeUom(index);
+          const expected = '';
+          expect(result).toEqual(expected);
+          expect(card._preservedUom[index]).toEqual(expected);
+        });
+
+        it('Get empty global config unit (2)', () => {
+          card.config = ADD_GLOBAL_UNIT(card.config, null);
+          const result = card.computeUom(index);
+          const expected = '';
+          expect(result).toEqual(expected);
+          expect(card._preservedUom[index]).toEqual(expected);
+        });
+
+        it('Prefer empty per-entity config on global config unit', () => {
+          card.config = ADD_GLOBAL_UNIT(card.config, UNIT_GLOBAL);
+          card.config = ADD_LOCAL_KEY(card.config, index, 'unit', '');
+          const result = card.computeUom(index);
+          const expected = '';
+          expect(result).toEqual(expected);
+          expect(card._preservedUom[index]).toEqual(expected);
+        });
+
+        it('Get empty global config unit (3)', () => {
+          card.config = ADD_GLOBAL_UNIT(card.config, null);
+          card.config = ADD_LOCAL_KEY(card.config, index, 'unit', null);
+          const result = card.computeUom(index);
+          const expected = '';
+          expect(result).toEqual(expected);
+          expect(card._preservedUom[index]).toEqual(expected);
+        });
+      });
+      /////////////////////
+      describe('entity with unit', () => {
+        const index = 2;
+
+        it('Get own unit', () => {
+          const result = card.computeUom(index);
+          const expected = 'x';
+          expect(result).toEqual(expected);
+          expect(card._preservedUom[index]).toEqual(expected);
+        });
+
+        it('Prefer per-entity config unit', () => {
+          ADD_LOCAL_KEY(card.config, index, 'unit', UNIT_LOCAL);
+          const result = card.computeUom(index);
+          const expected = UNIT_LOCAL;
+          expect(result).toEqual(expected);
+          expect(card._preservedUom[index]).toEqual(expected);
+        });
+
+        it('Prefer empty per-entity config unit', () => {
+          ADD_LOCAL_KEY(card.config, index, 'unit', '');
+          const result = card.computeUom(index);
+          const expected = '';
+          expect(result).toEqual(expected);
+          expect(card._preservedUom[index]).toEqual(expected);
+        });
+
+        it('Fallback to own unit', () => {
+          ADD_LOCAL_KEY(card.config, index, 'unit', null);
+          const result = card.computeUom(index);
+          const expected = 'x';
+          expect(result).toEqual(expected);
+          expect(card._preservedUom[index]).toEqual(expected);
+        });
+
+        it('Get global config unit', () => {
+          card.config = ADD_GLOBAL_UNIT(card.config, UNIT_GLOBAL);
+          const result = card.computeUom(index);
+          const expected = UNIT_GLOBAL;
+          expect(result).toEqual(expected);
+          expect(card._preservedUom[index]).toEqual(expected);
+        });
+
+        it('Get empty global config unit', () => {
+          card.config = ADD_GLOBAL_UNIT(card.config, '');
+          const result = card.computeUom(index);
+          const expected = '';
+          expect(result).toEqual(expected);
+          expect(card._preservedUom[index]).toEqual(expected);
+        });
+
+        it('Fallback to own unit (2)', () => {
+          card.config = ADD_GLOBAL_UNIT(card.config, null);
+          const result = card.computeUom(index);
+          const expected = 'x';
+          expect(result).toEqual(expected);
+          expect(card._preservedUom[index]).toEqual(expected);
+        });
+
+        it('Prefer empty per-entity config on global config unit', () => {
+          card.config = ADD_GLOBAL_UNIT(card.config, UNIT_GLOBAL);
+          card.config = ADD_LOCAL_KEY(card.config, index, 'unit', '');
+          const result = card.computeUom(index);
+          const expected = '';
+          expect(result).toEqual(expected);
+          expect(card._preservedUom[index]).toEqual(expected);
+        });
+
+        it('Fallback to own unit (3)', () => {
+          card.config = ADD_GLOBAL_UNIT(card.config, null);
+          card.config = ADD_LOCAL_KEY(card.config, index, 'unit', null);
+          const result = card.computeUom(index);
+          const expected = 'x';
+          expect(result).toEqual(expected);
+          expect(card._preservedUom[index]).toEqual(expected);
+        });
+      });
+      /////////////////////
+      describe('entity with empty unit', () => {
+        const index = 1;
+
+        it('Get own unit', () => {
+          const result = card.computeUom(index);
+          const expected = '';
+          expect(result).toEqual(expected);
+          expect(card._preservedUom[index]).toEqual(expected);
+        });
+
+        it('Prefer per-entity config unit', () => {
+          ADD_LOCAL_KEY(card.config, index, 'unit', UNIT_LOCAL);
+          const result = card.computeUom(index);
+          const expected = UNIT_LOCAL;
+          expect(result).toEqual(expected);
+          expect(card._preservedUom[index]).toEqual(expected);
+        });
+
+        it('Prefer empty per-entity config unit', () => {
+          ADD_LOCAL_KEY(card.config, index, 'unit', '');
+          const result = card.computeUom(index);
+          const expected = '';
+          expect(result).toEqual(expected);
+          expect(card._preservedUom[index]).toEqual(expected);
+        });
+
+        it('Fallback to own unit', () => {
+          ADD_LOCAL_KEY(card.config, index, 'unit', null);
+          const result = card.computeUom(index);
+          const expected = '';
+          expect(result).toEqual(expected);
+          expect(card._preservedUom[index]).toEqual(expected);
+        });
+
+        it('Get global config unit', () => {
+          card.config = ADD_GLOBAL_UNIT(card.config, UNIT_GLOBAL);
+          const result = card.computeUom(index);
+          const expected = UNIT_GLOBAL;
+          expect(result).toEqual(expected);
+          expect(card._preservedUom[index]).toEqual(expected);
+        });
+
+        it('Get empty global config unit', () => {
+          card.config = ADD_GLOBAL_UNIT(card.config, '');
+          const result = card.computeUom(index);
+          const expected = '';
+          expect(result).toEqual(expected);
+          expect(card._preservedUom[index]).toEqual(expected);
+        });
+
+        it('Fallback to own unit (2)', () => {
+          card.config = ADD_GLOBAL_UNIT(card.config, null);
+          const result = card.computeUom(index);
+          const expected = '';
+          expect(result).toEqual(expected);
+          expect(card._preservedUom[index]).toEqual(expected);
+        });
+
+        it('Prefer empty per-entity config on global config unit', () => {
+          card.config = ADD_GLOBAL_UNIT(card.config, UNIT_GLOBAL);
+          card.config = ADD_LOCAL_KEY(card.config, index, 'unit', '');
+          const result = card.computeUom(index);
+          const expected = '';
+          expect(result).toEqual(expected);
+          expect(card._preservedUom[index]).toEqual(expected);
+        });
+
+        it('Fallback to own unit (3)', () => {
+          card.config = ADD_GLOBAL_UNIT(card.config, null);
+          card.config = ADD_LOCAL_KEY(card.config, index, 'unit', null);
+          const result = card.computeUom(index);
+          const expected = '';
+          expect(result).toEqual(expected);
+          expect(card._preservedUom[index]).toEqual(expected);
+        });
+      });
+    });
+
+    describe('entity, current state = unavailable or !stateObj', () => {
+      for (let caseIndex = 0; caseIndex < 2; caseIndex += 1) {
+        const descrCase = caseIndex === 0
+          ? 'stateObj = undefined'
+          : 'state = unavailable';
+        describe(descrCase, () => {
+          beforeEach(() => {
+            const {
+              'sensor.numeric_1': stateObj1,
+              'sensor.numeric_unitless': stateObj2,
+              'sensor.empty_uom': stateObj3,
+              ...restStates
+            } = hass.states;
+            if (caseIndex === 0) {
+              card._hass = attachFormatFuncs({
+                ...hass,
+                states: restStates,
+              });
+            } else {
+              const newStates = {
+                'sensor.numeric_1': {...stateObj1, state: 'unavailable' },
+                'sensor.numeric_unitless': {...stateObj2, state: 'unavailable' },
+                'sensor.empty_uom': {...stateObj3, state: 'unavailable' },
+                ...restStates,
+              };
+              card._hass = attachFormatFuncs({
+                ...hass,
+                states: newStates,
+              });
+            }
+            card._preservedUom = ['u10', 'u11', 'u12'];
+          });
+
+          for (let inStateIndex = 0; inStateIndex < 3; inStateIndex += 1) {
+            // inState: 0 - undefined, 1 - `unavailable`, 2 - IN_STATE
+            const inState = inStateIndex === 0
+              ? undefined
+              : inStateIndex === 1
+                ? 'unavailable'
+                : IN_STATE;
+            describe(`inState = ${inState}`, () => {
+              for (let preservedUomIndex = 0;
+                (preservedUomIndex < 2 && inStateIndex === 2) || (preservedUomIndex < 1 && inStateIndex < 2);
+                preservedUomIndex += 1) {
+                // preservedUom: 0 - defined, 1 - undefined
+                let descrPreservedUom;
+                if (inStateIndex === 2) {
+                  if (preservedUomIndex === 0) {
+                    descrPreservedUom = 'preservedUom - defined';
+                  } else {
+                    descrPreservedUom = 'preservedUom - undefined';
+                  }
+                } else {
+                  descrPreservedUom = 'preservedUom - not processed';
+                }
+                describe(descrPreservedUom, () => {
+                  beforeEach(() => {
+                    if (inStateIndex === 2) {
+                      if (preservedUomIndex === 0) {
+                        card._preservedUom = ['presU0', 'presU1', 'presU2'];
+                      } else {
+                        card._preservedUom = [];
+                      }
+                    }
+                  });
+
+                  describe('entity unitless', () => {
+                    const index = 0;
+
+                    it('Get empty unit', () => {
+                      const result = card.computeUom(index, inState);
+                      const expected = inStateIndex !== 2
+                        ? ''
+                        : preservedUomIndex === 0
+                          ? `presU${index}`
+                          : '';
+                      expect(result).toEqual(expected);
+                      const expectedPreserved = inStateIndex === 2
+                        ? preservedUomIndex === 0
+                          ? `presU${index}`
+                          : undefined
+                        : `u${10 + index}`;
+                      expect(card._preservedUom[index]).toEqual(expectedPreserved);
+                    });
+
+                    it('Get per-entity config unit', () => {
+                      ADD_LOCAL_KEY(card.config, index, 'unit', UNIT_LOCAL);
+                      const result = card.computeUom(index, inState);
+                      const expected = inStateIndex !== 2
+                        ? ''
+                        : preservedUomIndex === 0
+                          ? `presU${index}`
+                          : UNIT_LOCAL;
+                      expect(result).toEqual(expected);
+                      const expectedPreserved = inStateIndex === 2
+                        ? preservedUomIndex === 0
+                          ? `presU${index}`
+                          : undefined
+                        : `u${10 + index}`;
+                      expect(card._preservedUom[index]).toEqual(expectedPreserved);
+                    });
+
+                    it('Get empty per-entity config unit', () => {
+                      ADD_LOCAL_KEY(card.config, index, 'unit', '');
+                      const result = card.computeUom(index, inState);
+                      const expected = inStateIndex !== 2
+                        ? ''
+                        : preservedUomIndex === 0
+                          ? `presU${index}`
+                          : '';
+                      expect(result).toEqual(expected);
+                      const expectedPreserved = inStateIndex === 2
+                        ? preservedUomIndex === 0
+                          ? `presU${index}`
+                          : undefined
+                        : `u${10 + index}`;
+                      expect(card._preservedUom[index]).toEqual(expectedPreserved);
+                    });
+
+                    it('Get empty per-entity config unit (2)', () => {
+                      ADD_LOCAL_KEY(card.config, index, 'unit', null);
+                      const result = card.computeUom(index, inState);
+                      const expected = inStateIndex !== 2
+                        ? ''
+                        : preservedUomIndex === 0
+                          ? `presU${index}`
+                          : '';
+                      expect(result).toEqual(expected);
+                      const expectedPreserved = inStateIndex === 2
+                        ? preservedUomIndex === 0
+                          ? `presU${index}`
+                          : undefined
+                        : `u${10 + index}`;
+                      expect(card._preservedUom[index]).toEqual(expectedPreserved);
+                    });
+
+                    it('Get global config unit', () => {
+                      card.config = ADD_GLOBAL_UNIT(card.config, UNIT_GLOBAL);
+                      const result = card.computeUom(index, inState);
+                      const expected = inStateIndex !== 2
+                        ? ''
+                        : preservedUomIndex === 0
+                          ? `presU${index}`
+                          : UNIT_GLOBAL;
+                      expect(result).toEqual(expected);
+                      const expectedPreserved = inStateIndex === 2
+                        ? preservedUomIndex === 0
+                          ? `presU${index}`
+                          : undefined
+                        : `u${10 + index}`;
+                      expect(card._preservedUom[index]).toEqual(expectedPreserved);
+                    });
+
+                    it('Get empty global config unit', () => {
+                      card.config = ADD_GLOBAL_UNIT(card.config, '');
+                      const result = card.computeUom(index, inState);
+                      const expected = inStateIndex !== 2
+                        ? ''
+                        : preservedUomIndex === 0
+                          ? `presU${index}`
+                          : '';
+                      expect(result).toEqual(expected);
+                      const expectedPreserved = inStateIndex === 2
+                        ? preservedUomIndex === 0
+                          ? `presU${index}`
+                          : undefined
+                        : `u${10 + index}`;
+                      expect(card._preservedUom[index]).toEqual(expectedPreserved);
+                    });
+
+                    it('Get empty global config unit (2)', () => {
+                      card.config = ADD_GLOBAL_UNIT(card.config, null);
+                      const result = card.computeUom(index, inState);
+                      const expected = inStateIndex !== 2
+                        ? ''
+                        : preservedUomIndex === 0
+                          ? `presU${index}`
+                          : '';
+                      expect(result).toEqual(expected);
+                      const expectedPreserved = inStateIndex === 2
+                        ? preservedUomIndex === 0
+                          ? `presU${index}`
+                          : undefined
+                        : `u${10 + index}`;
+                      expect(card._preservedUom[index]).toEqual(expectedPreserved);
+                    });
+
+                    it('Prefer empty per-entity config on global config unit', () => {
+                      card.config = ADD_GLOBAL_UNIT(card.config, UNIT_GLOBAL);
+                      card.config = ADD_LOCAL_KEY(card.config, index, 'unit', '');
+                      const result = card.computeUom(index, inState);
+                      const expected = inStateIndex !== 2
+                        ? ''
+                        : preservedUomIndex === 0
+                          ? `presU${index}`
+                          : '';
+                      expect(result).toEqual(expected);
+                      const expectedPreserved = inStateIndex === 2
+                        ? preservedUomIndex === 0
+                          ? `presU${index}`
+                          : undefined
+                        : `u${10 + index}`;
+                      expect(card._preservedUom[index]).toEqual(expectedPreserved);
+                    });
+
+                    it('Get empty global config unit (3)', () => {
+                      card.config = ADD_GLOBAL_UNIT(card.config, null);
+                      card.config = ADD_LOCAL_KEY(card.config, index, 'unit', null);
+                      const result = card.computeUom(index, inState);
+                      const expected = inStateIndex !== 2
+                        ? ''
+                        : preservedUomIndex === 0
+                          ? `presU${index}`
+                          : '';
+                      expect(result).toEqual(expected);
+                      const expectedPreserved = inStateIndex === 2
+                        ? preservedUomIndex === 0
+                          ? `presU${index}`
+                          : undefined
+                        : `u${10 + index}`;
+                      expect(card._preservedUom[index]).toEqual(expectedPreserved);
+                    });
+                  });
+                  /////////////////////
+                  describe('entity with unit', () => {
+                    const index = 2;
+
+                    it('Get own unit', () => {
+                      const result = card.computeUom(index, inState);
+                      const expected = inStateIndex !== 2
+                        ? ''
+                        : preservedUomIndex === 0
+                          ? `presU${index}`
+                          : caseIndex === 0
+                            ? ''
+                            : 'x';
+                      expect(result).toEqual(expected);
+                      const expectedPreserved = inStateIndex === 2
+                        ? preservedUomIndex === 0
+                          ? `presU${index}`
+                          : undefined
+                        : `u${10 + index}`;
+                      expect(card._preservedUom[index]).toEqual(expectedPreserved);
+                    });
+
+                    it('Prefer per-entity config unit', () => {
+                      ADD_LOCAL_KEY(card.config, index, 'unit', UNIT_LOCAL);
+                      const result = card.computeUom(index, inState);
+                      const expected = inStateIndex !== 2
+                        ? ''
+                        : preservedUomIndex === 0
+                          ? `presU${index}`
+                          : UNIT_LOCAL;
+                      expect(result).toEqual(expected);
+                      const expectedPreserved = inStateIndex === 2
+                        ? preservedUomIndex === 0
+                          ? `presU${index}`
+                          : undefined
+                        : `u${10 + index}`;
+                      expect(card._preservedUom[index]).toEqual(expectedPreserved);
+                    });
+
+                    it('Prefer empty per-entity config unit', () => {
+                      ADD_LOCAL_KEY(card.config, index, 'unit', '');
+                      const result = card.computeUom(index, inState);
+                      const expected = inStateIndex !== 2
+                        ? ''
+                        : preservedUomIndex === 0
+                          ? `presU${index}`
+                          : '';
+                      expect(result).toEqual(expected);
+                      const expectedPreserved = inStateIndex === 2
+                        ? preservedUomIndex === 0
+                          ? `presU${index}`
+                          : undefined
+                        : `u${10 + index}`;
+                      expect(card._preservedUom[index]).toEqual(expectedPreserved);
+                    });
+
+                    it('Fallback to own unit', () => {
+                      ADD_LOCAL_KEY(card.config, index, 'unit', null);
+                      const result = card.computeUom(index, inState);
+                      const expected = inStateIndex !== 2
+                        ? ''
+                        : preservedUomIndex === 0
+                          ? `presU${index}`
+                          : caseIndex === 0
+                            ? ''
+                            : 'x';
+                      expect(result).toEqual(expected);
+                      const expectedPreserved = inStateIndex === 2
+                        ? preservedUomIndex === 0
+                          ? `presU${index}`
+                          : undefined
+                        : `u${10 + index}`;
+                      expect(card._preservedUom[index]).toEqual(expectedPreserved);
+                    });
+
+                    it('Get global config unit', () => {
+                      card.config = ADD_GLOBAL_UNIT(card.config, UNIT_GLOBAL);
+                      const result = card.computeUom(index, inState);
+                      const expected = inStateIndex !== 2
+                        ? ''
+                        : preservedUomIndex === 0
+                          ? `presU${index}`
+                          : UNIT_GLOBAL;
+                      expect(result).toEqual(expected);
+                      const expectedPreserved = inStateIndex === 2
+                        ? preservedUomIndex === 0
+                          ? `presU${index}`
+                          : undefined
+                        : `u${10 + index}`;
+                      expect(card._preservedUom[index]).toEqual(expectedPreserved);
+                    });
+
+                    it('Get empty global config unit', () => {
+                      card.config = ADD_GLOBAL_UNIT(card.config, '');
+                      const result = card.computeUom(index, inState);
+                      const expected = inStateIndex !== 2
+                        ? ''
+                        : preservedUomIndex === 0
+                          ? `presU${index}`
+                          : '';
+                      expect(result).toEqual(expected);
+                      const expectedPreserved = inStateIndex === 2
+                        ? preservedUomIndex === 0
+                          ? `presU${index}`
+                          : undefined
+                        : `u${10 + index}`;
+                      expect(card._preservedUom[index]).toEqual(expectedPreserved);
+                    });
+
+                    it('Fallback to own unit (2)', () => {
+                      card.config = ADD_GLOBAL_UNIT(card.config, null);
+                      const result = card.computeUom(index, inState);
+                      const expected = inStateIndex !== 2
+                        ? ''
+                        : preservedUomIndex === 0
+                          ? `presU${index}`
+                          : caseIndex === 0
+                            ? ''
+                            : 'x';
+                      expect(result).toEqual(expected);
+                      const expectedPreserved = inStateIndex === 2
+                        ? preservedUomIndex === 0
+                          ? `presU${index}`
+                          : undefined
+                        : `u${10 + index}`;
+                      expect(card._preservedUom[index]).toEqual(expectedPreserved);
+                    });
+
+                    it('Prefer empty per-entity config on global config unit', () => {
+                      card.config = ADD_GLOBAL_UNIT(card.config, UNIT_GLOBAL);
+                      card.config = ADD_LOCAL_KEY(card.config, index, 'unit', '');
+                      const result = card.computeUom(index, inState);
+                      const expected = inStateIndex !== 2
+                        ? ''
+                        : preservedUomIndex === 0
+                          ? `presU${index}`
+                          : '';
+                      expect(result).toEqual(expected);
+                      const expectedPreserved = inStateIndex === 2
+                        ? preservedUomIndex === 0
+                          ? `presU${index}`
+                          : undefined
+                        : `u${10 + index}`;
+                      expect(card._preservedUom[index]).toEqual(expectedPreserved);
+                    });
+
+                    it('Fallback to own unit (3)', () => {
+                      card.config = ADD_GLOBAL_UNIT(card.config, null);
+                      card.config = ADD_LOCAL_KEY(card.config, index, 'unit', null);
+                      const result = card.computeUom(index, inState);
+                      const expected = inStateIndex !== 2
+                        ? ''
+                        : preservedUomIndex === 0
+                          ? `presU${index}`
+                          : caseIndex === 0
+                            ? ''
+                            : 'x';
+                      expect(result).toEqual(expected);
+                      const expectedPreserved = inStateIndex === 2
+                        ? preservedUomIndex === 0
+                          ? `presU${index}`
+                          : undefined
+                        : `u${10 + index}`;
+                      expect(card._preservedUom[index]).toEqual(expectedPreserved);
+                    });
+                  });
+                  /////////////////////
+                  describe('entity with empty unit', () => {
+                    const index = 1;
+
+                    it('Get own unit', () => {
+                      const result = card.computeUom(index, inState);
+                      const expected = inStateIndex !== 2
+                        ? ''
+                        : preservedUomIndex === 0
+                          ? `presU${index}`
+                          : '';
+                      expect(result).toEqual(expected);
+                      const expectedPreserved = inStateIndex === 2
+                        ? preservedUomIndex === 0
+                          ? `presU${index}`
+                          : undefined
+                        : `u${10 + index}`;
+                      expect(card._preservedUom[index]).toEqual(expectedPreserved);
+                    });
+
+                    it('Prefer per-entity config unit', () => {
+                      ADD_LOCAL_KEY(card.config, index, 'unit', UNIT_LOCAL);
+                      const result = card.computeUom(index, inState);
+                      const expected = inStateIndex !== 2
+                        ? ''
+                        : preservedUomIndex === 0
+                          ? `presU${index}`
+                          : UNIT_LOCAL;
+                      expect(result).toEqual(expected);
+                      const expectedPreserved = inStateIndex === 2
+                        ? preservedUomIndex === 0
+                          ? `presU${index}`
+                          : undefined
+                        : `u${10 + index}`;
+                      expect(card._preservedUom[index]).toEqual(expectedPreserved);
+                    });
+
+                    it('Prefer empty per-entity config unit', () => {
+                      ADD_LOCAL_KEY(card.config, index, 'unit', '');
+                      const result = card.computeUom(index, inState);
+                      const expected = inStateIndex !== 2
+                        ? ''
+                        : preservedUomIndex === 0
+                          ? `presU${index}`
+                          : '';
+                      expect(result).toEqual(expected);
+                      const expectedPreserved = inStateIndex === 2
+                        ? preservedUomIndex === 0
+                          ? `presU${index}`
+                          : undefined
+                        : `u${10 + index}`;
+                      expect(card._preservedUom[index]).toEqual(expectedPreserved);
+                    });
+
+                    it('Fallback to own unit', () => {
+                      ADD_LOCAL_KEY(card.config, index, 'unit', null);
+                      const result = card.computeUom(index, inState);
+                      const expected = inStateIndex !== 2
+                        ? ''
+                        : preservedUomIndex === 0
+                          ? `presU${index}`
+                          : '';
+                      expect(result).toEqual(expected);
+                      const expectedPreserved = inStateIndex === 2
+                        ? preservedUomIndex === 0
+                          ? `presU${index}`
+                          : undefined
+                        : `u${10 + index}`;
+                      expect(card._preservedUom[index]).toEqual(expectedPreserved);
+                    });
+
+                    it('Get global config unit', () => {
+                      card.config = ADD_GLOBAL_UNIT(card.config, UNIT_GLOBAL);
+                      const result = card.computeUom(index, inState);
+                      const expected = inStateIndex !== 2
+                        ? ''
+                        : preservedUomIndex === 0
+                          ? `presU${index}`
+                          : UNIT_GLOBAL;
+                      expect(result).toEqual(expected);
+                      const expectedPreserved = inStateIndex === 2
+                        ? preservedUomIndex === 0
+                          ? `presU${index}`
+                          : undefined
+                        : `u${10 + index}`;
+                      expect(card._preservedUom[index]).toEqual(expectedPreserved);
+                    });
+
+                    it('Get empty global config unit', () => {
+                      card.config = ADD_GLOBAL_UNIT(card.config, '');
+                      const result = card.computeUom(index, inState);
+                      const expected = inStateIndex !== 2
+                        ? ''
+                        : preservedUomIndex === 0
+                          ? `presU${index}`
+                          : '';
+                      expect(result).toEqual(expected);
+                      const expectedPreserved = inStateIndex === 2
+                        ? preservedUomIndex === 0
+                          ? `presU${index}`
+                          : undefined
+                        : `u${10 + index}`;
+                      expect(card._preservedUom[index]).toEqual(expectedPreserved);
+                    });
+
+                    it('Fallback to own unit (2)', () => {
+                      card.config = ADD_GLOBAL_UNIT(card.config, null);
+                      const result = card.computeUom(index, inState);
+                      const expected = inStateIndex !== 2
+                        ? ''
+                        : preservedUomIndex === 0
+                          ? `presU${index}`
+                          : '';
+                      expect(result).toEqual(expected);
+                      const expectedPreserved = inStateIndex === 2
+                        ? preservedUomIndex === 0
+                          ? `presU${index}`
+                          : undefined
+                        : `u${10 + index}`;
+                      expect(card._preservedUom[index]).toEqual(expectedPreserved);
+                    });
+
+                    it('Prefer empty per-entity config on global config unit', () => {
+                      card.config = ADD_GLOBAL_UNIT(card.config, UNIT_GLOBAL);
+                      card.config = ADD_LOCAL_KEY(card.config, index, 'unit', '');
+                      const result = card.computeUom(index, inState);
+                      const expected = inStateIndex !== 2
+                        ? ''
+                        : preservedUomIndex === 0
+                          ? `presU${index}`
+                          : '';
+                      expect(result).toEqual(expected);
+                      const expectedPreserved = inStateIndex === 2
+                        ? preservedUomIndex === 0
+                          ? `presU${index}`
+                          : undefined
+                        : `u${10 + index}`;
+                      expect(card._preservedUom[index]).toEqual(expectedPreserved);
+                    });
+
+                    it('Fallback to own unit (3)', () => {
+                      card.config = ADD_GLOBAL_UNIT(card.config, null);
+                      card.config = ADD_LOCAL_KEY(card.config, index, 'unit', null);
+                      const result = card.computeUom(index, inState);
+                      const expected = inStateIndex !== 2
+                        ? ''
+                        : preservedUomIndex === 0
+                          ? `presU${index}`
+                          : '';
+                      expect(result).toEqual(expected);
+                      const expectedPreserved = inStateIndex === 2
+                        ? preservedUomIndex === 0
+                          ? `presU${index}`
+                          : undefined
+                        : `u${10 + index}`;
+                      expect(card._preservedUom[index]).toEqual(expectedPreserved);
+                    });
+                  });
+                });
+              }
+            });
+          }
+        });
+      }
+    });
+  });
+  /////////////////////
+  describe('entity, attribute', () => {
+    beforeEach(() => {
+      card.config = {
+        entities: [
+          { entity: 'sensor.attribute', attribute: ATTR }, // 0
+          { entity: 'sensor.attribute_with_empty_uom', attribute: ATTR }, // 1
+          { entity: 'sensor.attribute_with_uom', attribute: ATTR }, // 2
+          { entity: 'sensor.attribute_object', attribute: `attr_obj.${ATTR}` }, // 3
+        ],
+      };
+      card._isStaticValue = getIsStaticValue((card.config as Record<string, any>).entities);
+    });
+
+    describe('attribute, current state = available', () => {
+      describe('attribute unitless', () => {
+        const index = 0;
+
+        it('Get empty unit', () => {
+          const result = card.computeUom(index);
+          const expected = '';
+          expect(result).toEqual(expected);
+          expect(card._preservedUom[index]).toEqual(expected);
+        });
+
+        it('Get per-entity config unit', () => {
+          ADD_LOCAL_KEY(card.config, index, 'unit', UNIT_LOCAL);
+          const result = card.computeUom(index);
+          const expected = UNIT_LOCAL;
+          expect(result).toEqual(expected);
+          expect(card._preservedUom[index]).toEqual(expected);
+        });
+
+        it('Get empty per-entity config unit', () => {
+          ADD_LOCAL_KEY(card.config, index, 'unit', '');
+          const result = card.computeUom(index);
+          const expected = '';
+          expect(result).toEqual(expected);
+          expect(card._preservedUom[index]).toEqual(expected);
+        });
+
+        it('Get empty per-entity config unit (2)', () => {
+          ADD_LOCAL_KEY(card.config, index, 'unit', null);
+          const result = card.computeUom(index);
+          const expected = '';
+          expect(result).toEqual(expected);
+          expect(card._preservedUom[index]).toEqual(expected);
+        });
+
+        it('Get global config unit', () => {
+          card.config = ADD_GLOBAL_UNIT(card.config, UNIT_GLOBAL);
+          const result = card.computeUom(index);
+          const expected = UNIT_GLOBAL;
+          expect(result).toEqual(expected);
+          expect(card._preservedUom[index]).toEqual(expected);
+        });
+
+        it('Get empty global config unit', () => {
+          card.config = ADD_GLOBAL_UNIT(card.config, '');
+          const result = card.computeUom(index);
+          const expected = '';
+          expect(result).toEqual(expected);
+          expect(card._preservedUom[index]).toEqual(expected);
+        });
+
+        it('Get empty global config unit (2)', () => {
+          card.config = ADD_GLOBAL_UNIT(card.config, null);
+          const result = card.computeUom(index);
+          const expected = '';
+          expect(result).toEqual(expected);
+          expect(card._preservedUom[index]).toEqual(expected);
+        });
+
+        it('Prefer empty per-entity config on global config unit', () => {
+          card.config = ADD_GLOBAL_UNIT(card.config, UNIT_GLOBAL);
+          card.config = ADD_LOCAL_KEY(card.config, index, 'unit', '');
+          const result = card.computeUom(index);
+          const expected = '';
+          expect(result).toEqual(expected);
+          expect(card._preservedUom[index]).toEqual(expected);
+        });
+
+        it('Get empty global config unit (3)', () => {
+          card.config = ADD_GLOBAL_UNIT(card.config, null);
+          card.config = ADD_LOCAL_KEY(card.config, index, 'unit', null);
+          const result = card.computeUom(index);
+          const expected = '';
+          expect(result).toEqual(expected);
+          expect(card._preservedUom[index]).toEqual(expected);
+        });
+      });
+      /////////////////////
+      describe('attribute with unit', () => {
+        const index = 2;
+
+        it('Get own unit', () => {
+          const result = card.computeUom(index);
+          const expected = 'uom';
+          expect(result).toEqual(expected);
+          expect(card._preservedUom[index]).toEqual(expected);
+        });
+
+        it('Prefer per-entity config unit', () => {
+          ADD_LOCAL_KEY(card.config, index, 'unit', UNIT_LOCAL);
+          const result = card.computeUom(index);
+          const expected = UNIT_LOCAL;
+          expect(result).toEqual(expected);
+          expect(card._preservedUom[index]).toEqual(expected);
+        });
+
+        it('Prefer empty per-entity config unit', () => {
+          ADD_LOCAL_KEY(card.config, index, 'unit', '');
+          const result = card.computeUom(index);
+          const expected = '';
+          expect(result).toEqual(expected);
+          expect(card._preservedUom[index]).toEqual(expected);
+        });
+
+        it('Fallback to own unit', () => {
+          ADD_LOCAL_KEY(card.config, index, 'unit', null);
+          const result = card.computeUom(index);
+          const expected = 'uom';
+          expect(result).toEqual(expected);
+          expect(card._preservedUom[index]).toEqual(expected);
+        });
+
+        it('Get global config unit', () => {
+          card.config = ADD_GLOBAL_UNIT(card.config, UNIT_GLOBAL);
+          const result = card.computeUom(index);
+          const expected = UNIT_GLOBAL;
+          expect(result).toEqual(expected);
+          expect(card._preservedUom[index]).toEqual(expected);
+        });
+
+        it('Get empty global config unit', () => {
+          card.config = ADD_GLOBAL_UNIT(card.config, '');
+          const result = card.computeUom(index);
+          const expected = '';
+          expect(result).toEqual(expected);
+          expect(card._preservedUom[index]).toEqual(expected);
+        });
+
+        it('Fallback to own unit (2)', () => {
+          card.config = ADD_GLOBAL_UNIT(card.config, null);
+          const result = card.computeUom(index);
+          const expected = 'uom';
+          expect(result).toEqual(expected);
+          expect(card._preservedUom[index]).toEqual(expected);
+        });
+
+        it('Prefer empty per-entity config on global config unit', () => {
+          card.config = ADD_GLOBAL_UNIT(card.config, UNIT_GLOBAL);
+          card.config = ADD_LOCAL_KEY(card.config, index, 'unit', '');
+          const result = card.computeUom(index);
+          const expected = '';
+          expect(result).toEqual(expected);
+          expect(card._preservedUom[index]).toEqual(expected);
+        });
+
+        it('Fallback to own unit (3)', () => {
+          card.config = ADD_GLOBAL_UNIT(card.config, null);
+          card.config = ADD_LOCAL_KEY(card.config, index, 'unit', null);
+          const result = card.computeUom(index);
+          const expected = 'uom';
+          expect(result).toEqual(expected);
+          expect(card._preservedUom[index]).toEqual(expected);
+        });
+      });
+      ///////////////////
+      describe('attribute with empty unit', () => {
+        const index = 1;
+
+        it('Get own unit', () => {
+          const result = card.computeUom(index);
+          const expected = '';
+          expect(result).toEqual(expected);
+          expect(card._preservedUom[index]).toEqual(expected);
+        });
+
+        it('Prefer per-entity config unit', () => {
+          ADD_LOCAL_KEY(card.config, index, 'unit', UNIT_LOCAL);
+          const result = card.computeUom(index);
+          const expected = UNIT_LOCAL;
+          expect(result).toEqual(expected);
+          expect(card._preservedUom[index]).toEqual(expected);
+        });
+
+        it('Prefer empty per-entity config unit', () => {
+          ADD_LOCAL_KEY(card.config, index, 'unit', '');
+          const result = card.computeUom(index);
+          const expected = '';
+          expect(result).toEqual(expected);
+          expect(card._preservedUom[index]).toEqual(expected);
+        });
+
+        it('Fallback to own unit', () => {
+          ADD_LOCAL_KEY(card.config, index, 'unit', null);
+          const result = card.computeUom(index);
+          const expected = '';
+          expect(result).toEqual(expected);
+          expect(card._preservedUom[index]).toEqual(expected);
+        });
+
+        it('Get global config unit', () => {
+          card.config = ADD_GLOBAL_UNIT(card.config, UNIT_GLOBAL);
+          const result = card.computeUom(index);
+          const expected = UNIT_GLOBAL;
+          expect(result).toEqual(expected);
+          expect(card._preservedUom[index]).toEqual(expected);
+        });
+
+        it('Get empty global config unit', () => {
+          card.config = ADD_GLOBAL_UNIT(card.config, '');
+          const result = card.computeUom(index);
+          const expected = '';
+          expect(result).toEqual(expected);
+          expect(card._preservedUom[index]).toEqual(expected);
+        });
+
+        it('Fallback to own unit (2)', () => {
+          card.config = ADD_GLOBAL_UNIT(card.config, null);
+          const result = card.computeUom(index);
+          const expected = '';
+          expect(result).toEqual(expected);
+          expect(card._preservedUom[index]).toEqual(expected);
+        });
+
+        it('Prefer empty per-entity config on global config unit', () => {
+          card.config = ADD_GLOBAL_UNIT(card.config, UNIT_GLOBAL);
+          card.config = ADD_LOCAL_KEY(card.config, index, 'unit', '');
+          const result = card.computeUom(index);
+          const expected = '';
+          expect(result).toEqual(expected);
+          expect(card._preservedUom[index]).toEqual(expected);
+        });
+
+        it('Fallback to own unit (3)', () => {
+          card.config = ADD_GLOBAL_UNIT(card.config, null);
+          card.config = ADD_LOCAL_KEY(card.config, index, 'unit', null);
+          const result = card.computeUom(index);
+          const expected = '';
+          expect(result).toEqual(expected);
+          expect(card._preservedUom[index]).toEqual(expected);
+        });
+      });
+      ///////////////////
+      describe('object attribute', () => {
+        const index = 3;
+
+        it('Get own unit', () => {
+          const result = card.computeUom(index);
+          const expected = '';
+          expect(result).toEqual(expected);
+          expect(card._preservedUom[index]).toEqual(expected);
+        });
+
+        it('Prefer per-entity config unit', () => {
+          ADD_LOCAL_KEY(card.config, index, 'unit', UNIT_LOCAL);
+          const result = card.computeUom(index);
+          const expected = UNIT_LOCAL;
+          expect(result).toEqual(expected);
+          expect(card._preservedUom[index]).toEqual(expected);
+        });
+
+        it('Prefer empty per-entity config unit', () => {
+          ADD_LOCAL_KEY(card.config, index, 'unit', '');
+          const result = card.computeUom(index);
+          const expected = '';
+          expect(result).toEqual(expected);
+          expect(card._preservedUom[index]).toEqual(expected);
+        });
+
+        it('Fallback to own unit', () => {
+          ADD_LOCAL_KEY(card.config, index, 'unit', null);
+          const result = card.computeUom(index);
+          const expected = '';
+          expect(result).toEqual(expected);
+          expect(card._preservedUom[index]).toEqual(expected);
+        });
+
+        it('Get global config unit', () => {
+          card.config = ADD_GLOBAL_UNIT(card.config, UNIT_GLOBAL);
+          const result = card.computeUom(index);
+          const expected = UNIT_GLOBAL;
+          expect(result).toEqual(expected);
+          expect(card._preservedUom[index]).toEqual(expected);
+        });
+
+        it('Get empty global config unit', () => {
+          card.config = ADD_GLOBAL_UNIT(card.config, '');
+          const result = card.computeUom(index);
+          const expected = '';
+          expect(result).toEqual(expected);
+          expect(card._preservedUom[index]).toEqual(expected);
+        });
+
+        it('Fallback to own unit (2)', () => {
+          card.config = ADD_GLOBAL_UNIT(card.config, null);
+          const result = card.computeUom(index);
+          const expected = '';
+          expect(result).toEqual(expected);
+          expect(card._preservedUom[index]).toEqual(expected);
+        });
+
+        it('Prefer empty per-entity config on global config unit', () => {
+          card.config = ADD_GLOBAL_UNIT(card.config, UNIT_GLOBAL);
+          card.config = ADD_LOCAL_KEY(card.config, index, 'unit', '');
+          const result = card.computeUom(index);
+          const expected = '';
+          expect(result).toEqual(expected);
+          expect(card._preservedUom[index]).toEqual(expected);
+        });
+
+        it('Fallback to own unit (3)', () => {
+          card.config = ADD_GLOBAL_UNIT(card.config, null);
+          card.config = ADD_LOCAL_KEY(card.config, index, 'unit', null);
+          const result = card.computeUom(index);
+          const expected = '';
+          expect(result).toEqual(expected);
+          expect(card._preservedUom[index]).toEqual(expected);
+        });
+      });
+    });
+
+    describe('attribute, current state = unavailable or !stateObj', () => {
+      for (let caseIndex = 0; caseIndex < 2; caseIndex += 1) {
+        const descrCase = caseIndex === 0
+          ? 'stateObj = undefined'
+          : 'state = unavailable';
+        describe(descrCase, () => {
+          beforeEach(() => {
+            const {
+              'sensor.attribute': stateObj1,
+              'sensor.attribute_with_empty_uom': stateObj2,
+              'sensor.attribute_with_uom': stateObj3,
+              'sensor.attribute_object': stateObj4,
+              ...restStates
+            } = hass.states;
+            if (caseIndex === 0) {
+              card._hass = attachFormatFuncs({
+                ...hass,
+                states: restStates,
+              });
+            } else {
+              const newStates = {
+                'sensor.attribute': {...stateObj1, state: 'unavailable' },
+                'sensor.attribute_with_empty_uom': {...stateObj2, state: 'unavailable' },
+                'sensor.attribute_with_uom': {...stateObj3, state: 'unavailable' },
+                'sensor.attribute_object': {...stateObj4, state: 'unavailable' },
+                ...restStates,
+              };
+              card._hass = attachFormatFuncs({
+                ...hass,
+                states: newStates,
+              });
+            }
+            card._preservedUom = ['u20', 'u21', 'u22', 'u23'];
+          });
+
+          for (let inStateIndex = 0; inStateIndex < 3; inStateIndex += 1) {
+            // inState: 0 - undefined, 1 - `unavailable`, 2 - IN_STATE
+            const inState = inStateIndex === 0
+              ? undefined
+              : inStateIndex === 1
+                ? 'unavailable'
+                : IN_STATE;
+            describe(`inState = ${inState}`, () => {
+              for (let preservedUomIndex = 0;
+                (preservedUomIndex < 2 && inStateIndex === 2) || (preservedUomIndex < 1 && inStateIndex < 2);
+                preservedUomIndex += 1) {
+                // preservedUom: 0 - defined, 1 - undefined
+                let descrPreservedUom;
+                if (inStateIndex === 2) {
+                  if (preservedUomIndex === 0) {
+                    descrPreservedUom = 'preservedUom - defined';
+                  } else {
+                    descrPreservedUom = 'preservedUom - undefined';
+                  }
+                } else {
+                  descrPreservedUom = 'preservedUom - not processed';
+                }
+                describe(descrPreservedUom, () => {
+                  beforeEach(() => {
+                    if (inStateIndex === 2) {
+                      if (preservedUomIndex === 0) {
+                        card._preservedUom = ['presAU0', 'presAU1', 'presAU2', 'presAU3'];
+                      } else {
+                        card._preservedUom = [];
+                      }
+                    }
+                  });
+
+                  describe('attribute unitless', () => {
+                    const index = 0;
+
+                    it('Get empty unit', () => {
+                      const result = card.computeUom(index, inState);
+                      const expected = inStateIndex !== 2
+                        ? ''
+                        : preservedUomIndex === 0
+                          ? `presAU${index}`
+                          : '';
+                      expect(result).toEqual(expected);
+                      const expectedPreserved = inStateIndex === 2
+                        ? preservedUomIndex === 0
+                          ? `presAU${index}`
+                          : undefined
+                        : `u${20 + index}`;
+                      expect(card._preservedUom[index]).toEqual(expectedPreserved);
+                    });
+
+                    it('Get per-entity config unit', () => {
+                      ADD_LOCAL_KEY(card.config, index, 'unit', UNIT_LOCAL);
+                      const result = card.computeUom(index, inState);
+                      const expected = inStateIndex !== 2
+                        ? ''
+                        : preservedUomIndex === 0
+                          ? `presAU${index}`
+                          : UNIT_LOCAL;
+                      expect(result).toEqual(expected);
+                      const expectedPreserved = inStateIndex === 2
+                        ? preservedUomIndex === 0
+                          ? `presAU${index}`
+                          : undefined
+                        : `u${20 + index}`;
+                      expect(card._preservedUom[index]).toEqual(expectedPreserved);
+                    });
+
+                    it('Get empty per-entity config unit', () => {
+                      ADD_LOCAL_KEY(card.config, index, 'unit', '');
+                      const result = card.computeUom(index, inState);
+                      const expected = inStateIndex !== 2
+                        ? ''
+                        : preservedUomIndex === 0
+                          ? `presAU${index}`
+                          : '';
+                      expect(result).toEqual(expected);
+                      const expectedPreserved = inStateIndex === 2
+                        ? preservedUomIndex === 0
+                          ? `presAU${index}`
+                          : undefined
+                        : `u${20 + index}`;
+                      expect(card._preservedUom[index]).toEqual(expectedPreserved);
+                    });
+
+                    it('Get empty per-entity config unit (2)', () => {
+                      ADD_LOCAL_KEY(card.config, index, 'unit', null);
+                      const result = card.computeUom(index, inState);
+                      const expected = inStateIndex !== 2
+                        ? ''
+                        : preservedUomIndex === 0
+                          ? `presAU${index}`
+                          : '';
+                      expect(result).toEqual(expected);
+                      const expectedPreserved = inStateIndex === 2
+                        ? preservedUomIndex === 0
+                          ? `presAU${index}`
+                          : undefined
+                        : `u${20 + index}`;
+                      expect(card._preservedUom[index]).toEqual(expectedPreserved);
+                    });
+
+                    it('Get global config unit', () => {
+                      card.config = ADD_GLOBAL_UNIT(card.config, UNIT_GLOBAL);
+                      const result = card.computeUom(index, inState);
+                      const expected = inStateIndex !== 2
+                        ? ''
+                        : preservedUomIndex === 0
+                          ? `presAU${index}`
+                          : UNIT_GLOBAL;
+                      expect(result).toEqual(expected);
+                      const expectedPreserved = inStateIndex === 2
+                        ? preservedUomIndex === 0
+                          ? `presAU${index}`
+                          : undefined
+                        : `u${20 + index}`;
+                      expect(card._preservedUom[index]).toEqual(expectedPreserved);
+                    });
+
+                    it('Get empty global config unit', () => {
+                      card.config = ADD_GLOBAL_UNIT(card.config, '');
+                      const result = card.computeUom(index, inState);
+                      const expected = inStateIndex !== 2
+                        ? ''
+                        : preservedUomIndex === 0
+                          ? `presAU${index}`
+                          : '';
+                      expect(result).toEqual(expected);
+                      const expectedPreserved = inStateIndex === 2
+                        ? preservedUomIndex === 0
+                          ? `presAU${index}`
+                          : undefined
+                        : `u${20 + index}`;
+                      expect(card._preservedUom[index]).toEqual(expectedPreserved);
+                    });
+
+                    it('Get empty global config unit (2)', () => {
+                      card.config = ADD_GLOBAL_UNIT(card.config, null);
+                      const result = card.computeUom(index, inState);
+                      const expected = inStateIndex !== 2
+                        ? ''
+                        : preservedUomIndex === 0
+                          ? `presAU${index}`
+                          : '';
+                      expect(result).toEqual(expected);
+                      const expectedPreserved = inStateIndex === 2
+                        ? preservedUomIndex === 0
+                          ? `presAU${index}`
+                          : undefined
+                        : `u${20 + index}`;
+                      expect(card._preservedUom[index]).toEqual(expectedPreserved);
+                    });
+
+                    it('Prefer empty per-entity config on global config unit', () => {
+                      card.config = ADD_GLOBAL_UNIT(card.config, UNIT_GLOBAL);
+                      card.config = ADD_LOCAL_KEY(card.config, index, 'unit', '');
+                      const result = card.computeUom(index, inState);
+                      const expected = inStateIndex !== 2
+                        ? ''
+                        : preservedUomIndex === 0
+                          ? `presAU${index}`
+                          : '';
+                      expect(result).toEqual(expected);
+                      const expectedPreserved = inStateIndex === 2
+                        ? preservedUomIndex === 0
+                          ? `presAU${index}`
+                          : undefined
+                        : `u${20 + index}`;
+                      expect(card._preservedUom[index]).toEqual(expectedPreserved);
+                    });
+
+                    it('Get empty global config unit (3)', () => {
+                      card.config = ADD_GLOBAL_UNIT(card.config, null);
+                      card.config = ADD_LOCAL_KEY(card.config, index, 'unit', null);
+                      const result = card.computeUom(index, inState);
+                      const expected = inStateIndex !== 2
+                        ? ''
+                        : preservedUomIndex === 0
+                          ? `presAU${index}`
+                          : '';
+                      expect(result).toEqual(expected);
+                      const expectedPreserved = inStateIndex === 2
+                        ? preservedUomIndex === 0
+                          ? `presAU${index}`
+                          : undefined
+                        : `u${20 + index}`;
+                      expect(card._preservedUom[index]).toEqual(expectedPreserved);
+                    });
+                  });
+                  /////////////////////
+                  describe('attribute with unit', () => {
+                    const index = 2;
+
+                    it('Get own unit', () => {
+                      const result = card.computeUom(index, inState);
+                      const expected = inStateIndex !== 2
+                        ? ''
+                        : preservedUomIndex === 0
+                          ? `presAU${index}`
+                          : '';
+                      expect(result).toEqual(expected);
+                      const expectedPreserved = inStateIndex === 2
+                        ? preservedUomIndex === 0
+                          ? `presAU${index}`
+                          : undefined
+                        : `u${20 + index}`;
+                      expect(card._preservedUom[index]).toEqual(expectedPreserved);
+                    });
+
+                    it('Prefer per-entity config unit', () => {
+                      ADD_LOCAL_KEY(card.config, index, 'unit', UNIT_LOCAL);
+                      const result = card.computeUom(index, inState);
+                      const expected = inStateIndex !== 2
+                        ? ''
+                        : preservedUomIndex === 0
+                          ? `presAU${index}`
+                          : UNIT_LOCAL;
+                      expect(result).toEqual(expected);
+                      const expectedPreserved = inStateIndex === 2
+                        ? preservedUomIndex === 0
+                          ? `presAU${index}`
+                          : undefined
+                        : `u${20 + index}`;
+                      expect(card._preservedUom[index]).toEqual(expectedPreserved);
+                    });
+
+                    it('Prefer empty per-entity config unit', () => {
+                      ADD_LOCAL_KEY(card.config, index, 'unit', '');
+                      const result = card.computeUom(index, inState);
+                      const expected = inStateIndex !== 2
+                        ? ''
+                        : preservedUomIndex === 0
+                          ? `presAU${index}`
+                          : '';
+                      expect(result).toEqual(expected);
+                      const expectedPreserved = inStateIndex === 2
+                        ? preservedUomIndex === 0
+                          ? `presAU${index}`
+                          : undefined
+                        : `u${20 + index}`;
+                      expect(card._preservedUom[index]).toEqual(expectedPreserved);
+                    });
+
+                    it('Fallback to own unit', () => {
+                      ADD_LOCAL_KEY(card.config, index, 'unit', null);
+                      const result = card.computeUom(index, inState);
+                      const expected = inStateIndex !== 2
+                        ? ''
+                        : preservedUomIndex === 0
+                          ? `presAU${index}`
+                          : '';
+                      expect(result).toEqual(expected);
+                      const expectedPreserved = inStateIndex === 2
+                        ? preservedUomIndex === 0
+                          ? `presAU${index}`
+                          : undefined
+                        : `u${20 + index}`;
+                      expect(card._preservedUom[index]).toEqual(expectedPreserved);
+                    });
+
+                    it('Get global config unit', () => {
+                      card.config = ADD_GLOBAL_UNIT(card.config, UNIT_GLOBAL);
+                      const result = card.computeUom(index, inState);
+                      const expected = inStateIndex !== 2
+                        ? ''
+                        : preservedUomIndex === 0
+                          ? `presAU${index}`
+                          : UNIT_GLOBAL;
+                      expect(result).toEqual(expected);
+                      const expectedPreserved = inStateIndex === 2
+                        ? preservedUomIndex === 0
+                          ? `presAU${index}`
+                          : undefined
+                        : `u${20 + index}`;
+                      expect(card._preservedUom[index]).toEqual(expectedPreserved);
+                    });
+
+                    it('Get empty global config unit', () => {
+                      card.config = ADD_GLOBAL_UNIT(card.config, '');
+                      const result = card.computeUom(index, inState);
+                      const expected = inStateIndex !== 2
+                        ? ''
+                        : preservedUomIndex === 0
+                          ? `presAU${index}`
+                          : '';
+                      expect(result).toEqual(expected);
+                      const expectedPreserved = inStateIndex === 2
+                        ? preservedUomIndex === 0
+                          ? `presAU${index}`
+                          : undefined
+                        : `u${20 + index}`;
+                      expect(card._preservedUom[index]).toEqual(expectedPreserved);
+                    });
+
+                    it('Fallback to own unit (2)', () => {
+                      card.config = ADD_GLOBAL_UNIT(card.config, null);
+                      const result = card.computeUom(index, inState);
+                      const expected = inStateIndex !== 2
+                        ? ''
+                        : preservedUomIndex === 0
+                          ? `presAU${index}`
+                          : '';
+                      expect(result).toEqual(expected);
+                      const expectedPreserved = inStateIndex === 2
+                        ? preservedUomIndex === 0
+                          ? `presAU${index}`
+                          : undefined
+                        : `u${20 + index}`;
+                      expect(card._preservedUom[index]).toEqual(expectedPreserved);
+                    });
+
+                    it('Prefer empty per-entity config on global config unit', () => {
+                      card.config = ADD_GLOBAL_UNIT(card.config, UNIT_GLOBAL);
+                      card.config = ADD_LOCAL_KEY(card.config, index, 'unit', '');
+                      const result = card.computeUom(index, inState);
+                      const expected = inStateIndex !== 2
+                        ? ''
+                        : preservedUomIndex === 0
+                          ? `presAU${index}`
+                          : '';
+                      expect(result).toEqual(expected);
+                      const expectedPreserved = inStateIndex === 2
+                        ? preservedUomIndex === 0
+                          ? `presAU${index}`
+                          : undefined
+                        : `u${20 + index}`;
+                      expect(card._preservedUom[index]).toEqual(expectedPreserved);
+                    });
+
+                    it('Fallback to own unit (3)', () => {
+                      card.config = ADD_GLOBAL_UNIT(card.config, null);
+                      card.config = ADD_LOCAL_KEY(card.config, index, 'unit', null);
+                      const result = card.computeUom(index, inState);
+                      const expected = inStateIndex !== 2
+                        ? ''
+                        : preservedUomIndex === 0
+                          ? `presAU${index}`
+                          : '';
+                      expect(result).toEqual(expected);
+                      const expectedPreserved = inStateIndex === 2
+                        ? preservedUomIndex === 0
+                          ? `presAU${index}`
+                          : undefined
+                        : `u${20 + index}`;
+                      expect(card._preservedUom[index]).toEqual(expectedPreserved);
+                    });
+                  });
+                  ///////////////////
+                  describe('attribute with empty unit', () => {
+                    const index = 1;
+
+                    it('Get own unit', () => {
+                      const result = card.computeUom(index, inState);
+                      const expected = inStateIndex !== 2
+                        ? ''
+                        : preservedUomIndex === 0
+                          ? `presAU${index}`
+                          : '';
+                      expect(result).toEqual(expected);
+                      const expectedPreserved = inStateIndex === 2
+                        ? preservedUomIndex === 0
+                          ? `presAU${index}`
+                          : undefined
+                        : `u${20 + index}`;
+                      expect(card._preservedUom[index]).toEqual(expectedPreserved);
+                    });
+
+                    it('Prefer per-entity config unit', () => {
+                      ADD_LOCAL_KEY(card.config, index, 'unit', UNIT_LOCAL);
+                      const result = card.computeUom(index, inState);
+                      const expected = inStateIndex !== 2
+                        ? ''
+                        : preservedUomIndex === 0
+                          ? `presAU${index}`
+                          : UNIT_LOCAL;
+                      expect(result).toEqual(expected);
+                      const expectedPreserved = inStateIndex === 2
+                        ? preservedUomIndex === 0
+                          ? `presAU${index}`
+                          : undefined
+                        : `u${20 + index}`;
+                      expect(card._preservedUom[index]).toEqual(expectedPreserved);
+                    });
+
+                    it('Prefer empty per-entity config unit', () => {
+                      ADD_LOCAL_KEY(card.config, index, 'unit', '');
+                      const result = card.computeUom(index, inState);
+                      const expected = inStateIndex !== 2
+                        ? ''
+                        : preservedUomIndex === 0
+                          ? `presAU${index}`
+                          : '';
+                      expect(result).toEqual(expected);
+                      const expectedPreserved = inStateIndex === 2
+                        ? preservedUomIndex === 0
+                          ? `presAU${index}`
+                          : undefined
+                        : `u${20 + index}`;
+                      expect(card._preservedUom[index]).toEqual(expectedPreserved);
+                    });
+
+                    it('Fallback to own unit', () => {
+                      ADD_LOCAL_KEY(card.config, index, 'unit', null);
+                      const result = card.computeUom(index, inState);
+                      const expected = inStateIndex !== 2
+                        ? ''
+                        : preservedUomIndex === 0
+                          ? `presAU${index}`
+                          : '';
+                      expect(result).toEqual(expected);
+                      const expectedPreserved = inStateIndex === 2
+                        ? preservedUomIndex === 0
+                          ? `presAU${index}`
+                          : undefined
+                        : `u${20 + index}`;
+                      expect(card._preservedUom[index]).toEqual(expectedPreserved);
+                    });
+
+                    it('Get global config unit', () => {
+                      card.config = ADD_GLOBAL_UNIT(card.config, UNIT_GLOBAL);
+                      const result = card.computeUom(index, inState);
+                      const expected = inStateIndex !== 2
+                        ? ''
+                        : preservedUomIndex === 0
+                          ? `presAU${index}`
+                          : UNIT_GLOBAL;
+                      expect(result).toEqual(expected);
+                      const expectedPreserved = inStateIndex === 2
+                        ? preservedUomIndex === 0
+                          ? `presAU${index}`
+                          : undefined
+                        : `u${20 + index}`;
+                      expect(card._preservedUom[index]).toEqual(expectedPreserved);
+                    });
+
+                    it('Get empty global config unit', () => {
+                      card.config = ADD_GLOBAL_UNIT(card.config, '');
+                      const result = card.computeUom(index, inState);
+                      const expected = inStateIndex !== 2
+                        ? ''
+                        : preservedUomIndex === 0
+                          ? `presAU${index}`
+                          : '';
+                      expect(result).toEqual(expected);
+                      const expectedPreserved = inStateIndex === 2
+                        ? preservedUomIndex === 0
+                          ? `presAU${index}`
+                          : undefined
+                        : `u${20 + index}`;
+                      expect(card._preservedUom[index]).toEqual(expectedPreserved);
+                    });
+
+                    it('Fallback to own unit (2)', () => {
+                      card.config = ADD_GLOBAL_UNIT(card.config, null);
+                      const result = card.computeUom(index, inState);
+                      const expected = inStateIndex !== 2
+                        ? ''
+                        : preservedUomIndex === 0
+                          ? `presAU${index}`
+                          : '';
+                      expect(result).toEqual(expected);
+                      const expectedPreserved = inStateIndex === 2
+                        ? preservedUomIndex === 0
+                          ? `presAU${index}`
+                          : undefined
+                        : `u${20 + index}`;
+                      expect(card._preservedUom[index]).toEqual(expectedPreserved);
+                    });
+
+                    it('Prefer empty per-entity config on global config unit', () => {
+                      card.config = ADD_GLOBAL_UNIT(card.config, UNIT_GLOBAL);
+                      card.config = ADD_LOCAL_KEY(card.config, index, 'unit', '');
+                      const result = card.computeUom(index, inState);
+                      const expected = inStateIndex !== 2
+                        ? ''
+                        : preservedUomIndex === 0
+                          ? `presAU${index}`
+                          : '';
+                      expect(result).toEqual(expected);
+                      const expectedPreserved = inStateIndex === 2
+                        ? preservedUomIndex === 0
+                          ? `presAU${index}`
+                          : undefined
+                        : `u${20 + index}`;
+                      expect(card._preservedUom[index]).toEqual(expectedPreserved);
+                    });
+
+                    it('Fallback to own unit (3)', () => {
+                      card.config = ADD_GLOBAL_UNIT(card.config, null);
+                      card.config = ADD_LOCAL_KEY(card.config, index, 'unit', null);
+                      const result = card.computeUom(index, inState);
+                      const expected = inStateIndex !== 2
+                        ? ''
+                        : preservedUomIndex === 0
+                          ? `presAU${index}`
+                          : '';
+                      expect(result).toEqual(expected);
+                      const expectedPreserved = inStateIndex === 2
+                        ? preservedUomIndex === 0
+                          ? `presAU${index}`
+                          : undefined
+                        : `u${20 + index}`;
+                      expect(card._preservedUom[index]).toEqual(expectedPreserved);
+                    });
+                  });
+                  ///////////////////
+                  describe('object attribute', () => {
+                    const index = 3;
+
+                    it('Get own unit', () => {
+                      const result = card.computeUom(index, inState);
+                      const expected = inStateIndex !== 2
+                        ? ''
+                        : preservedUomIndex === 0
+                          ? `presAU${index}`
+                          : '';
+                      expect(result).toEqual(expected);
+                      const expectedPreserved = inStateIndex === 2
+                        ? preservedUomIndex === 0
+                          ? `presAU${index}`
+                          : undefined
+                        : `u${20 + index}`;
+                      expect(card._preservedUom[index]).toEqual(expectedPreserved);
+                    });
+
+                    it('Prefer per-entity config unit', () => {
+                      ADD_LOCAL_KEY(card.config, index, 'unit', UNIT_LOCAL);
+                      const result = card.computeUom(index, inState);
+                      const expected = inStateIndex !== 2
+                        ? ''
+                        : preservedUomIndex === 0
+                          ? `presAU${index}`
+                          : UNIT_LOCAL;
+                      expect(result).toEqual(expected);
+                      const expectedPreserved = inStateIndex === 2
+                        ? preservedUomIndex === 0
+                          ? `presAU${index}`
+                          : undefined
+                        : `u${20 + index}`;
+                      expect(card._preservedUom[index]).toEqual(expectedPreserved);
+                    });
+
+                    it('Prefer empty per-entity config unit', () => {
+                      ADD_LOCAL_KEY(card.config, index, 'unit', '');
+                      const result = card.computeUom(index, inState);
+                      const expected = inStateIndex !== 2
+                        ? ''
+                        : preservedUomIndex === 0
+                          ? `presAU${index}`
+                          : '';
+                      expect(result).toEqual(expected);
+                      const expectedPreserved = inStateIndex === 2
+                        ? preservedUomIndex === 0
+                          ? `presAU${index}`
+                          : undefined
+                        : `u${20 + index}`;
+                      expect(card._preservedUom[index]).toEqual(expectedPreserved);
+                    });
+
+                    it('Fallback to own unit', () => {
+                      ADD_LOCAL_KEY(card.config, index, 'unit', null);
+                      const result = card.computeUom(index, inState);
+                      const expected = inStateIndex !== 2
+                        ? ''
+                        : preservedUomIndex === 0
+                          ? `presAU${index}`
+                          : '';
+                      expect(result).toEqual(expected);
+                      const expectedPreserved = inStateIndex === 2
+                        ? preservedUomIndex === 0
+                          ? `presAU${index}`
+                          : undefined
+                        : `u${20 + index}`;
+                      expect(card._preservedUom[index]).toEqual(expectedPreserved);
+                    });
+
+                    it('Get global config unit', () => {
+                      card.config = ADD_GLOBAL_UNIT(card.config, UNIT_GLOBAL);
+                      const result = card.computeUom(index, inState);
+                      const expected = inStateIndex !== 2
+                        ? ''
+                        : preservedUomIndex === 0
+                          ? `presAU${index}`
+                          : UNIT_GLOBAL;
+                      expect(result).toEqual(expected);
+                      const expectedPreserved = inStateIndex === 2
+                        ? preservedUomIndex === 0
+                          ? `presAU${index}`
+                          : undefined
+                        : `u${20 + index}`;
+                      expect(card._preservedUom[index]).toEqual(expectedPreserved);
+                    });
+
+                    it('Get empty global config unit', () => {
+                      card.config = ADD_GLOBAL_UNIT(card.config, '');
+                      const result = card.computeUom(index, inState);
+                      const expected = inStateIndex !== 2
+                        ? ''
+                        : preservedUomIndex === 0
+                          ? `presAU${index}`
+                          : '';
+                      expect(result).toEqual(expected);
+                      const expectedPreserved = inStateIndex === 2
+                        ? preservedUomIndex === 0
+                          ? `presAU${index}`
+                          : undefined
+                        : `u${20 + index}`;
+                      expect(card._preservedUom[index]).toEqual(expectedPreserved);
+                    });
+
+                    it('Fallback to own unit (2)', () => {
+                      card.config = ADD_GLOBAL_UNIT(card.config, null);
+                      const result = card.computeUom(index, inState);
+                      const expected = inStateIndex !== 2
+                        ? ''
+                        : preservedUomIndex === 0
+                          ? `presAU${index}`
+                          : '';
+                      expect(result).toEqual(expected);
+                      const expectedPreserved = inStateIndex === 2
+                        ? preservedUomIndex === 0
+                          ? `presAU${index}`
+                          : undefined
+                        : `u${20 + index}`;
+                      expect(card._preservedUom[index]).toEqual(expectedPreserved);
+                    });
+
+                    it('Prefer empty per-entity config on global config unit', () => {
+                      card.config = ADD_GLOBAL_UNIT(card.config, UNIT_GLOBAL);
+                      card.config = ADD_LOCAL_KEY(card.config, index, 'unit', '');
+                      const result = card.computeUom(index, inState);
+                      const expected = inStateIndex !== 2
+                        ? ''
+                        : preservedUomIndex === 0
+                          ? `presAU${index}`
+                          : '';
+                      expect(result).toEqual(expected);
+                      const expectedPreserved = inStateIndex === 2
+                        ? preservedUomIndex === 0
+                          ? `presAU${index}`
+                          : undefined
+                        : `u${20 + index}`;
+                      expect(card._preservedUom[index]).toEqual(expectedPreserved);
+                    });
+
+                    it('Fallback to own unit (3)', () => {
+                      card.config = ADD_GLOBAL_UNIT(card.config, null);
+                      card.config = ADD_LOCAL_KEY(card.config, index, 'unit', null);
+                      const result = card.computeUom(index, inState);
+                      const expected = inStateIndex !== 2
+                        ? ''
+                        : preservedUomIndex === 0
+                          ? `presAU${index}`
+                          : '';
+                      expect(result).toEqual(expected);
+                      const expectedPreserved = inStateIndex === 2
+                        ? preservedUomIndex === 0
+                          ? `presAU${index}`
+                          : undefined
+                        : `u${20 + index}`;
+                      expect(card._preservedUom[index]).toEqual(expectedPreserved);
+                    });
+                  });
+                });
+              }
+            });
+          }
+        });
+      }
+    });
+  });
+  /////////////////////
+  describe('static_value', () => {
+    const index = 0;
+
+    beforeEach(() => {
+      card.config = {
+        entities: [
+          { static_value: 123 },
+        ],
+      };
+      card._isStaticValue = getIsStaticValue((card.config as Record<string, any>).entities);
+    });
+
+    VALUES.forEach((value) => {
+      describe(`inState = [${getStringifiedValue(value)}] (result does not depend on inState)`, () => {
+        it('Get empty unit', () => {
+          const result = card.computeUom(index, value);
+          expect(result).toEqual('');
+        });
+
+        it('Get per-entity config unit', () => {
+          ADD_LOCAL_KEY(card.config, index, 'unit', UNIT_LOCAL);
+          const result = card.computeUom(index, value);
+          expect(result).toEqual(UNIT_LOCAL);
+        });
+
+        it('Get empty per-entity config unit', () => {
+          ADD_LOCAL_KEY(card.config, index, 'unit', '');
+          const result = card.computeUom(index, value);
+          expect(result).toEqual('');
+        });
+
+        it('Get empty per-entity config unit (2)', () => {
+          ADD_LOCAL_KEY(card.config, index, 'unit', null);
+          const result = card.computeUom(index, value);
+          expect(result).toEqual('');
+        });
+
+        it('Get global config unit', () => {
+          card.config = ADD_GLOBAL_UNIT(card.config, UNIT_GLOBAL);
+          const result = card.computeUom(index, value);
+          expect(result).toEqual(UNIT_GLOBAL);
+        });
+
+        it('Get empty global config unit', () => {
+          card.config = ADD_GLOBAL_UNIT(card.config, '');
+          const result = card.computeUom(index, value);
+          expect(result).toEqual('');
+        });
+
+        it('Get empty global config unit (2)', () => {
+          card.config = ADD_GLOBAL_UNIT(card.config, null);
+          const result = card.computeUom(index, value);
+          expect(result).toEqual('');
+        });
+
+        it('Prefer empty per-entity config on global config unit', () => {
+          card.config = ADD_GLOBAL_UNIT(card.config, UNIT_GLOBAL);
+          card.config = ADD_LOCAL_KEY(card.config, index, 'unit', '');
+          const result = card.computeUom(index, value);
+          expect(result).toEqual('');
+        });
+
+        it('Get empty global config unit (3)', () => {
+          card.config = ADD_GLOBAL_UNIT(card.config, null);
+          card.config = ADD_LOCAL_KEY(card.config, index, 'unit', null);
+          const result = card.computeUom(index, value);
+          expect(result).toEqual('');
+        });
+      });
+    });
+  });
+});
