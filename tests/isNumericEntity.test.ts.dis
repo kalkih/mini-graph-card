@@ -65,23 +65,23 @@ const VARIANTS: any[] = [
   },
   {
     descr: 'Non-numeric: sensor',
-    entityId: 'sensor.non_numerical',
+    entityId: 'sensor.non_numeric',
     expected: false,
   },
   //////////////////////////////////////////
   {
     descr: 'Numeric: sensor (1)',
-    entityId: 'sensor.numerical_1',
+    entityId: 'sensor.numeric_1',
     expected: true,
   },
   {
     descr: 'Numeric: sensor (2)',
-    entityId: 'sensor.numerical_2',
+    entityId: 'sensor.numeric_2',
     expected: true,
   },
   {
     descr: 'Numeric: sensor (3)',
-    entityId: 'sensor.numerical_3',
+    entityId: 'sensor.numeric_3',
     expected: true,
   },
 //////////////////////////////////////////
