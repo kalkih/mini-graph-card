@@ -1853,7 +1853,6 @@ export default class MiniGraphCard extends LitElement {
 
     if (!entityConfig.entity && this._isStaticValue[index]) {
       // processing static value
-      console.log('static');
       unit = getFirstDefinedItem(
         entityUnit,
         cardUnit,
@@ -2617,7 +2616,6 @@ export default class MiniGraphCard extends LitElement {
       entityConfig.attribute ? false : skipInitialState,
       !!entityConfig.attribute,
     );
-    // console.log("hist: fetchedHistory", fetchedHistory);
 
     // just in case
     if (!fetchedHistory || fetchedHistory.length === 0 || fetchedHistory[0].length === 0) {
