@@ -28,6 +28,7 @@ import {
 import {
   isNumeric,
   isNumericEntity,
+  getIsStaticValue,
   isEntryAnimated,
   getIntervalEndDate,
   getBounds,
@@ -349,9 +350,7 @@ export default class MiniGraphCard extends LitElement {
     } = buildConfig(config));
 
     // check if an entry is a static value
-    this._isStaticValue = this.config.entities.map(
-      entityConfig => isNumeric(entityConfig.static_value),
-    );
+    this._isStaticValue = getIsStaticValue(this.config.entities);
 
     // check if an entry represents a static_value with 'static.show_inactive: true'
     this._isShowStaticInactive = this.config.entities.map(
