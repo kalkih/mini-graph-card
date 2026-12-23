@@ -268,8 +268,13 @@ export default class Graph {
           lastValue = this._calcPoint(bucket);
           currentPointValue = lastValue;
         } else {
-          // no points in this bucket, use prev. point
-          currentPointValue = lastValue;
+          // no points in this bucket, i.e. state did not change:
+          // use 0 for delta & diff (unless prev. point is NaN), otherwise use prev. point
+          const zeroIfEmptyFuncs = ['delta', 'diff'];
+          currentPointValue = zeroIfEmptyFuncs.includes(this._aggregateFuncName)
+            && !Number.isNaN(lastValue)
+            ? 0
+            : lastValue;
         }
       }
       coords.push([x, 0, currentPointValue]);

@@ -508,6 +508,56 @@ describe("Graph::_calcPoints()", () => {
         expect(result[2][V]).toEqual(30);
         CHECK_X_Y(graph, buckets, result);
       });
+
+      it("delta", () => {
+        setAggregateFunc('delta');
+        const result = graph._calcPoints(buckets);
+        expect(result.length).toEqual(3);
+        expect(result[0][V]).toEqual(0);
+        expect(result[1][V]).toEqual(10);
+        expect(result[2][V]).toEqual(0);
+        CHECK_X_Y(graph, buckets, result);
+      });
+
+      it("diff", () => {
+        setAggregateFunc('diff');
+        const result = graph._calcPoints(buckets);
+        expect(result.length).toEqual(3);
+        expect(result[0][V]).toEqual(0);
+        expect(result[1][V]).toEqual(10);
+        expect(result[2][V]).toEqual(0);
+        CHECK_X_Y(graph, buckets, result);
+      });
+    });
+
+    describe("1st & 3rd buckets contain numbers", () => {
+      const buckets: HistoryItemType[][] = [
+        [{ state: 10 }, { state: 20 }],
+        [],
+        [{ state: 30 }, { state: 35 }],
+      ];
+
+      it("delta", () => {
+        setAggregateFunc('delta');
+        const result = graph._calcPoints(buckets);
+        expect(result.length).toEqual(4);
+        expect(result[0][V]).toEqual(0);
+        expect(result[1][V]).toEqual(10);
+        expect(result[2][V]).toEqual(0);
+        expect(result[3][V]).toEqual(5);
+        CHECK_X_Y(graph, buckets, result);
+      });
+
+      it("diff", () => {
+        setAggregateFunc('diff');
+        const result = graph._calcPoints(buckets);
+        expect(result.length).toEqual(4);
+        expect(result[0][V]).toEqual(0);
+        expect(result[1][V]).toEqual(10);
+        expect(result[2][V]).toEqual(0);
+        expect(result[3][V]).toEqual(5);
+        CHECK_X_Y(graph, buckets, result);
+      });
     });
 
     describe("1st bucket contains unavailable", () => {
@@ -547,6 +597,26 @@ describe("Graph::_calcPoints()", () => {
 
       it("sum", () => {
         setAggregateFunc('sum');
+        const result = graph._calcPoints(buckets);
+        expect(result.length).toEqual(3);
+        expect(Number.isNaN(result[0][V])).toBe(true);
+        expect(Number.isNaN(result[1][V])).toBe(true);
+        expect(Number.isNaN(result[2][V])).toBe(true);
+        CHECK_X_Y(graph, buckets, result);
+      });
+
+      it("delta", () => {
+        setAggregateFunc('delta');
+        const result = graph._calcPoints(buckets);
+        expect(result.length).toEqual(3);
+        expect(Number.isNaN(result[0][V])).toBe(true);
+        expect(Number.isNaN(result[1][V])).toBe(true);
+        expect(Number.isNaN(result[2][V])).toBe(true);
+        CHECK_X_Y(graph, buckets, result);
+      });
+
+      it("diff", () => {
+        setAggregateFunc('diff');
         const result = graph._calcPoints(buckets);
         expect(result.length).toEqual(3);
         expect(Number.isNaN(result[0][V])).toBe(true);
