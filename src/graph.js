@@ -520,7 +520,16 @@ export default class Graph {
       ? getLog10(this._max) - getLog10(this._min)
       : this._max - this._min;
 
-    const gradientStops = thresholds.map((stop, index, arr) => {
+    // Thresholds are sorted high to low. Keep just the neighbors needed to
+    // interpolate the bounds so extra colors don't stack at either margin.
+    const visibleStops = thresholds.filter((stop, index, arr) => {
+      if (stop.value > this._max)
+        return !arr[index + 1] || arr[index + 1].value < this._max;
+      if (stop.value < this._min)
+        return !arr[index - 1] || arr[index - 1].value > this._min;
+      return true;
+    });
+    const gradientStops = visibleStops.map((stop, index, arr) => {
       let color;
       if (stop.value > this._max && arr[index + 1]) {
         const factor = (this._max - arr[index + 1].value) / (stop.value - arr[index + 1].value);
