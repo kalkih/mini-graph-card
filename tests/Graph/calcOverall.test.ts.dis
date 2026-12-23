@@ -1,0 +1,221 @@
+/**
+ * Tests for Graph::_calcOverall() method.
+ *
+ * The file is disabled (renamed to *.dis) & thus is not used during a build process;
+ * remove the "dis" extension to use it locally in your VSCode devcontainer.
+ */
+
+import { expect, describe, it, beforeEach } from 'vitest';
+import Graph from '../../src/graph';
+import { aggregateFuncMap } from '../../src/aggregate';
+import { GRAPH_SETTINGS } from '../common/graph';
+import {
+  HISTORY_NUMERIC,
+  HISTORY_JUNK,
+  HISTORY_ALL_NUMERIC,
+  AGGREGATED_EXPECTED,
+  AGGREGATED_EXPECTED_JUNK,
+} from '../common/history';
+import type { AggregateKey } from '../types/aggregate';
+import { AGGREGATE_FUNCS } from '../types/aggregate';
+import type { HistoryItemType } from '../types/historyItemType';
+
+const RESULT_AVG = AGGREGATED_EXPECTED.avg;
+
+const CONVERT_TO_BUCKETS = (
+  history: HistoryItemType[],
+): HistoryItemType[][] => {
+  if (!history.length) {
+    return [];
+  }
+  const mid = Math.ceil(history.length / 2);
+  const buckets: HistoryItemType[][] = [];
+  buckets[0] = history.slice(0, mid);
+  // create empty buckets[1]
+  if (mid < history.length) {
+    buckets[2] = history.slice(mid);
+  }
+  return buckets;
+};
+
+describe("Graph::_calcOverall()", () => {
+  let graph: any;
+  let history: HistoryItemType[][];
+
+  const setAggregateFunc = (func?: string, funcOverall?: string) => {
+    graph._aggregateFuncName = func;
+    graph._calcPoint = aggregateFuncMap[func as AggregateKey] || aggregateFuncMap['avg'];
+
+    graph._overallAggregateFuncName = funcOverall;
+    graph._overallAggregateFunc = aggregateFuncMap[funcOverall as AggregateKey] || graph._calcPoint;
+  };
+
+  beforeEach(() => {
+    graph = new Graph({
+      width: GRAPH_SETTINGS.width,
+      height: GRAPH_SETTINGS.height,
+      margin: GRAPH_SETTINGS.margin,
+    });
+  });
+
+  it("empty history", () => {
+    history = [];
+    const result = graph._calcOverall(history);
+    expect(result).toBeUndefined();
+  });
+
+  it("history with NaN only", () => {
+    history = CONVERT_TO_BUCKETS(HISTORY_JUNK);
+    const result = graph._calcOverall(history);
+    expect(Number.isNaN(result)).toBe(true);
+  });
+
+  it("default aggregateFunc", () => {
+    history = CONVERT_TO_BUCKETS(HISTORY_NUMERIC);
+    const result = graph._calcOverall(history);
+    expect(result).toBeCloseTo(RESULT_AVG, 6);
+  });
+
+  it("invalid aggregateFunc", () => {
+    history = CONVERT_TO_BUCKETS(HISTORY_NUMERIC);
+    setAggregateFunc('xxx');
+    const result = graph._calcOverall(history);
+    expect(result).toBeCloseTo(RESULT_AVG, 6);
+  });
+
+  describe("use aggregateFuncName if overallAggregateFuncName is not defined", () => {
+    beforeEach(() => {
+      history = CONVERT_TO_BUCKETS(HISTORY_ALL_NUMERIC);
+    });
+
+    for (let funcIndex = 0; funcIndex < AGGREGATE_FUNCS.length; funcIndex += 1) {
+      const funcName = AGGREGATE_FUNCS[funcIndex];
+      const expected = AGGREGATED_EXPECTED_JUNK[funcName];
+
+      it(`common ${funcName}, overall undefined`, () => {
+        setAggregateFunc(funcName);
+        const result = graph._calcOverall(history);
+        if (['max', 'min', 'last', 'first'].includes(funcName)) {
+          if (!Number.isNaN(expected)) {
+            expect(result).toEqual(expected);
+          } else {
+            expect(Number.isNaN(result)).toBe(true);
+          }
+        } else {
+          if (!Number.isNaN(expected)) {
+            expect(result).toBeCloseTo(expected, 6);
+          } else {
+            expect(Number.isNaN(result)).toBe(true);
+          }
+        }
+        expect(graph._aggregateFuncName).toEqual(funcName);
+        expect(graph._calcPoint).toEqual(aggregateFuncMap[funcName]);
+        expect(graph._overallAggregateFuncName).toBeUndefined();
+        expect(graph._overallAggregateFunc).toEqual(aggregateFuncMap[funcName]);
+      });
+    }
+  });
+
+  describe("use aggregateFuncName if overallAggregateFuncName is invalid", () => {
+    beforeEach(() => {
+      history = CONVERT_TO_BUCKETS(HISTORY_ALL_NUMERIC);
+    });
+
+    for (let funcIndex = 0; funcIndex < AGGREGATE_FUNCS.length; funcIndex += 1) {
+      const funcName = AGGREGATE_FUNCS[funcIndex];
+      const overallFuncName = 'lastttt';
+      const expected = AGGREGATED_EXPECTED_JUNK[funcName];
+
+      it(`common ${funcName}, overall invalid (${overallFuncName})`, () => {
+        setAggregateFunc(funcName, overallFuncName);
+        const result = graph._calcOverall(history);
+        if (['max', 'min', 'last', 'first'].includes(funcName)) {
+          if (!Number.isNaN(expected)) {
+            expect(result).toEqual(expected);
+          } else {
+            expect(Number.isNaN(result)).toBe(true);
+          }
+        } else {
+          if (!Number.isNaN(expected)) {
+            expect(result).toBeCloseTo(expected, 6);
+          } else {
+            expect(Number.isNaN(result)).toBe(true);
+          }
+        }
+        expect(graph._aggregateFuncName).toEqual(funcName);
+        expect(graph._calcPoint).toEqual(aggregateFuncMap[funcName]);
+        expect(graph._overallAggregateFuncName).toEqual(overallFuncName);
+        expect(graph._overallAggregateFunc).toEqual(aggregateFuncMap[funcName]);
+      });
+    }
+  });
+
+  describe("use overallAggregateFuncName if defined, aggregateFuncName is default", () => {
+    beforeEach(() => {
+      history = CONVERT_TO_BUCKETS(HISTORY_ALL_NUMERIC);
+    });
+
+    for (let overallFuncIndex = 0; overallFuncIndex < AGGREGATE_FUNCS.length; overallFuncIndex += 1) {
+      const overallFuncName = AGGREGATE_FUNCS[overallFuncIndex];
+      const expected = AGGREGATED_EXPECTED_JUNK[overallFuncName];
+
+      it(`common undefined, overall ${overallFuncName}`, () => {
+        setAggregateFunc(undefined, overallFuncName);
+        const result = graph._calcOverall(history);
+        if (['max', 'min', 'last', 'first'].includes(overallFuncName)) {
+          if (!Number.isNaN(expected)) {
+            expect(result).toEqual(expected);
+          } else {
+            expect(Number.isNaN(result)).toBe(true);
+          }
+        } else {
+          if (!Number.isNaN(expected)) {
+            expect(result).toBeCloseTo(expected, 6);
+          } else {
+            expect(Number.isNaN(result)).toBe(true);
+          }
+        }
+        expect(graph._aggregateFuncName).toEqual(undefined);
+        expect(graph._calcPoint).toEqual(aggregateFuncMap['avg']);
+        expect(graph._overallAggregateFuncName).toEqual(overallFuncName);
+        expect(graph._overallAggregateFunc).toEqual(aggregateFuncMap[overallFuncName]);
+      });
+    }
+  });
+
+  describe("use different aggregateFuncName & overallAggregateFuncName", () => {
+    beforeEach(() => {
+      history = CONVERT_TO_BUCKETS(HISTORY_ALL_NUMERIC);
+    });
+
+    for (let funcIndex = 0; funcIndex < AGGREGATE_FUNCS.length; funcIndex += 1) {
+      const funcName = AGGREGATE_FUNCS[funcIndex];
+      for (let overallFuncIndex = 0; overallFuncIndex < AGGREGATE_FUNCS.length; overallFuncIndex += 1) {
+        const overallFuncName = AGGREGATE_FUNCS[overallFuncIndex];
+        const expected = AGGREGATED_EXPECTED_JUNK[overallFuncName];
+
+        it(`common ${funcName}, overall ${overallFuncName}`, () => {
+          setAggregateFunc(funcName, overallFuncName);
+          const result = graph._calcOverall(history);
+          if (['max', 'min', 'last', 'first'].includes(overallFuncName)) {
+            if (!Number.isNaN(expected)) {
+              expect(result).toEqual(expected);
+            } else {
+              expect(Number.isNaN(result)).toBe(true);
+            }
+          } else {
+            if (!Number.isNaN(expected)) {
+              expect(result).toBeCloseTo(expected, 6);
+            } else {
+              expect(Number.isNaN(result)).toBe(true);
+            }
+          }
+          expect(graph._aggregateFuncName).toEqual(funcName);
+          expect(graph._calcPoint).toEqual(aggregateFuncMap[funcName]);
+          expect(graph._overallAggregateFuncName).toEqual(overallFuncName);
+          expect(graph._overallAggregateFunc).toEqual(aggregateFuncMap[overallFuncName]);
+        });
+      }
+    }
+  });
+});

@@ -1,0 +1,164 @@
+/**
+ * Tests for parseBound().
+ *
+ * The file is disabled (renamed to *.dis) & thus is not used during a build process;
+ * remove the "dis" extension to use it locally in your VSCode devcontainer.
+ */
+
+import { expect, describe, it } from 'vitest';
+import { parseBound } from '../src/others';
+import { getStringifiedValue } from '../src/utils';
+
+const NUMBERS: number[] = [
+  -1234567890,
+  -200.1,
+  -5,
+  -0.000000003,
+  0,
+  0.000000003,
+  5,
+  200.1,
+  1234567890,
+];
+
+const WRONG_NUMBERS: number[] = [
+  NaN,
+  Infinity,
+  -Infinity,
+];
+
+const NUMBERS_AS_STRINGS: string[] = [
+  '-1234567890',
+  '-200.1',
+  '-5',
+  '-0.000000003',
+  '0',
+  '0.000000003',
+  '5',
+  '200.1',
+  '1234567890',
+  '-0',
+  '+0',
+  ' 123 ',
+  ' 123.456 ',
+];
+
+const NUMBERS_AS_STRINGS_WITH_WRONG_DELIMITER: string[] = [
+  '-200,1',
+  '-0,000000003',
+  '0,000000003',
+  '200,1',
+];
+
+const NUMBERS_WITH_SOFT: string[] = [
+  '~-1234567890',
+  '~-200.1',
+  '~-5',
+  '~-0.000000003',
+  '~0',
+  '~0.000000003',
+  '~5',
+  '~200.1',
+  '~1234567890',
+];
+
+const NUMBERS_WITH_SOFT_WITH_WRONG_DELIMITER: string[] = [
+  '~-200,1',
+  '~-0,000000003',
+  '~0,000000003',
+  '~200,1',
+];
+
+const STRINGS: string[] = [
+  '~abc',
+  '~-200.1abc',
+  'abc',
+  '',
+  ' ',
+];
+
+const WRONG_TYPES: any[] = [
+  ['~123', 345],
+  { abc: 123, def: 456},
+  true,
+  false,
+  undefined,
+  null,
+];
+
+describe("parseBound", () => {
+  describe('wrong number', () => {
+    WRONG_NUMBERS.forEach((value) => {
+      it(`[${value}]`, () => {
+        const result = parseBound(value);
+        expect(result).toBeUndefined();
+      });
+    });
+  });
+
+  describe('number', () => {
+    NUMBERS.forEach((value) => {
+      it(`[${value}]`, () => {
+        const result = parseBound(value);
+        const expectedValue = { value: value + 0, soft: false };
+        expect(result).toStrictEqual(expectedValue);
+      });
+    });
+  });
+
+  describe('string presentation of a number', () => {
+    NUMBERS_AS_STRINGS.forEach((value) => {
+      it(`[${value}]`, () => {
+        const result = parseBound(value);
+        const expectedValue = { value: Number(value) + 0, soft: false };
+        expect(result).toStrictEqual(expectedValue);
+      });
+    });
+  });
+
+  describe('string presentation of a number with a wrong delimiter', () => {
+    NUMBERS_AS_STRINGS_WITH_WRONG_DELIMITER.forEach((value) => {
+      it(`[${value}]`, () => {
+        const result = parseBound(value);
+        expect(result).toBeUndefined();
+      });
+    });
+  });
+
+  describe('~value', () => {
+    NUMBERS_WITH_SOFT.forEach((value) => {
+      it(`[${value}]`, () => {
+        const result = parseBound(value);
+        const expectedValue = { value: Number(value.slice(1)), soft: true };
+        expect(result).toStrictEqual(expectedValue);
+      });
+    });
+  });
+
+  describe('~value with a wrong delimiter', () => {
+    NUMBERS_WITH_SOFT_WITH_WRONG_DELIMITER.forEach((value) => {
+      it(`[${value}]`, () => {
+        const result = parseBound(value);
+        expect(result).toBeUndefined();
+      });
+    });
+  });
+
+  describe('string', () => {
+    STRINGS.forEach((value) => {
+      it(`[${value}]`, () => {
+        const result = parseBound(value);
+        expect(result).toBeUndefined();
+      });
+    });
+  });
+
+  describe('wrong type', () => {
+    WRONG_TYPES.forEach((value) => {
+      it(`[${getStringifiedValue(value)}]`, () => {
+        const result = parseBound(value);
+        expect(result).toBeUndefined();
+      });
+    });
+  });
+});

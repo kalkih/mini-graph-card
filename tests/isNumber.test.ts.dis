@@ -1,0 +1,42 @@
+/**
+ * Tests for isNumber() function.
+ *
+ * The file is disabled (renamed to *.dis) & thus is not used during a build process;
+ * remove the "dis" extension to use it locally in your VSCode devcontainer.
+ */
+
+import { expect, describe, it } from 'vitest';
+import { isNumber } from '../src/others';
+import { getStringifiedValue } from '../src/utils';
+
+const VARIANTS_TRUE = [
+  123, -123,
+  0,
+  123.456, -123.456,
+];
+
+const VARIANTS_FALSE = [
+  '', ' ',
+  'abc', ' abc', 'abc ',
+  '123',
+  NaN, Infinity,
+  true, false,
+  {}, {abc: 'def'},
+  [], [123,456], ['abc','def'],
+  undefined, null,
+];
+
+describe("isNumber", () => {
+  VARIANTS_TRUE.forEach((variant) => {
+    it(`value = [${variant}]`, () => {
+      const result = isNumber(variant);
+      expect(result).toBe(true);
+    });
+  });
+  VARIANTS_FALSE.forEach((variant) => {
+    it(`value = [${getStringifiedValue(variant)}]`, () => {
+      const result = isNumber(variant);
+      expect(result).toBe(false);
+    });
+  });
+});

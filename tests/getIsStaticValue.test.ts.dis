@@ -1,0 +1,69 @@
+/**
+ * Tests for getIsStaticValue().
+ *
+ * The file is disabled (renamed to *.dis) & thus is not used during a build process;
+ * remove the "dis" extension to use it locally in your VSCode devcontainer.
+ */
+
+import { expect, describe, it } from 'vitest';
+import { getIsStaticValue } from '../src/others';
+
+const INVALID_INPUTS: any[] = [
+  undefined,
+  null,
+  123,
+  'abc',
+  true,
+  false,
+  {},
+  [],
+];
+
+describe('getIsStaticValue()', () => {
+  describe('empty or non-array "entities"', () => {
+    INVALID_INPUTS.forEach((input) => {
+      it(`entities = ${JSON.stringify(input)}`, () => {
+        const result = getIsStaticValue(input);
+        expect(result).toEqual([]);
+      });
+    });
+  });
+
+  it('valid "entities"', () => {
+    const entities: any[] = [
+      { entity: 'sensor.1' },
+      ///
+      { static_value: 0 },              // 1
+      { static_value: -15.5 },
+      { static_value: 42, unit: 'x' },  // 3
+      ///
+      { static_value: '10' },
+      { static_value: NaN },            // 5
+      { static_value: Infinity },
+      { static_value: null },           // 7
+      { static_value: undefined },
+      { static_value: true },           // 9
+      { static_value: false },
+      null,                             // 11
+      undefined,
+    ];
+    const result = getIsStaticValue(entities);
+    expect(result).toEqual([
+      false,
+      ///
+      true,  // 1
+      true,
+      true,  // 3
+      ///
+      false,
+      false, // 5
+      false,
+      false, // 7
+      false,
+      false, // 9
+      false,
+      false, // 11
+      false,
+    ]);
+  });
+});

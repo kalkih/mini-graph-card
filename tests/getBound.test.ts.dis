@@ -1,0 +1,98 @@
+/**
+ * Tests for getBound().
+ *
+ * The file is disabled (renamed to *.dis) & thus is not used during a build process;
+ * remove the "dis" extension to use it locally in your VSCode devcontainer.
+ */
+
+import { expect, describe, it } from 'vitest';
+import { getBound } from '../src/others';
+import { GRAPH_OBJECTS_VALID, GRAPH_OBJECTS_NAN, GRAPH_OBJECTS } from './common/graph';
+
+const CONFIG_VALS: Array<number|undefined> = [undefined, -500, -300, 0, 150, 500];
+
+describe('getBound()', () => {
+  for (let minMaxTypeIndex = 0; minMaxTypeIndex < 2; minMaxTypeIndex += 1) {
+    // 0 - testing 'min', 1 - testing 'max'
+    const minMaxType = minMaxTypeIndex === 0
+      ? 'min'
+      : 'max';
+
+    describe(`${minMaxType}`, () => {
+      CONFIG_VALS.forEach((configVal) => {
+        describe(`configVal = ${configVal}`, () => {
+          for (let isSoftIndex = 0; isSoftIndex < 2; isSoftIndex += 1) {
+            // 0 - not soft, 1 - soft
+            const isSoft = !(isSoftIndex === 0);
+
+            describe(`isSoft = ${isSoft}`, () => {
+              for (let caseIndex = 0; caseIndex < 3; caseIndex += 1) {
+                const caseDescr = caseIndex === 0
+                  ? 'all Graph objects provide valid data for max/min'
+                  : caseIndex === 1
+                    ? 'some Graph objects provide valid data for max/min, some - NaN'
+                    : 'no Graph objects';
+
+                it(caseDescr, () => {
+                  const series = caseIndex === 0
+                    ? structuredClone(GRAPH_OBJECTS_VALID)
+                    : caseIndex === 1
+                      ? structuredClone(GRAPH_OBJECTS)
+                      : [];
+                  const fallback = 999;
+                  const result = getBound(
+                    minMaxType,
+                    series,
+                    configVal,
+                    isSoft,
+                    fallback,
+                  );
+                  const graphBound = {
+                    min: -300,
+                    max: 150,
+                  };
+                  const expectedResult = configVal !== undefined
+                    ? isSoft
+                      ? caseIndex !== 2
+                        ? Math[minMaxType](configVal, graphBound[minMaxType])
+                        : configVal
+                      : configVal
+                    : caseIndex !== 2
+                      ? graphBound[minMaxType]
+                      : fallback;
+                  expect(result).toEqual(expectedResult);
+                });
+              }
+
+              it('all Graph objects provide NaN for max/min', () => {
+                const series = structuredClone(GRAPH_OBJECTS_NAN);
+                const fallback = 999;
+                const result = getBound(
+                  minMaxType,
+                  series,
+                  configVal,
+                  isSoft,
+                  fallback,
+                );
+                const expectedResult = configVal !== undefined
+                  ? configVal
+                  : fallback;
+                expect(result).toEqual(expectedResult);
+              });
+            });
+          }
+        });
+      });
+    });
+  }
+
+  describe('invalid type', () => {
+    const INVALID_TYPES: any[] = ['abs', 'avg', '', null, undefined, 123];
+    INVALID_TYPES.forEach((invalidType) => {
+      it(`type = [${invalidType}]`, () => {
+        expect(() => getBound(invalidType, [], undefined, false, 0))
+          .toThrow(`The type "${invalidType}" must be "min" or "max"`);
+      });
+    });
+  });
+});

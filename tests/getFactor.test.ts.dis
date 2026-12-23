@@ -1,0 +1,1079 @@
+/**
+ * Tests for getFactor().
+ *
+ * The file is disabled (renamed to *.dis) & thus is not used during a build process;
+ * remove the "dis" extension to use it locally in your VSCode devcontainer.
+ */
+
+import { expect, describe, it } from 'vitest';
+import { getFactor } from '../src/others';
+import { migrateYaxisConfig } from '../src/migrate';
+import type { ValueFactorType } from './types/valueFactorType';
+import { getStringifiedValue } from '../src/utils';
+
+interface EntityConfig {
+  y_axis?: "primary" | "secondary";
+}
+
+interface ConfigType {
+  value_factor?: number | ValueFactorType | any;
+  value_factor_secondary?: number | ValueFactorType | any;
+  entities?: EntityConfig[];
+  y_axis?: {
+    primary?: {
+      value_factor?: number | ValueFactorType | any;
+    } | any;
+    secondary?: {
+      value_factor?: number | ValueFactorType | any;
+    } | any;
+  } | any;
+}
+
+const VALUES: number[] = [
+  -2,
+  -1,
+  -0.3,
+  0,
+  0.3,
+  1,
+  2,
+];
+
+describe("getFactor", () => {
+  VALUES.forEach((value) => {
+    describe(`value: ${value}`, () => {
+
+      describe('global option', () => {
+        describe('value_factor = number', () => {
+          // Testing value_factor non-object
+          describe('value_factor', () => {
+            it('0, index undefined', () => {
+              const config: ConfigType = {
+                value_factor: 0,
+              };
+              const migratedConfig = migrateYaxisConfig(config);
+              const result = value * getFactor(migratedConfig);
+              const expectedValue = value;
+              expect(result).toBeCloseTo(expectedValue, 6);
+            });
+
+            it('exponent 2, index undefined', () => {
+              const exponent = 2;
+              const config: ConfigType = {
+                value_factor: exponent,
+              };
+              const migratedConfig = migrateYaxisConfig(config);
+              const result = value * getFactor(migratedConfig);
+              const expectedValue = value * (10 ** exponent);
+              expect(result).toBeCloseTo(expectedValue, 6);
+            });
+
+            it('exponent 2, index 1', () => {
+              const exponent = 2;
+              const config: ConfigType = {
+                value_factor: exponent,
+                entities: [{}, {}],
+              };
+              const migratedConfig = migrateYaxisConfig(config);
+              const result = value * getFactor(migratedConfig, 1);
+              const expectedValue = value * (10 ** exponent);
+              expect(result).toBeCloseTo(expectedValue, 6);
+            });
+
+            it('invalid', () => {
+              const config: ConfigType = {
+                value_factor: 'abc',
+              };
+              const migratedConfig = migrateYaxisConfig(config);
+              const result = value * getFactor(migratedConfig);
+              const expectedValue = value; // fallback to "factor = 1"
+              expect(result).toBeCloseTo(expectedValue, 6);
+            });
+
+            it('undefined', () => {
+              const config: ConfigType = {};
+              const migratedConfig = migrateYaxisConfig(config);
+              const result = value * getFactor(migratedConfig);
+              const expectedValue = value; // fallback to "factor = 1"
+              expect(result).toBeCloseTo(expectedValue, 6);
+            });
+
+            it('null', () => {
+              const config: ConfigType = {
+                value_factor: null,
+              };
+              const migratedConfig = migrateYaxisConfig(config);
+              const result = value * getFactor(migratedConfig);
+              const expectedValue = value; // fallback to "factor = 1"
+              expect(result).toBeCloseTo(expectedValue, 6);
+            });
+          });
+
+          // Testing value_factor_secondary
+          describe('value_factor_secondary', () => {
+            it('exponent 2, index undefined', () => {
+              const exponent = 2;
+              const config: ConfigType = {
+                value_factor_secondary: exponent,
+              };
+              const migratedConfig = migrateYaxisConfig(config);
+              const result = value * getFactor(migratedConfig);
+              const expectedValue = value; // fallback to "factor = 1"
+              expect(result).toBeCloseTo(expectedValue, 6);
+            });
+
+            it('exponent 2, index -1', () => {
+              const exponent = 2;
+              const config: ConfigType = {
+                value_factor_secondary: exponent,
+              };
+              const migratedConfig = migrateYaxisConfig(config);
+              const result = value * getFactor(migratedConfig, -1);
+              const expectedValue = value * (10 ** exponent);
+              expect(result).toBeCloseTo(expectedValue, 6);
+            });
+
+            it('exponent 2, index 0 (y_axis: undefined)', () => {
+              const exponent = 2;
+              const config: ConfigType = {
+                value_factor_secondary: exponent,
+                entities: [
+                  {},
+                  {y_axis: 'secondary'},
+                ],
+              };
+              const migratedConfig = migrateYaxisConfig(config);
+              const result = value * getFactor(migratedConfig, 0);
+              const expectedValue = value;  // fallback to "factor = 1"
+              expect(result).toBeCloseTo(expectedValue, 6);
+            });
+
+            it('exponent 2, index 1 (y_axis: secondary)', () => {
+              const exponent = 2;
+              const config: ConfigType = {
+                value_factor_secondary: exponent,
+                entities: [
+                  {},
+                  {y_axis: 'secondary'},
+                ],
+              };
+              const migratedConfig = migrateYaxisConfig(config);
+              const result = value * getFactor(migratedConfig, 1);
+              const expectedValue = value * (10 ** exponent);
+              expect(result).toBeCloseTo(expectedValue, 6);
+            });
+
+            it('invalid', () => {
+              const config: ConfigType = {
+                value_factor_secondary: 'abc',
+              };
+              const migratedConfig = migrateYaxisConfig(config);
+              const result = value * getFactor(migratedConfig);
+              const expectedValue = value; // fallback to "factor = 1"
+              expect(result).toBeCloseTo(expectedValue, 6);
+            });
+
+            it('undefined', () => {
+              const config: ConfigType = {};
+              const migratedConfig = migrateYaxisConfig(config);
+              const result = value * getFactor(migratedConfig);
+              const expectedValue = value; // fallback to "factor = 1"
+              expect(result).toBeCloseTo(expectedValue, 6);
+            });
+
+            it('null', () => {
+              const config: ConfigType = {
+                value_factor_secondary: null,
+              };
+              const migratedConfig = migrateYaxisConfig(config);
+              const result = value * getFactor(migratedConfig);
+              const expectedValue = value; // fallback to "factor = 1"
+              expect(result).toBeCloseTo(expectedValue, 6);
+            });
+          });
+
+          // Testing value_factor_secondary with value_factor
+          describe('value_factor + value_factor_secondary', () => {
+            it('index undefined', () => {
+              const exponent = 3;
+              const config: ConfigType = {
+                value_factor: exponent,
+                value_factor_secondary: 0,
+              };
+              const migratedConfig = migrateYaxisConfig(config);
+              const result = value * getFactor(migratedConfig);
+              const expectedValue = value * (10 ** exponent);
+              expect(result).toBeCloseTo(expectedValue, 6);
+            });
+
+            it('index 0, 0th entity is assigned to a primary y_axis', () => {
+              const exponent = 3;
+              const config: ConfigType = {
+                value_factor: exponent,
+                value_factor_secondary: 0,
+                entities: [
+                  {},
+                  {y_axis: 'secondary'},
+                ],
+              };
+              const migratedConfig = migrateYaxisConfig(config);
+              const result = value * getFactor(migratedConfig, 0);
+              const expectedValue = value * (10 ** exponent);
+              expect(result).toBeCloseTo(expectedValue, 6);
+            });
+
+            it('index 1, 1st entity is assigned to a secondary y_axis', () => {
+              const exponent = 3;
+              const config: ConfigType = {
+                value_factor: exponent,
+                value_factor_secondary: 0,
+                entities: [
+                  {},
+                  {y_axis: 'secondary'},
+                ],
+              };
+              const migratedConfig = migrateYaxisConfig(config);
+              const result = value * getFactor(migratedConfig, 1);
+              const expectedValue = value;
+              expect(result).toBeCloseTo(expectedValue, 6);
+            });
+
+            it('index 1, 1st entity is assigned to a secondary y_axis (2)', () => {
+              const exponent = 3;
+              const exponent_secondary = 4;
+              const config: ConfigType = {
+                value_factor: exponent,
+                value_factor_secondary: exponent_secondary,
+                entities: [
+                  {},
+                  {y_axis: 'secondary'},
+                ],
+              };
+              const migratedConfig = migrateYaxisConfig(config);
+              const result = value * getFactor(migratedConfig, 1);
+              const expectedValue = value * (10 ** exponent_secondary);
+              expect(result).toBeCloseTo(expectedValue, 6);
+            });
+
+            it('index 1, 1st entity is assigned to a secondary y_axis (3)', () => {
+              const exponent = 3;
+              const config: ConfigType = {
+                value_factor: exponent,
+                entities: [
+                  {},
+                  {y_axis: 'secondary'},
+                ],
+              };
+              const migratedConfig = migrateYaxisConfig(config);
+              const result = value * getFactor(migratedConfig, 1);
+              const expectedValue = value * (10 ** exponent);
+              expect(result).toBeCloseTo(expectedValue, 6);
+            });
+
+            it('index 1, 1st entity is assigned to a secondary y_axis (4), vf invalid', () => {
+              const exponent = 3;
+              const exponent_secondary = 'abc';
+              const config: ConfigType = {
+                value_factor: exponent,
+                value_factor_secondary: exponent_secondary,
+                entities: [
+                  {},
+                  {y_axis: 'secondary'},
+                ],
+              };
+              const migratedConfig = migrateYaxisConfig(config);
+              const result = value * getFactor(migratedConfig, 1);
+              const expectedValue = value;
+              expect(result).toBeCloseTo(expectedValue, 6);
+            });
+          });
+        });
+
+        describe('value_factor = object', () => {
+          describe('valid object', () => {
+            it('exponent 2', () => {
+              const exponent = 2;
+              const config: ConfigType = {
+                value_factor: {
+                  type: 'exponent',
+                  factor: exponent,
+                },
+              };
+              const migratedConfig = migrateYaxisConfig(config);
+              const result = value * getFactor(migratedConfig);
+              const expectedValue = value * (10 ** exponent);
+              expect(result).toBeCloseTo(expectedValue, 6);
+            });
+
+            it('scale 2', () => {
+              const scale = 2;
+              const config: ConfigType = {
+                value_factor: {
+                  type: 'scale',
+                  factor: scale,
+                },
+              };
+              const migratedConfig = migrateYaxisConfig(config);
+              const result = value * getFactor(migratedConfig);
+              const expectedValue = value * scale;
+              expect(result).toBeCloseTo(expectedValue, 6);
+            });
+          });
+
+          describe('invalid object', () => {
+            it('type invalid', () => {
+              const config: ConfigType = {
+                value_factor: {
+                  type: 'abc',
+                  factor: 2,
+                },
+              };
+              const migratedConfig = migrateYaxisConfig(config);
+              const result = value * getFactor(migratedConfig);
+              const expectedValue = value; // fallback to 1
+              expect(result).toBeCloseTo(expectedValue, 6);
+            });
+
+            it('type undefined', () => {
+              const config: ConfigType = {
+                value_factor: {
+                  factor: 2,
+                },
+              };
+              const migratedConfig = migrateYaxisConfig(config);
+              const result = value * getFactor(migratedConfig);
+              const expectedValue = value; // fallback to 1
+              expect(result).toBeCloseTo(expectedValue, 6);
+            });
+
+            it('exponent invalid', () => {
+              const config: ConfigType = {
+                value_factor: {
+                  type: 'exponent',
+                  factor: 'abc',
+                },
+              };
+              const migratedConfig = migrateYaxisConfig(config);
+              const result = value * getFactor(migratedConfig);
+              const expectedValue = value; // fallback to 1
+              expect(result).toBeCloseTo(expectedValue, 6);
+            });
+
+            it('exponent = string', () => {
+              const config: ConfigType = {
+                value_factor: {
+                  type: 'exponent',
+                  factor: '-2',
+                },
+              };
+              const migratedConfig = migrateYaxisConfig(config);
+              const result = value * getFactor(migratedConfig);
+              const expectedValue = value * (10 ** Number(config.value_factor.factor));
+              expect(result).toBeCloseTo(expectedValue, 6);
+            });
+
+            it('exponent undefined', () => {
+              const config: ConfigType = {
+                value_factor: {
+                  type: 'exponent',
+                },
+              };
+              const migratedConfig = migrateYaxisConfig(config);
+              const result = value * getFactor(migratedConfig);
+              const expectedValue = value; // fallback to 1
+              expect(result).toBeCloseTo(expectedValue, 6);
+            });
+
+            it('scale = string', () => {
+              const config: ConfigType = {
+                value_factor: {
+                  type: 'scale',
+                  factor: '123',
+                },
+              };
+              const migratedConfig = migrateYaxisConfig(config);
+              const result = value * getFactor(migratedConfig);
+              const expectedValue = value * Number(config.value_factor.factor);
+              expect(result).toBeCloseTo(expectedValue, 6);
+            });
+
+            it('scale invalid', () => {
+              const config: ConfigType = {
+                value_factor: {
+                  type: 'scale',
+                  factor: 'abc',
+                },
+              };
+              const migratedConfig = migrateYaxisConfig(config);
+              const result = value * getFactor(migratedConfig);
+              const expectedValue = value; // fallback to 1
+              expect(result).toBeCloseTo(expectedValue, 6);
+            });
+
+            it('scale undefined', () => {
+              const config: ConfigType = {
+                value_factor: {
+                  type: 'scale',
+                },
+              };
+              const migratedConfig = migrateYaxisConfig(config);
+              const result = value * getFactor(migratedConfig);
+              const expectedValue = value; // fallback to 1
+              expect(result).toBeCloseTo(expectedValue, 6);
+            });
+
+            it('whole object invalid', () => {
+              const config: ConfigType = {
+                value_factor: [123],
+              };
+              const result = value * getFactor(config);
+              const expectedValue = value; // fallback to 1
+              expect(result).toBeCloseTo(expectedValue, 6);
+            });
+          });
+        });
+      });
+
+      describe('per-axis option', () => {
+        describe('value_factor = number', () => {
+          describe('primary axis', () => {
+            it('0, index undefined', () => {
+              const config: ConfigType = {
+                y_axis: {
+                  primary: {value_factor: 0},
+                },
+              };
+              const result = value * getFactor(config);
+              const expectedValue = value;
+              expect(result).toBeCloseTo(expectedValue, 6);
+            });
+
+            it('exponent 2, index undefined', () => {
+              const exponent = 2;
+              const config: ConfigType = {
+                y_axis: {
+                  primary: {value_factor: exponent},
+                },
+              };
+              const result = value * getFactor(config);
+              const expectedValue = value * (10 ** exponent);
+              expect(result).toBeCloseTo(expectedValue, 6);
+            });
+
+            it('exponent 2, index 0', () => {
+              const exponent = 2;
+              const config: ConfigType = {
+                y_axis: {
+                  primary: {value_factor: exponent},
+                },
+                entities: [{}],
+              };
+              const result = value * getFactor(config, 0);
+              const expectedValue = value * (10 ** exponent);
+              expect(result).toBeCloseTo(expectedValue, 6);
+            });
+
+            it('exponent 2, index 1', () => {
+              const exponent = 2;
+              const config: ConfigType = {
+                y_axis: {
+                  primary: {value_factor: exponent},
+                },
+                entities: [
+                  {y_axis: 'secondary'},
+                  {},
+                ],
+              };
+              const result = value * getFactor(config, 1);
+              const expectedValue = value * (10 ** exponent);
+              expect(result).toBeCloseTo(expectedValue, 6);
+            });
+
+            it('exponent 2, index 2 (wrong index)', () => {
+              const exponent = 2;
+              const config: ConfigType = {
+                y_axis: {
+                  primary: {value_factor: exponent},
+                },
+                entities: [
+                  {y_axis: 'secondary'},
+                  {},
+                ],
+              };
+              const result = value * getFactor(config, 2);
+              const expectedValue = value * (10 ** exponent);
+              expect(result).toBeCloseTo(expectedValue, 6);
+            });
+
+            it('invalid', () => {
+              const config: ConfigType = {
+                y_axis: {
+                  primary: {value_factor: 'abc'},
+                },
+              };
+              const result = value * getFactor(config);
+              const expectedValue = value; // fallback to "factor = 1"
+              expect(result).toBeCloseTo(expectedValue, 6);
+            });
+
+            it('invalid (2)', () => {
+              const config: ConfigType = {
+                y_axis: {
+                  primary: {value_factor: [123]},
+                },
+              };
+              const result = value * getFactor(config);
+              const expectedValue = value; // fallback to "factor = 1"
+              expect(result).toBeCloseTo(expectedValue, 6);
+            });
+
+            it('undefined', () => {
+              const config: ConfigType = {
+                y_axis: {
+                  primary: {},
+                },
+              };
+              const result = value * getFactor(config);
+              const expectedValue = value; // fallback to "factor = 1"
+              expect(result).toBeCloseTo(expectedValue, 6);
+            });
+          });
+
+          describe('secondary axis', () => {
+            it('exponent 2, index undefined', () => {
+              const exponent = 2;
+              const config: ConfigType = {
+                y_axis: {
+                  secondary: {value_factor: exponent},
+                },
+              };
+              const result = value * getFactor(config);
+              const expectedValue = value; // fallback to "factor = 1"
+              expect(result).toBeCloseTo(expectedValue, 6);
+            });
+
+            it('exponent 2, index -1', () => {
+              const exponent = 2;
+              const config: ConfigType = {
+                y_axis: {
+                  secondary: {value_factor: exponent},
+                },
+              };
+              const result = value * getFactor(config, -1);
+              const expectedValue = value * (10 ** exponent);
+              expect(result).toBeCloseTo(expectedValue, 6);
+            });
+
+            it('exponent 2, index 0 (y_axis: undefined)', () => {
+              const exponent = 2;
+              const config: ConfigType = {
+                y_axis: {
+                  secondary: {value_factor: exponent},
+                },
+                entities: [
+                  {},
+                  {y_axis: 'secondary'},
+                ],
+              };
+              const result = value * getFactor(config, 0);
+              const expectedValue = value;  // fallback to "factor = 1"
+              expect(result).toBeCloseTo(expectedValue, 6);
+            });
+
+            it('exponent 2, index 1 (y_axis: secondary)', () => {
+              const exponent = 2;
+              const config: ConfigType = {
+                y_axis: {
+                  secondary: {value_factor: exponent},
+                },
+                entities: [
+                  {},
+                  {y_axis: 'secondary'},
+                ],
+              };
+              const result = value * getFactor(config, 1);
+              const expectedValue = value * (10 ** exponent);
+              expect(result).toBeCloseTo(expectedValue, 6);
+            });
+
+            it('invalid', () => {
+              const config: ConfigType = {
+                y_axis: {
+                  secondary: {value_factor: 'abc'},
+                },
+              };
+              const result = value * getFactor(config);
+              const expectedValue = value; // fallback to "factor = 1"
+              expect(result).toBeCloseTo(expectedValue, 6);
+            });
+
+            it('invalid (2)', () => {
+              const config: ConfigType = {
+                y_axis: {
+                  secondary: {value_factor: [123]},
+                },
+              };
+              const result = value * getFactor(config);
+              const expectedValue = value; // fallback to "factor = 1"
+              expect(result).toBeCloseTo(expectedValue, 6);
+            });
+
+            it('undefined', () => {
+              const config: ConfigType = {
+                y_axis: {
+                  secondary: {},
+                },
+              };
+              const result = value * getFactor(config);
+              const expectedValue = value; // fallback to "factor = 1"
+              expect(result).toBeCloseTo(expectedValue, 6);
+            });
+          });
+
+          describe('combined', () => {
+            it('index undefined', () => {
+              const exponent = 3;
+              const config: ConfigType = {
+                y_axis: {
+                  primary: {value_factor: exponent},
+                  secondary: {value_factor: 0},
+                },
+              };
+              const result = value * getFactor(config);
+              const expectedValue = value * (10 ** exponent);
+              expect(result).toBeCloseTo(expectedValue, 6);
+            });
+
+            it('index 0, 0th entity is assigned to a primary y_axis', () => {
+              const exponent = 3;
+              const config: ConfigType = {
+                y_axis: {
+                  primary: {value_factor: exponent},
+                  secondary: {value_factor: 0},
+                },
+                entities: [
+                  {},
+                  {y_axis: 'secondary'},
+                ],
+              };
+              const result = value * getFactor(config, 0);
+              const expectedValue = value * (10 ** exponent);
+              expect(result).toBeCloseTo(expectedValue, 6);
+            });
+
+            it('index 1, 1st entity is assigned to a secondary y_axis', () => {
+              const exponent = 3;
+              const config: ConfigType = {
+                y_axis: {
+                  primary: {value_factor: exponent},
+                  secondary: {value_factor: 0},
+                },
+                entities: [
+                  {},
+                  {y_axis: 'secondary'},
+                ],
+              };
+              const result = value * getFactor(config, 1);
+              const expectedValue = value;
+              expect(result).toBeCloseTo(expectedValue, 6);
+            });
+
+            it('index 1, 1st entity is assigned to a secondary y_axis (2)', () => {
+              const exponent = 3;
+              const exponent_secondary = 4;
+              const config: ConfigType = {
+                y_axis: {
+                  primary: {value_factor: exponent},
+                  secondary: {value_factor: exponent_secondary},
+                },
+                entities: [
+                  {},
+                  {y_axis: 'secondary'},
+                ],
+              };
+              const result = value * getFactor(config, 1);
+              const expectedValue = value * (10 ** exponent_secondary);
+              expect(result).toBeCloseTo(expectedValue, 6);
+            });
+
+            it('index 1, 1st entity is assigned to a secondary y_axis (3)', () => {
+              const exponent = 3;
+              const config: ConfigType = {
+                y_axis: {
+                  primary: {value_factor: exponent},
+                },
+                entities: [
+                  {},
+                  {y_axis: 'secondary'},
+                ],
+              };
+              const result = value * getFactor(config, 1);
+              const expectedValue = value;
+              expect(result).toBeCloseTo(expectedValue, 6);
+            });
+
+            it('index 1, 1st entity is assigned to a secondary y_axis (4), vf invalid', () => {
+              const exponent = 3;
+              const exponent_secondary = 'abc';
+              const config: ConfigType = {
+                y_axis: {
+                  primary: {value_factor: exponent},
+                  secondary: {value_factor: exponent_secondary},
+                },
+                entities: [
+                  {},
+                  {y_axis: 'secondary'},
+                ],
+              };
+              const result = value * getFactor(config, 1);
+              const expectedValue = value;
+              expect(result).toBeCloseTo(expectedValue, 6);
+            });
+          });
+        });
+
+        describe('value_factor = object', () => {
+          describe('primary axis', () => {
+            it('exponent 2', () => {
+              const exponent = 2;
+              const config: ConfigType = {
+                y_axis: {
+                  primary: {
+                    value_factor: {
+                      type: 'exponent',
+                      factor: exponent,
+                    },
+                  },
+                },
+              };
+              const result = value * getFactor(config);
+              const expectedValue = value * (10 ** exponent);
+              expect(result).toBeCloseTo(expectedValue, 6);
+            });
+
+            it('scale 2', () => {
+              const scale = 2;
+              const config: ConfigType = {
+                y_axis: {
+                  primary: {
+                    value_factor: {
+                      type: 'scale',
+                      factor: scale,
+                    },
+                  },
+                },
+              };
+              const result = value * getFactor(config);
+              const expectedValue = value * scale;
+              expect(result).toBeCloseTo(expectedValue, 6);
+            });
+          });
+
+          describe('secondary axis', () => {
+            it('exponent 2', () => {
+              const exponent = 2;
+              const config: ConfigType = {
+                y_axis: {
+                  secondary: {
+                    value_factor: {
+                      type: 'exponent',
+                      factor: exponent,
+                    },
+                  },
+                },
+              };
+              const result = value * getFactor(config, -1);
+              const expectedValue = value * (10 ** exponent);
+              expect(result).toBeCloseTo(expectedValue, 6);
+            });
+
+            it('scale 2', () => {
+              const scale = 2;
+              const config: ConfigType = {
+                y_axis: {
+                  secondary: {
+                    value_factor: {
+                      type: 'scale',
+                      factor: scale,
+                    },
+                  },
+                },
+              };
+              const result = value * getFactor(config, -1);
+              const expectedValue = value * scale;
+              expect(result).toBeCloseTo(expectedValue, 6);
+            });
+          });
+
+          describe('invalid object', () => {
+            it('type invalid', () => {
+              const config: ConfigType = {
+                y_axis: {
+                  primary: {
+                    value_factor: {
+                      type: 'abc',
+                      factor: 2,
+                    },
+                  },
+                },
+              };
+              const result = value * getFactor(config);
+              const expectedValue = value; // fallback to 1
+              expect(result).toBeCloseTo(expectedValue, 6);
+            });
+
+            it('type undefined', () => {
+              const config: ConfigType = {
+                y_axis: {
+                  primary: {
+                    value_factor: {
+                      factor: 2,
+                    },
+                  },
+                },
+              };
+              const result = value * getFactor(config);
+              const expectedValue = value; // fallback to 1
+              expect(result).toBeCloseTo(expectedValue, 6);
+            });
+
+            it('exponent invalid', () => {
+              const config: ConfigType = {
+                y_axis: {
+                  primary: {
+                    value_factor: {
+                      type: 'exponent',
+                      factor: 'abc',
+                    },
+                  },
+                },
+              };
+              const result = value * getFactor(config);
+              const expectedValue = value; // fallback to 1
+              expect(result).toBeCloseTo(expectedValue, 6);
+            });
+
+            it('exponent = string', () => {
+              const config: ConfigType = {
+                y_axis: {
+                  primary: {
+                    value_factor: {
+                      type: 'exponent',
+                      factor: '-2',
+                    },
+                  },
+                },
+              };
+              const result = value * getFactor(config);
+              const expectedValue = value * (10 ** Number(config.y_axis!.primary!.value_factor.factor));
+              expect(result).toBeCloseTo(expectedValue, 6);
+            });
+
+            it('exponent undefined', () => {
+              const config: ConfigType = {
+                y_axis: {
+                  primary: {
+                    value_factor: {
+                      type: 'exponent',
+                    },
+                  },
+                },
+              };
+              const result = value * getFactor(config);
+              const expectedValue = value; // fallback to 1
+              expect(result).toBeCloseTo(expectedValue, 6);
+            });
+
+            it('scale = string', () => {
+              const config: ConfigType = {
+                y_axis: {
+                  primary: {
+                    value_factor: {
+                      type: 'scale',
+                      factor: '123',
+                    },
+                  },
+                },
+              };
+              const result = value * getFactor(config);
+              const expectedValue = value * Number(config.y_axis!.primary!.value_factor.factor);
+              expect(result).toBeCloseTo(expectedValue, 6);
+            });
+
+            it('scale invalid', () => {
+              const config: ConfigType = {
+                y_axis: {
+                  primary: {
+                    value_factor: {
+                      type: 'scale',
+                      factor: 'abc',
+                    },
+                  },
+                },
+              };
+              const result = value * getFactor(config);
+              const expectedValue = value; // fallback to 1
+              expect(result).toBeCloseTo(expectedValue, 6);
+            });
+
+            it('scale undefined', () => {
+              const config: ConfigType = {
+                y_axis: {
+                  primary: {
+                    value_factor: {
+                      type: 'scale',
+                    },
+                  },
+                },
+              };
+              const result = value * getFactor(config);
+              const expectedValue = value; // fallback to 1
+              expect(result).toBeCloseTo(expectedValue, 6);
+            });
+
+            it('whole object invalid', () => {
+              const config: ConfigType = {
+                y_axis: {
+                  primary: [123],
+                },
+              };
+              const result = value * getFactor(config);
+              const expectedValue = value; // fallback to 1
+              expect(result).toBeCloseTo(expectedValue, 6);
+            });
+          });
+        });
+      });
+
+      describe('global & per-axis option', () => {
+        it('y_axis config = null', () => {
+          const exponent = 2;
+          const config: ConfigType = {
+            value_factor: exponent,
+            y_axis: null,
+          };
+          const result = value * getFactor(config);
+          const expectedValue = value * (10 ** exponent);
+          expect(result).toBeCloseTo(expectedValue, 6);
+        });
+
+        it('primary config = null', () => {
+          const exponent = 2;
+          const config: ConfigType = {
+            value_factor: exponent,
+            y_axis: {
+              primary: null,
+            },
+          };
+          const result = value * getFactor(config);
+          const expectedValue = value * (10 ** exponent);
+          expect(result).toBeCloseTo(expectedValue, 6);
+        });
+
+        it('primary factor undefined', () => {
+          const exponent = 2;
+          const config: ConfigType = {
+            value_factor: exponent,
+            y_axis: {
+              primary: {},
+            },
+          };
+          const result = value * getFactor(config);
+          const expectedValue = value * (10 ** exponent);
+          expect(result).toBeCloseTo(expectedValue, 6);
+        });
+
+        it('primary factor = null', () => {
+          const exponent = 2;
+          const config: ConfigType = {
+            value_factor: exponent,
+            y_axis: { primary: {value_factor: null } },
+          };
+          const result = value * getFactor(config);
+          const expectedValue = value * (10 ** exponent);
+          expect(result).toBeCloseTo(expectedValue, 6);
+        });
+
+        it('primary factor defined', () => {
+          const exponent = 2;
+          const exponent_primary = 3;
+          const config: ConfigType = {
+            value_factor: exponent,
+            y_axis: {
+              primary: {value_factor: exponent_primary},
+            },
+          };
+          const result = value * getFactor(config);
+          const expectedValue = value * (10 ** exponent_primary);
+          expect(result).toBeCloseTo(expectedValue, 6);
+        });
+
+        it('index -1, secondary config = null', () => {
+          const exponent = 2;
+          const config: ConfigType = {
+            value_factor: exponent,
+            y_axis: {
+              secondary: null,
+            },
+          };
+          const result = value * getFactor(config, -1);
+          const expectedValue = value * (10 ** exponent);
+          expect(result).toBeCloseTo(expectedValue, 6);
+        });
+
+        it('index -1, secondary factor undefined', () => {
+          const exponent = 2;
+          const config: ConfigType = {
+            value_factor: exponent,
+            y_axis: {},
+          };
+          const result = value * getFactor(config, -1);
+          const expectedValue = value * (10 ** exponent);
+          expect(result).toBeCloseTo(expectedValue, 6);
+        });
+
+        it('index -1, secondary factor = null', () => {
+          const exponent = 2;
+          const config: ConfigType = {
+            value_factor: exponent,
+            y_axis: { secondary: {value_factor: null } },
+          };
+          const result = value * getFactor(config, -1);
+          const expectedValue = value * (10 ** exponent);
+          expect(result).toBeCloseTo(expectedValue, 6);
+        });
+
+        it('index -1, secondary factor defined', () => {
+          const exponent = 2;
+          const exponent_secondary = 3;
+          const config: ConfigType = {
+            value_factor: exponent,
+            y_axis: { secondary: {value_factor: exponent_secondary } },
+          };
+          const result = value * getFactor(config, -1);
+          const expectedValue = value * (10 ** exponent_secondary);
+          expect(result).toBeCloseTo(expectedValue, 6);
+        });
+      });
+    });
+  });
+
+  describe('safe guards', () => {
+    describe('invalid config', () => {
+      [
+        0, 123, -123,
+        '', ' ', 'abc',
+        '0', '123', '-123',
+        NaN, Infinity,
+        true, false,
+        [], [123,456], ['abc','def'],
+        undefined, null,
+      ].forEach((cfg) => {
+        it(`config = [${getStringifiedValue(cfg)}]`, () => {
+          const result = getFactor(cfg);
+          expect(result).toEqual(1);
+        });
+      });
+    });
+  });
+});

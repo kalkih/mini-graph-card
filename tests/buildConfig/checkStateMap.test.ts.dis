@@ -1,0 +1,1441 @@
+/**
+ * Tests for checkStateMap().
+ *
+ * The file is disabled (renamed to *.dis) & thus is not used during a build process;
+ * remove the "dis" extension to use it locally in your VSCode devcontainer.
+ */
+
+import { expect, describe, it, beforeEach } from 'vitest';
+import { checkStateMap } from '../../src/checkOption';
+import { isNumber, isString } from '../../src/others';
+import { migrateStateMapConfig } from '../../src/migrate';
+import type { StateMapType } from '../types/stateMapTypes';
+import type { ConfigType } from '../types/configType';
+
+const DIFF_VALUES: any[] = [
+  "123",
+  "-123",
+  "0",
+  123,
+  -123,
+  0,
+  123.456,
+  -123.456,
+  ///
+  "abc",
+  "",
+  " ",
+  ///
+  NaN,
+  Infinity,
+];
+
+const TEST_TYPE: string[] = [
+  "old structure",
+  "new structure",
+  "new structure, with migration",
+];
+
+const mapOK = [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def'}];
+
+const VARIANTS_MAP_VALUE_LABEL_HIDEUNIT: any[] = [
+  {
+    descr: 'map = undefined',
+    map: undefined,
+    expected: {map: []},
+  },
+  {
+    descr: 'map = null',
+    map: null,
+    expected: {map: []},
+  },
+  ///////////////////////////////////////////////////////////////
+  {
+    descr: 'if not an array (number) -> unsetting to []',
+    map: 123,
+    expected: {map: []},
+  },
+  {
+    descr: 'if not an array (string) -> unsetting to []',
+    map: 'abc',
+    expected: {map: []},
+  },
+  {
+    descr: 'if not an array (dict) -> unsetting to []',
+    map: {abc: 'xxx', def: 123},
+    expected: {map: []},
+  },
+  ///////////////////////////////////////////////////////////////////
+  {
+    descr: 'value is missing',
+    map: ['abc', {label: 'xyz'}, {}, 'def'],
+    expected: {map: [{value: 'abc'}, {value: 'def'}]},
+  },
+  {
+    descr: 'value is not a string or a number (array)',
+    map: [{value: 'abc', label: 'abc'}, {value: []}, {value: 'def', label: 'def'}],
+    expected: {map: mapOK},
+  },
+  {
+    descr: 'value is not a string or a number (dict)',
+    map: [{value: 'abc', label: 'abc'}, {value: {}}, {value: 'def', label: 'def'}],
+    expected: {map: mapOK},
+  },
+  {
+    descr: 'value is an empty string (1)',
+    map: [{value: 'abc', label: 'abc'}, {value: ''}, {value: 'def', label: 'def'}],
+    expected: {map: mapOK},
+  },
+  {
+    descr: 'value is an empty string (2)',
+    map: [{value: 'abc', label: 'abc'}, {value: ' '}, {value: 'def', label: 'def'}],
+    expected: {map: mapOK},
+  },
+  {
+    descr: 'value is NaN',
+    map: [{value: 'abc', label: 'abc'}, {value: NaN}, {value: 'def', label: 'def'}],
+    expected: {map: mapOK},
+  },
+  {
+    descr: 'value is Infinity',
+    map: [{value: 'abc', label: 'abc'}, {value: Infinity}, {value: 'def', label: 'def'}],
+    expected: {map: mapOK},
+  },
+  {
+    descr: 'value is undefined',
+    map: [{value: 'abc', label: 'abc'}, {value: undefined}, {value: 'def', label: 'def'}],
+    expected: {map: mapOK},
+  },
+  {
+    descr: 'value is null',
+    map: [{value: 'abc', label: 'abc'}, {value: null}, {value: 'def', label: 'def'}],
+    expected: {map: mapOK},
+  },
+  ///////////////////////////////////////////////////////////////////
+  {
+    descr: 'label is not a string or a number (array)',
+    map: [...mapOK, {value: 'xyz', label: []}],
+    expected: {map: [...mapOK, {value: 'xyz'}]},
+  },
+  {
+    descr: 'label is not a string or a number (dict)',
+    map: [...mapOK, {value: 'xyz', label: {}}],
+    expected: {map: [...mapOK, {value: 'xyz'}]},
+  },
+  {
+    descr: 'label is empty',
+    map: [...mapOK, {value: 'xyz', label: ''}],
+    expected: {map: [...mapOK, {value: 'xyz'}]},
+  },
+  {
+    descr: 'label is empty (2)',
+    map: [...mapOK, {value: 'xyz', label: ' '}],
+    expected: {map: [...mapOK, {value: 'xyz'}]},
+  },
+  {
+    descr: 'label is NaN',
+    map: [...mapOK, {value: 'xyz', label: NaN}],
+    expected: {map: [...mapOK, {value: 'xyz'}]},
+  },
+  {
+    descr: 'label is Infinity',
+    map: [...mapOK, {value: 'xyz', label: Infinity}],
+    expected: {map: [...mapOK, {value: 'xyz'}]},
+  },
+  {
+    descr: 'label is undefined',
+    map: [...mapOK, {value: 'xyz'}],
+    expected: {map: [...mapOK, {value: 'xyz'}]},
+  },
+  {
+    descr: 'label is null',
+    map: [...mapOK, {value: 'xyz', label: null}],
+    expected: {map: [...mapOK, {value: 'xyz'}]},
+  },
+  ///////////////////////////////////////////////////////////////////
+  {
+    descr: 'hide_unit is undefined',
+    map: [...mapOK, {value: 'xyz', hide_unit: undefined}],
+    expected: {map: [...mapOK, {value: 'xyz'}]},
+  },
+  {
+    descr: 'hide_unit is null',
+    map: [...mapOK, {value: 'xyz', hide_unit: null}],
+    expected: {map: [...mapOK, {value: 'xyz'}]},
+  },
+  ////
+  {
+    descr: 'hide_unit is true',
+    map: [...mapOK, {value: 'xyz', hide_unit: true}],
+    expected: {map: [...mapOK, {value: 'xyz', hide_unit: true}]},
+  },
+  {
+    descr: 'hide_unit is false',
+    map: [...mapOK, {value: 'xyz', hide_unit: false}],
+    expected: {map: [...mapOK, {value: 'xyz', hide_unit: false}]},
+  },
+  {
+    descr: 'hide_unit is "true" (string)',
+    map: [...mapOK, {value: 'xyz', hide_unit: "true"}],
+    expected: {map: [...mapOK, {value: 'xyz', hide_unit: true}]},
+  },
+  {
+    descr: 'hide_unit is "false" (string)',
+    map: [...mapOK, {value: 'xyz', hide_unit: "false"}],
+    expected: {map: [...mapOK, {value: 'xyz', hide_unit: false}]},
+  },
+  ////
+  {
+    descr: 'hide_unit is string',
+    map: [...mapOK, {value: 'xyz', hide_unit: "abc"}],
+    expected: {map: [...mapOK, {value: 'xyz'}]},
+  },
+  {
+    descr: 'hide_unit is empty string',
+    map: [...mapOK, {value: 'xyz', hide_unit: ""}],
+    expected: {map: [...mapOK, {value: 'xyz'}]},
+  },
+  {
+    descr: 'hide_unit is empty string (2)',
+    map: [...mapOK, {value: 'xyz', hide_unit: " "}],
+    expected: {map: [...mapOK, {value: 'xyz'}]},
+  },
+  ////
+  {
+    descr: 'hide_unit is number',
+    map: [...mapOK, {value: 'xyz', hide_unit: 123}],
+    expected: {map: [...mapOK, {value: 'xyz'}]},
+  },
+  {
+    descr: 'hide_unit is 0',
+    map: [...mapOK, {value: 'xyz', hide_unit: 0}],
+    expected: {map: [...mapOK, {value: 'xyz'}]},
+  },
+  {
+    descr: 'hide_unit is NaN',
+    map: [...mapOK, {value: 'xyz', hide_unit: NaN}],
+    expected: {map: [...mapOK, {value: 'xyz'}]},
+  },
+  {
+    descr: 'hide_unit is Infinity',
+    map: [...mapOK, {value: 'xyz', hide_unit: Infinity}],
+    expected: {map: [...mapOK, {value: 'xyz'}]},
+  },
+  ////
+  {
+    descr: 'hide_unit is an object',
+    map: [...mapOK, {value: 'xyz', hide_unit: {}}],
+    expected: {map: [...mapOK, {value: 'xyz'}]},
+  },
+];
+
+const VARIANTS_KEEP_VALUES: any[] = [
+  {
+    descr: 'keep_values = undefined',
+    stateMap: {map: mapOK},
+    expected: {map: mapOK},
+  },
+  {
+    descr: 'keep_values = null',
+    stateMap: {map: mapOK, keep_values: null},
+    expected: {map: mapOK},
+  },
+  ///////
+  {
+    descr: 'keep_values = false',
+    stateMap: {map: mapOK, keep_values: false},
+    expected: {map: mapOK, keep_values: false},
+  },
+  {
+    descr: 'keep_values = true',
+    stateMap: {map: mapOK, keep_values: true},
+    expected: {map: mapOK, keep_values: true},
+  },
+  {
+    descr: 'keep_values = "false" (string)',
+    stateMap: {map: mapOK, keep_values: "false"},
+    expected: {map: mapOK, keep_values: false},
+  },
+  {
+    descr: 'keep_values = "true" (string)',
+    stateMap: {map: mapOK, keep_values: "true"},
+    expected: {map: mapOK, keep_values: true},
+  },
+  ///////
+  {
+    descr: 'keep_values = something',
+    stateMap: {map: mapOK, keep_values: 123},
+    expected: {map: mapOK},
+  },
+  {
+    descr: 'keep_values = something (2)',
+    stateMap: {map: mapOK, keep_values: 0},
+    expected: {map: mapOK},
+  },
+  {
+    descr: 'keep_values = something (3)',
+    stateMap: {map: mapOK, keep_values: 'abc'},
+    expected: {map: mapOK},
+  },
+  {
+    descr: 'keep_values = something (4)',
+    stateMap: {map: mapOK, keep_values: ''},
+    expected: {map: mapOK},
+  },
+  {
+    descr: 'keep_values = something (5)',
+    stateMap: {map: mapOK, keep_values: {}},
+    expected: {map: mapOK},
+  },
+];
+
+const VARIANTS_GLOBAL_HIDE_UNIT: any[] = [
+  {
+    descr: 'hide_unit = undefined (keep_values: undefined)',
+    stateMap: {map: mapOK, hide_unit: undefined},
+    expected: {map: mapOK},
+  },
+  {
+    descr: 'hide_unit = null (keep_values: undefined)',
+    stateMap: {map: mapOK, hide_unit: null},
+    expected: {map: mapOK},
+  },
+  ///////
+  {
+    descr: 'hide_unit = true (keep_values: undefined)',
+    stateMap: {map: mapOK, hide_unit: true},
+    expected: {map: mapOK, hide_unit: true},
+  },
+  {
+    descr: 'hide_unit = false (keep_values: undefined)',
+    stateMap: {map: mapOK, hide_unit: false},
+    expected: {map: mapOK, hide_unit: false},
+  },
+  {
+    descr: 'hide_unit = "true" (string) (keep_values: undefined)',
+    stateMap: {map: mapOK, hide_unit: "true"},
+    expected: {map: mapOK, hide_unit: true},
+  },
+  {
+    descr: 'hide_unit = "false" (string) (keep_values: undefined)',
+    stateMap: {map: mapOK, hide_unit: "false"},
+    expected: {map: mapOK, hide_unit: false},
+  },
+  ////
+  {
+    descr: 'hide_unit = something (keep_values: undefined)',
+    stateMap: {map: mapOK, hide_unit: 123},
+    expected: {map: mapOK},
+  },
+  {
+    descr: 'hide_unit = something (2) (keep_values: undefined)',
+    stateMap: {map: mapOK, hide_unit: 0},
+    expected: {map: mapOK},
+  },
+  {
+    descr: 'hide_unit = something (3) (keep_values: undefined)',
+    stateMap: {map: mapOK, hide_unit: 'abc'},
+    expected: {map: mapOK},
+  },
+  {
+    descr: 'hide_unit = something (4) (keep_values: undefined)',
+    stateMap: {map: mapOK, hide_unit: ''},
+    expected: {map: mapOK},
+  },
+  {
+    descr: 'hide_unit = something (5) (keep_values: undefined)',
+    stateMap: {map: mapOK, hide_unit: {}},
+    expected: {map: mapOK},
+  },
+  ///////////////////
+  {
+    descr: 'hide_unit = undefined (keep_values: true)',
+    stateMap: {map: mapOK, keep_values: true, hide_unit: undefined},
+    expected: {map: mapOK, keep_values: true},
+  },
+  {
+    descr: 'hide_unit = null (keep_values: true)',
+    stateMap: {map: mapOK, keep_values: true, hide_unit: null},
+    expected: {map: mapOK, keep_values: true},
+  },
+  ///////
+  {
+    descr: 'hide_unit = true (keep_values: true)',
+    stateMap: {map: mapOK, keep_values: true, hide_unit: true},
+    expected: {map: mapOK, keep_values: true, hide_unit: true},
+  },
+  {
+    descr: 'hide_unit = false (keep_values: true)',
+    stateMap: {map: mapOK, keep_values: true, hide_unit: false},
+    expected: {map: mapOK, keep_values: true, hide_unit: false},
+  },
+  {
+    descr: 'hide_unit = "true" (string) (keep_values: true)',
+    stateMap: {map: mapOK, keep_values: true, hide_unit: "true"},
+    expected: {map: mapOK, keep_values: true, hide_unit: true},
+  },
+  {
+    descr: 'hide_unit = "false" (string) (keep_values: true)',
+    stateMap: {map: mapOK, keep_values: true, hide_unit: "false"},
+    expected: {map: mapOK, keep_values: true, hide_unit: false},
+  },
+  ////
+  {
+    descr: 'hide_unit = something (keep_values: true)',
+    stateMap: {map: mapOK, keep_values: true, hide_unit: 123},
+    expected: {map: mapOK, keep_values: true},
+  },
+  {
+    descr: 'hide_unit = something (2) (keep_values: true)',
+    stateMap: {map: mapOK, keep_values: true, hide_unit: 0},
+    expected: {map: mapOK, keep_values: true},
+  },
+  {
+    descr: 'hide_unit = something (3) (keep_values: true)',
+    stateMap: {map: mapOK, keep_values: true, hide_unit: 'abc'},
+    expected: {map: mapOK, keep_values: true},
+  },
+  {
+    descr: 'hide_unit = something (4) (keep_values: true)',
+    stateMap: {map: mapOK, keep_values: true, hide_unit: ''},
+    expected: {map: mapOK, keep_values: true},
+  },
+  {
+    descr: 'hide_unit = something (5) (keep_values: true)',
+    stateMap: {map: mapOK, keep_values: true, hide_unit: {}},
+    expected: {map: mapOK, keep_values: true},
+  },
+  ///////////////////
+  {
+    descr: 'hide_unit = undefined (keep_values: false)',
+    stateMap: {map: mapOK, keep_values: false, hide_unit: undefined},
+    expected: {map: mapOK, keep_values: false},
+  },
+  {
+    descr: 'hide_unit = null (keep_values: false)',
+    stateMap: {map: mapOK, keep_values: false, hide_unit: null},
+    expected: {map: mapOK, keep_values: false},
+  },
+  ///////
+  {
+    descr: 'hide_unit = true (keep_values: false)',
+    stateMap: {map: mapOK, keep_values: false, hide_unit: true},
+    expected: {map: mapOK, keep_values: false, hide_unit: true},
+  },
+  {
+    descr: 'hide_unit = false (keep_values: false)',
+    stateMap: {map: mapOK, keep_values: false, hide_unit: false},
+    expected: {map: mapOK, keep_values: false, hide_unit: false},
+  },
+  {
+    descr: 'hide_unit = "true" (string) (keep_values: false)',
+    stateMap: {map: mapOK, keep_values: false, hide_unit: "true"},
+    expected: {map: mapOK, keep_values: false, hide_unit: true},
+  },
+  {
+    descr: 'hide_unit = "false" (string) (keep_values: false)',
+    stateMap: {map: mapOK, keep_values: false, hide_unit: "false"},
+    expected: {map: mapOK, keep_values: false, hide_unit: false},
+  },
+  ////
+  {
+    descr: 'hide_unit = something (keep_values: false)',
+    stateMap: {map: mapOK, keep_values: false, hide_unit: 123},
+    expected: {map: mapOK, keep_values: false},
+  },
+  {
+    descr: 'hide_unit = something (2) (keep_values: false)',
+    stateMap: {map: mapOK, keep_values: false, hide_unit: 0},
+    expected: {map: mapOK, keep_values: false},
+  },
+  {
+    descr: 'hide_unit = something (3) (keep_values: false)',
+    stateMap: {map: mapOK, keep_values: false, hide_unit: 'abc'},
+    expected: {map: mapOK, keep_values: false},
+  },
+  {
+    descr: 'hide_unit = something (4) (keep_values: false)',
+    stateMap: {map: mapOK, keep_values: false, hide_unit: ''},
+    expected: {map: mapOK, keep_values: false},
+  },
+  {
+    descr: 'hide_unit = something (5) (keep_values: false)',
+    stateMap: {map: mapOK, keep_values: false, hide_unit: {}},
+    expected: {map: mapOK, keep_values: false},
+  },
+];
+
+const VARIANTS_TOLERANCE: any[] = [
+  {
+    descr: 'tolerance is undefined (keep_values=undefined)',
+    stateMap: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def', tolerance: undefined}, {value: 'xyz'}]},
+    expected: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def'}, {value: 'xyz'}]},
+  },
+  {
+    descr: 'tolerance is undefined (keep_values=false)',
+    stateMap: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def', tolerance: undefined}, {value: 'xyz'}], keep_values: false},
+    expected: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def'}, {value: 'xyz'}], keep_values: false},
+  },
+  {
+    descr: 'tolerance undefined (keep_values=true)',
+    stateMap: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def', tolerance: undefined}, {value: 'xyz'}], keep_values: true},
+    expected: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def'}, {value: 'xyz'}], keep_values: true},
+  },
+  ////
+  {
+    descr: 'tolerance is null (keep_values=undefined)',
+    stateMap: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def', tolerance: null}, {value: 'xyz'}]},
+    expected: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def'}, {value: 'xyz'}]},
+  },
+  {
+    descr: 'tolerance is null (keep_values=false)',
+    stateMap: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def', tolerance: null}, {value: 'xyz'}], keep_values: false},
+    expected: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def'}, {value: 'xyz'}], keep_values: false},
+  },
+  {
+    descr: 'tolerance null (keep_values=true)',
+    stateMap: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def', tolerance: null}, {value: 'xyz'}], keep_values: true},
+    expected: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def'}, {value: 'xyz'}], keep_values: true},
+  },
+  ////
+  {
+    descr: 'tolerance is not a string & not a number (keep_values=undefined)',
+    stateMap: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def', tolerance: {}}, {value: 'xyz'}]},
+    expected: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def'}, {value: 'xyz'}]},
+  },
+  {
+    descr: 'tolerance is not a string & not a number (keep_values=false)',
+    stateMap: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def', tolerance: {}}, {value: 'xyz'}], keep_values: false},
+    expected: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def'}, {value: 'xyz'}], keep_values: false},
+  },
+  {
+    descr: 'tolerance is not a string & not a number (keep_values=true)',
+    stateMap: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def', tolerance: {}}, {value: 'xyz'}], keep_values: true},
+    expected: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def'}, {value: 'xyz'}], keep_values: true},
+  },
+  ////
+  {
+    descr: 'tolerance is a string & not a number (keep_values=undefined)',
+    stateMap: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def', tolerance: 'www'}, {value: 'xyz'}]},
+    expected: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def'}, {value: 'xyz'}]},
+  },
+  {
+    descr: 'tolerance is a string & not a number (keep_values=false)',
+    stateMap: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def', tolerance: 'www'}, {value: 'xyz'}], keep_values: false},
+    expected: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def'}, {value: 'xyz'}], keep_values: false},
+  },
+  {
+    descr: 'tolerance is a string & not a number (keep_values=true)',
+    stateMap: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def', tolerance: 'www'}, {value: 'xyz'}], keep_values: true},
+    expected: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def'}, {value: 'xyz'}], keep_values: true},
+  },
+  ////
+  {
+    descr: 'tolerance is a string & <0 (keep_values=undefined)',
+    stateMap: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def', tolerance: '-1'}, {value: 'xyz'}]},
+    expected: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def'}, {value: 'xyz'}]},
+  },
+  {
+    descr: 'tolerance is a string & <0 (keep_values=false)',
+    stateMap: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def', tolerance: '-1'}, {value: 'xyz'}], keep_values: false},
+    expected: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def'}, {value: 'xyz'}], keep_values: false},
+  },
+  {
+    descr: 'tolerance is a string & <0 (keep_values=true)',
+    stateMap: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def', tolerance: '-1'}, {value: 'xyz'}], keep_values: true},
+    expected: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def'}, {value: 'xyz'}], keep_values: true},
+  },
+  ////
+  {
+    descr: 'tolerance is a number & <0 (keep_values=undefined)',
+    stateMap: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def', tolerance: -1}, {value: 'xyz'}]},
+    expected: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def'}, {value: 'xyz'}]},
+  },
+  {
+    descr: 'tolerance is a number & <0 (keep_values=false)',
+    stateMap: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def', tolerance: -1}, {value: 'xyz'}], keep_values: false},
+    expected: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def'}, {value: 'xyz'}], keep_values: false},
+  },
+  {
+    descr: 'tolerance is a number & <0 (keep_values=true)',
+    stateMap: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def', tolerance: -1}, {value: 'xyz'}], keep_values: true},
+    expected: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def'}, {value: 'xyz'}], keep_values: true},
+  },
+  ////
+  {
+    descr: 'tolerance is a string & =0 (keep_values=undefined)',
+    stateMap: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def', tolerance: '0'}, {value: 'xyz'}]},
+    expected: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def'}, {value: 'xyz'}]},
+  },
+  {
+    descr: 'tolerance is a string & =0 (keep_values=false)',
+    stateMap: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def', tolerance: '0'}, {value: 'xyz'}], keep_values: false},
+    expected: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def'}, {value: 'xyz'}], keep_values: false},
+  },
+  {
+    descr: 'tolerance is a string & =0 (keep_values=true)',
+    stateMap: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def', tolerance: '0'}, {value: 'xyz'}], keep_values: true},
+    expected: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def', tolerance: 0}, {value: 'xyz'}], keep_values: true},
+  },
+  ////
+  {
+    descr: 'tolerance is a number & =0 (keep_values=undefined)',
+    stateMap: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def', tolerance: 0}, {value: 'xyz'}]},
+    expected: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def'}, {value: 'xyz'}]},
+  },
+  {
+    descr: 'tolerance is a number & =0 (keep_values=false)',
+    stateMap: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def', tolerance: 0}, {value: 'xyz'}], keep_values: false},
+    expected: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def'}, {value: 'xyz'}], keep_values: false},
+  },
+  {
+    descr: 'tolerance is a number & =0 (keep_values=true)',
+    stateMap: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def', tolerance: 0}, {value: 'xyz'}], keep_values: true},
+    expected: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def', tolerance: 0}, {value: 'xyz'}], keep_values: true},
+  },
+  ////
+  {
+    descr: 'tolerance is a string & >0 (keep_values=undefined)',
+    stateMap: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def', tolerance: '1'}, {value: 'xyz'}]},
+    expected: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def'}, {value: 'xyz'}]},
+  },
+  {
+    descr: 'tolerance is a string & >0 (keep_values=false)',
+    stateMap: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def', tolerance: '1'}, {value: 'xyz'}], keep_values: false},
+    expected: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def'}, {value: 'xyz'}], keep_values: false},
+  },
+  {
+    descr: 'tolerance is a string & >0 (keep_values=true)',
+    stateMap: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def', tolerance: '1'}, {value: 'xyz'}], keep_values: true},
+    expected: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def', tolerance: 1}, {value: 'xyz'}], keep_values: true},
+  },
+  ////
+  {
+    descr: 'tolerance is a number & >0 (keep_values=undefined)',
+    stateMap: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def', tolerance: 1}, {value: 'xyz'}]},
+    expected: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def'}, {value: 'xyz'}]},
+  },
+  {
+    descr: 'tolerance is a number & >0 (keep_values=false)',
+    stateMap: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def', tolerance: 1}, {value: 'xyz'}], keep_values: false},
+    expected: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def'}, {value: 'xyz'}], keep_values: false},
+  },
+  {
+    descr: 'tolerance is a number & >0 (keep_values=true)',
+    stateMap: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def', tolerance: 1}, {value: 'xyz'}], keep_values: true},
+    expected: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def', tolerance: 1}, {value: 'xyz'}], keep_values: true},
+  },
+  ////
+  {
+    descr: 'tolerance is NaN (keep_values=undefined)',
+    stateMap: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def', tolerance: NaN}, {value: 'xyz'}]},
+    expected: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def'}, {value: 'xyz'}]},
+  },
+  {
+    descr: 'tolerance is NaN (keep_values=false)',
+    stateMap: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def', tolerance: NaN}, {value: 'xyz'}], keep_values: false},
+    expected: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def'}, {value: 'xyz'}], keep_values: false},
+  },
+  {
+    descr: 'tolerance is NaN (keep_values=true)',
+    stateMap: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def', tolerance: NaN}, {value: 'xyz'}], keep_values: true},
+    expected: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def'}, {value: 'xyz'}], keep_values: true},
+  },
+  ////
+  {
+    descr: 'tolerance is Infinity (keep_values=undefined)',
+    stateMap: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def', tolerance: Infinity}, {value: 'xyz'}]},
+    expected: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def'}, {value: 'xyz'}]},
+  },
+  {
+    descr: 'tolerance is Infinity (keep_values=false)',
+    stateMap: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def', tolerance: Infinity}, {value: 'xyz'}], keep_values: false},
+    expected: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def'}, {value: 'xyz'}], keep_values: false},
+  },
+  {
+    descr: 'tolerance is Infinity (keep_values=true)',
+    stateMap: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def', tolerance: Infinity}, {value: 'xyz'}], keep_values: true},
+    expected: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def'}, {value: 'xyz'}], keep_values: true},
+  },
+  ////
+  {
+    descr: 'tolerance is OK (keep_values=undefined) (value=undefined)',
+    stateMap: {map: [{value: 'abc', label: 'abc'}, {label: 'def', tolerance: 1}, {value: 'xyz'}]},
+    expected: {map: [{value: 'abc', label: 'abc'}, {value: 'xyz'}]},
+  },
+  {
+    descr: 'tolerance is OK (keep_values=false) (value=undefined)',
+    stateMap: {map: [{value: 'abc', label: 'abc'}, {label: 'def', tolerance: 1}, {value: 'xyz'}], keep_values: false},
+    expected: {map: [{value: 'abc', label: 'abc'}, {value: 'xyz'}], keep_values: false},
+  },
+  {
+    descr: 'tolerance is OK (keep_values=true) (value=undefined)',
+    stateMap: {map: [{value: 'abc', label: 'abc'}, {label: 'def', tolerance: 1}, {value: 'xyz'}], keep_values: true},
+    expected: {map: [{value: 'abc', label: 'abc'}, {value: 'xyz'}], keep_values: true},
+  },
+];
+
+const VARIANTS_MINMAX: any[] = [
+  {
+    descr: 'min is a string & not a number (keep_values=undefined) (value is defined)',
+    stateMap: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def', min: 'www', max: 1000}, {value: 'xyz'}]},
+    expected: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def'}, {value: 'xyz'}]},
+  },
+  {
+    descr: 'min is a string & not a number (keep_values=false) (value is defined)',
+    stateMap: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def', min: 'www', max: 1000}, {value: 'xyz'}], keep_values: false},
+    expected: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def'}, {value: 'xyz'}], keep_values: false},
+  },
+  {
+    descr: 'min is a string & not a number (keep_values=true) (value is defined)',
+    stateMap: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def', min: 'www', max: 1000}, {value: 'xyz'}], keep_values: true},
+    expected: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def'}, {value: 'xyz'}], keep_values: true},
+  },
+  ////
+  {
+    descr: 'max is a string & not a number (keep_values=undefined) (value is defined)',
+    stateMap: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def', min: 100, max: 'www'}, {value: 'xyz'}]},
+    expected: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def'}, {value: 'xyz'}]},
+  },
+  {
+    descr: 'max is a string & not a number (keep_values=false) (value is defined)',
+    stateMap: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def', min: 100, max: 'www'}, {value: 'xyz'}], keep_values: false},
+    expected: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def'}, {value: 'xyz'}], keep_values: false},
+  },
+  {
+    descr: 'max is a string & not a number (keep_values=true) (value is defined)',
+    stateMap: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def', min: 100, max: 'www'}, {value: 'xyz'}], keep_values: true},
+    expected: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def'}, {value: 'xyz'}], keep_values: true},
+  },
+  ////
+  {
+    descr: 'min = undefined (keep_values=undefined) (value is defined)',
+    stateMap: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def', min: undefined, max: 1000}, {value: 'xyz'}]},
+    expected: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def'}, {value: 'xyz'}]},
+  },
+  {
+    descr: 'min = undefined (keep_values=false) (value is defined)',
+    stateMap: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def', min: undefined, max: 1000}, {value: 'xyz'}], keep_values: false},
+    expected: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def'}, {value: 'xyz'}], keep_values: false},
+  },
+  {
+    descr: 'min = undefined (keep_values=true) (value is defined)',
+    stateMap: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def', min: undefined, max: 1000}, {value: 'xyz'}], keep_values: true},
+    expected: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def'}, {value: 'xyz'}], keep_values: true},
+  },
+  ////
+  {
+    descr: 'max = undefined (keep_values=undefined) (value is defined)',
+    stateMap: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def', min: 100, max: undefined}, {value: 'xyz'}]},
+    expected: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def'}, {value: 'xyz'}]},
+  },
+  {
+    descr: 'max = undefined (keep_values=false) (value is defined)',
+    stateMap: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def', min: 100, max: undefined}, {value: 'xyz'}], keep_values: false},
+    expected: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def'}, {value: 'xyz'}], keep_values: false},
+  },
+  {
+    descr: 'max = undefined (keep_values=true) (value is defined)',
+    stateMap: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def', min: 100, max: undefined}, {value: 'xyz'}], keep_values: true},
+    expected: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def'}, {value: 'xyz'}], keep_values: true},
+  },
+  ////
+  {
+    descr: 'min = null (keep_values=undefined) (value is defined)',
+    stateMap: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def', min: null, max: 1000}, {value: 'xyz'}]},
+    expected: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def'}, {value: 'xyz'}]},
+  },
+  {
+    descr: 'min = null (keep_values=false) (value is defined)',
+    stateMap: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def', min: null, max: 1000}, {value: 'xyz'}], keep_values: false},
+    expected: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def'}, {value: 'xyz'}], keep_values: false},
+  },
+  {
+    descr: 'min = null (keep_values=true) (value is defined)',
+    stateMap: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def', min: null, max: 1000}, {value: 'xyz'}], keep_values: true},
+    expected: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def'}, {value: 'xyz'}], keep_values: true},
+  },
+  ////
+  {
+    descr: 'max = null (keep_values=undefined) (value is defined)',
+    stateMap: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def', min: 100, max: null}, {value: 'xyz'}]},
+    expected: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def'}, {value: 'xyz'}]},
+  },
+  {
+    descr: 'max = null (keep_values=false) (value is defined)',
+    stateMap: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def', min: 100, max: null}, {value: 'xyz'}], keep_values: false},
+    expected: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def'}, {value: 'xyz'}], keep_values: false},
+  },
+  {
+    descr: 'max = null (keep_values=true) (value is defined)',
+    stateMap: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def', min: 100, max: null}, {value: 'xyz'}], keep_values: true},
+    expected: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def'}, {value: 'xyz'}], keep_values: true},
+  },
+  ////
+  {
+    descr: 'min & max are OK (keep_values=undefined) (value is defined)',
+    stateMap: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def', min: 10, max: 1000}, {value: 'xyz'}]},
+    expected: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def'}, {value: 'xyz'}]},
+  },
+  {
+    descr: 'min & max are OK (keep_values=false) (value is defined)',
+    stateMap: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def', min: 10, max: 1000}, {value: 'xyz'}], keep_values: false},
+    expected: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def'}, {value: 'xyz'}], keep_values: false},
+  },
+  {
+    descr: 'min & max are OK (keep_values=true) (value is defined)',
+    stateMap: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def', min: 10, max: 1000}, {value: 'xyz'}], keep_values: true},
+    expected: {map: [{value: 'abc', label: 'abc'}, {value: 'def', label: 'def'}, {value: 'xyz'}], keep_values: true},
+  },
+  /////////////////////////////////////////////////////////////////
+  {
+    descr: 'min is a string & not a number (keep_values=undefined) (value is undefined)',
+    stateMap: {map: [{value: 'abc', label: 'abc'}, {label: 'def', min: 'www', max: 1000}, {value: 'xyz'}]},
+    expected: {map: [{value: 'abc', label: 'abc'}, {value: 'xyz'}]},
+  },
+  {
+    descr: 'min is a string & not a number (keep_values=false) (value is undefined)',
+    stateMap: {map: [{value: 'abc', label: 'abc'}, {label: 'def', min: 'www', max: 1000}, {value: 'xyz'}], keep_values: false},
+    expected: {map: [{value: 'abc', label: 'abc'}, {value: 'xyz'}], keep_values: false},
+  },
+  {
+    descr: 'min is a string & not a number (keep_values=true) (value is undefined)',
+    stateMap: {map: [{value: 'abc', label: 'abc'}, {label: 'def', min: 'www', max: 1000}, {value: 'xyz'}], keep_values: true},
+    expected: {map: [{value: 'abc', label: 'abc'}, {value: 'xyz'}], keep_values: true},
+  },
+  ////
+  {
+    descr: 'max is a string & not a number (keep_values=undefined) (value is undefined)',
+    stateMap: {map: [{value: 'abc', label: 'abc'}, {label: 'def', min: 100, max: 'www'}, {value: 'xyz'}]},
+    expected: {map: [{value: 'abc', label: 'abc'}, {value: 'xyz'}]},
+  },
+  {
+    descr: 'max is a string & not a number (keep_values=false) (value is undefined)',
+    stateMap: {map: [{value: 'abc', label: 'abc'}, {label: 'def', min: 100, max: 'www'}, {value: 'xyz'}], keep_values: false},
+    expected: {map: [{value: 'abc', label: 'abc'}, {value: 'xyz'}], keep_values: false},
+  },
+  {
+    descr: 'max is a string & not a number (keep_values=true) (value is undefined)',
+    stateMap: {map: [{value: 'abc', label: 'abc'}, {label: 'def', min: 100, max: 'www'}, {value: 'xyz'}], keep_values: true},
+    expected: {map: [{value: 'abc', label: 'abc'}, {value: 'xyz'}], keep_values: true},
+  },
+  ////
+  {
+    descr: 'min = undefined (keep_values=undefined) (value is undefined)',
+    stateMap: {map: [{value: 'abc', label: 'abc'}, {label: 'def', min: undefined, max: 1000}, {value: 'xyz'}]},
+    expected: {map: [{value: 'abc', label: 'abc'}, {value: 'xyz'}]},
+  },
+  {
+    descr: 'min = undefined (keep_values=false) (value is undefined)',
+    stateMap: {map: [{value: 'abc', label: 'abc'}, {label: 'def', min: undefined, max: 1000}, {value: 'xyz'}], keep_values: false},
+    expected: {map: [{value: 'abc', label: 'abc'}, {value: 'xyz'}], keep_values: false},
+  },
+  {
+    descr: 'min = undefined (keep_values=true) (value is undefined)',
+    stateMap: {map: [{value: 'abc', label: 'abc'}, {label: 'def', min: undefined, max: 1000}, {value: 'xyz'}], keep_values: true},
+    expected: {map: [{value: 'abc', label: 'abc'}, {value: 'xyz'}], keep_values: true},
+  },
+  ////
+  {
+    descr: 'max = undefined (keep_values=undefined) (value is undefined)',
+    stateMap: {map: [{value: 'abc', label: 'abc'}, {label: 'def', min: 100, max: undefined}, {value: 'xyz'}]},
+    expected: {map: [{value: 'abc', label: 'abc'}, {value: 'xyz'}]},
+  },
+  {
+    descr: 'max = undefined (keep_values=false) (value is undefined)',
+    stateMap: {map: [{value: 'abc', label: 'abc'}, {label: 'def', min: 100, max: undefined}, {value: 'xyz'}], keep_values: false},
+    expected: {map: [{value: 'abc', label: 'abc'}, {value: 'xyz'}], keep_values: false},
+  },
+  {
+    descr: 'max = undefined (keep_values=true) (value is undefined)',
+    stateMap: {map: [{value: 'abc', label: 'abc'}, {label: 'def', min: 100, max: undefined}, {value: 'xyz'}], keep_values: true},
+    expected: {map: [{value: 'abc', label: 'abc'}, {value: 'xyz'}], keep_values: true},
+  },
+  ////
+  {
+    descr: 'min = null (keep_values=undefined) (value is undefined)',
+    stateMap: {map: [{value: 'abc', label: 'abc'}, {label: 'def', min: null, max: 1000}, {value: 'xyz'}]},
+    expected: {map: [{value: 'abc', label: 'abc'}, {value: 'xyz'}]},
+  },
+  {
+    descr: 'min = null (keep_values=false) (value is undefined)',
+    stateMap: {map: [{value: 'abc', label: 'abc'}, {label: 'def', min: null, max: 1000}, {value: 'xyz'}], keep_values: false},
+    expected: {map: [{value: 'abc', label: 'abc'}, {value: 'xyz'}], keep_values: false},
+  },
+  {
+    descr: 'min = null (keep_values=true) (value is undefined)',
+    stateMap: {map: [{value: 'abc', label: 'abc'}, {label: 'def', min: null, max: 1000}, {value: 'xyz'}], keep_values: true},
+    expected: {map: [{value: 'abc', label: 'abc'}, {value: 'xyz'}], keep_values: true},
+  },
+  ////
+  {
+    descr: 'max = null (keep_values=undefined) (value is undefined)',
+    stateMap: {map: [{value: 'abc', label: 'abc'}, {label: 'def', min: 100, max: null}, {value: 'xyz'}]},
+    expected: {map: [{value: 'abc', label: 'abc'}, {value: 'xyz'}]},
+  },
+  {
+    descr: 'max = null (keep_values=false) (value is undefined)',
+    stateMap: {map: [{value: 'abc', label: 'abc'}, {label: 'def', min: 100, max: null}, {value: 'xyz'}], keep_values: false},
+    expected: {map: [{value: 'abc', label: 'abc'}, {value: 'xyz'}], keep_values: false},
+  },
+  {
+    descr: 'max = null (keep_values=true) (value is undefined)',
+    stateMap: {map: [{value: 'abc', label: 'abc'}, {label: 'def', min: 100, max: null}, {value: 'xyz'}], keep_values: true},
+    expected: {map: [{value: 'abc', label: 'abc'}, {value: 'xyz'}], keep_values: true},
+  },
+  ////
+  {
+    descr: 'min & max are OK (keep_values=undefined) (value is undefined)',
+    stateMap: {map: [{value: 'abc', label: 'abc'}, {label: 'def', min: 10, max: 1000}, {value: 'xyz'}]},
+    expected: {map: [{value: 'abc', label: 'abc'}, {value: 'xyz'}]},
+  },
+  {
+    descr: 'min & max are OK (keep_values=false) (value is undefined)',
+    stateMap: {map: [{value: 'abc', label: 'abc'}, {label: 'def', min: 10, max: 1000}, {value: 'xyz'}], keep_values: false},
+    expected: {map: [{value: 'abc', label: 'abc'}, {value: 'xyz'}], keep_values: false},
+  },
+  {
+    descr: 'min & max are OK (keep_values=true) (value is undefined)',
+    stateMap: {map: [{value: 'abc', label: 'abc'}, {label: 'def', min: 10, max: 1000}, {value: 'xyz'}], keep_values: true},
+    expected: {map: [{value: 'abc', label: 'abc'}, {label: 'def', min: 10, max: 1000}, {value: 'xyz'}], keep_values: true},
+  },
+  ////
+  {
+    descr: 'min & max are OK (keep_values=true) (value is undefined, label is undefined)',
+    stateMap: {map: [{value: 'abc', label: 'abc'}, {min: 10, max: 1000}, {value: 'xyz'}], keep_values: true},
+    expected: {map: [{value: 'abc', label: 'abc'}, {min: 10, max: 1000}, {value: 'xyz'}], keep_values: true},
+  },
+  {
+    descr: 'min >= max (keep_values=true)',
+    stateMap: {map: [{value: 'abc', label: 'abc'}, {min: 1000, max: 1000}, {value: 'xyz'}], keep_values: true},
+    expected: {map: [{value: 'abc', label: 'abc'}, {value: 'xyz'}], keep_values: true},
+  },
+];
+
+const VARIANTS_GLOBAL_LABEL: any[] = [
+  {
+    descr: 'global label = undefined (keep_values: undefined)',
+    stateMap: {map: mapOK},
+    expected: {map: mapOK},
+  },
+  {
+    descr: 'global label = null (keep_values: undefined)',
+    stateMap: {map: mapOK, label: null},
+    expected: {map: mapOK},
+  },
+  {
+    descr: 'global label = 123 (keep_values: undefined)',
+    stateMap: {map: mapOK, label: 123},
+    expected: {map: mapOK, label: '123'},
+  },
+  {
+    descr: 'global label = 123 (string) (keep_values: undefined)',
+    stateMap: {map: mapOK, label: '123'},
+    expected: {map: mapOK, label: '123'},
+  },
+  {
+    descr: 'global label = string (keep_values: undefined)',
+    stateMap: {map: mapOK, label: 'abc'},
+    expected: {map: mapOK, label: 'abc'},
+  },
+  {
+    descr: 'global label = empty string (keep_values: undefined)',
+    stateMap: {map: mapOK, label: ''},
+    expected: {map: mapOK},
+  },
+  {
+    descr: 'global label = empty string (2) (keep_values: undefined)',
+    stateMap: {map: mapOK, label: ' '},
+    expected: {map: mapOK},
+  },
+  {
+    descr: 'global label = something (keep_values: undefined)',
+    stateMap: {map: mapOK, label: {}},
+    expected: {map: mapOK},
+  },
+  {
+    descr: 'global label = something (2) (keep_values: undefined)',
+    stateMap: {map: mapOK, label: NaN},
+    expected: {map: mapOK},
+  },
+  {
+    descr: 'global label = something (3) (keep_values: undefined)',
+    stateMap: {map: mapOK, label: Infinity},
+    expected: {map: mapOK},
+  },
+  //////////////////////////
+  {
+    descr: 'global label = undefined (keep_values: true)',
+    stateMap: {map: mapOK, keep_values: true},
+    expected: {map: mapOK, keep_values: true},
+  },
+  {
+    descr: 'global label = null (keep_values: true)',
+    stateMap: {map: mapOK, keep_values: true, label: null},
+    expected: {map: mapOK, keep_values: true},
+  },
+  {
+    descr: 'global label = 123 (keep_values: true)',
+    stateMap: {map: mapOK, keep_values: true, label: 123},
+    expected: {map: mapOK, keep_values: true, label: '123'},
+  },
+  {
+    descr: 'global label = 123 (string) (keep_values: true)',
+    stateMap: {map: mapOK, keep_values: true, label: '123'},
+    expected: {map: mapOK, keep_values: true, label: '123'},
+  },
+  {
+    descr: 'global label = string (keep_values: true)',
+    stateMap: {map: mapOK, keep_values: true, label: 'abc'},
+    expected: {map: mapOK, keep_values: true, label: 'abc'},
+  },
+  {
+    descr: 'global label = empty string (keep_values: true)',
+    stateMap: {map: mapOK, keep_values: true, label: ''},
+    expected: {map: mapOK, keep_values: true},
+  },
+  {
+    descr: 'global label = empty string (2) (keep_values: true)',
+    stateMap: {map: mapOK, keep_values: true, label: ' '},
+    expected: {map: mapOK, keep_values: true},
+  },
+  {
+    descr: 'global label = something (keep_values: true)',
+    stateMap: {map: mapOK, keep_values: true, label: {}},
+    expected: {map: mapOK, keep_values: true},
+  },
+  {
+    descr: 'global label = something (2) (keep_values: true)',
+    stateMap: {map: mapOK, keep_values: true, label: NaN},
+    expected: {map: mapOK, keep_values: true},
+  },
+  {
+    descr: 'global label = something (3) (keep_values: true)',
+    stateMap: {map: mapOK, keep_values: true, label: Infinity},
+    expected: {map: mapOK, keep_values: true},
+  },
+  //////////////////////////
+  {
+    descr: 'global label = undefined (keep_values: false)',
+    stateMap: {map: mapOK, keep_values: false},
+    expected: {map: mapOK, keep_values: false},
+  },
+  {
+    descr: 'global label = null (keep_values: false)',
+    stateMap: {map: mapOK, keep_values: false, label: null},
+    expected: {map: mapOK, keep_values: false},
+  },
+  {
+    descr: 'global label = 123 (keep_values: false)',
+    stateMap: {map: mapOK, keep_values: false, label: 123},
+    expected: {map: mapOK, keep_values: false, label: '123'},
+  },
+  {
+    descr: 'global label = 123 (string) (keep_values: false)',
+    stateMap: {map: mapOK, keep_values: false, label: '123'},
+    expected: {map: mapOK, keep_values: false, label: '123'},
+  },
+  {
+    descr: 'global label = string (keep_values: false)',
+    stateMap: {map: mapOK, keep_values: false, label: 'abc'},
+    expected: {map: mapOK, keep_values: false, label: 'abc'},
+  },
+  {
+    descr: 'global label = empty string (keep_values: false)',
+    stateMap: {map: mapOK, keep_values: false, label: ''},
+    expected: {map: mapOK, keep_values: false},
+  },
+  {
+    descr: 'global label = empty string (2) (keep_values: false)',
+    stateMap: {map: mapOK, keep_values: false, label: ' '},
+    expected: {map: mapOK, keep_values: false},
+  },
+  {
+    descr: 'global label = something (keep_values: false)',
+    stateMap: {map: mapOK, keep_values: false, label: {}},
+    expected: {map: mapOK, keep_values: false},
+  },
+  {
+    descr: 'global label = something (2) (keep_values: false)',
+    stateMap: {map: mapOK, keep_values: false, label: NaN},
+    expected: {map: mapOK, keep_values: false},
+  },
+  {
+    descr: 'global label = something (3) (keep_values: false)',
+    stateMap: {map: mapOK, keep_values: false, label: Infinity},
+    expected: {map: mapOK, keep_values: false},
+  },
+];
+
+/////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+describe('Check map, value, label, hide_unit', () => {
+  VARIANTS_MAP_VALUE_LABEL_HIDEUNIT.forEach((variant) => {
+    describe(variant.descr, () => {
+      let map = variant.map;
+      let config: ConfigType;
+      let config_new: ConfigType;
+      let expected = variant.expected;
+
+      beforeEach(() => {
+        config = { state_map: map };
+        config_new = { state_map: { map } };
+      });
+
+      TEST_TYPE.forEach((test, index) => {
+        it(test, () => {
+          let cfg = index === 0
+            ? config
+            : config_new;
+          if (index !== 1) {
+            cfg = migrateStateMapConfig(cfg) as ConfigType;
+          }
+          checkStateMap(cfg, 'config');
+          expect(cfg.state_map).toStrictEqual(expected);
+        });
+      });
+    });
+  });
+});
+/////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+describe('Check different values', () => {
+  DIFF_VALUES.forEach((value) => {
+    describe(`value = [${value}]`, () => {
+      const val = (isNumber(value) || isString(value))
+        ? String(value)
+        : null;
+      const VALUE_VARIANTS = [
+        {
+          descr: `shorthand "value-only" element`,
+          map: [value],
+          expected: {map: val !== null ? [{ value: val }] : []},
+        },
+        {
+          descr: `"value-only" dict element`,
+          map: [{ value }],
+          expected: {map: val !== null ? [{ value: val }] : []},
+        },
+      ];
+      VALUE_VARIANTS.forEach((variant) => {
+        describe(variant.descr, () => {
+          let map = variant.map;
+          let config: ConfigType;
+          let config_new: ConfigType;
+
+          beforeEach(() => {
+            config = { state_map: map };
+            config_new = { state_map: { map } };
+          });
+
+          TEST_TYPE.forEach((test, index) => {
+            it(test, () => {
+              let cfg = index === 0
+                ? config
+                : config_new;
+              if (index !== 1) {
+                cfg = migrateStateMapConfig(cfg) as ConfigType;
+              }
+              checkStateMap(cfg, 'config');
+              expect(cfg.state_map).toStrictEqual(variant.expected);
+            });
+          });
+        });
+      });
+    });
+  });
+});
+/////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+describe('Check new structure', () => {
+  [
+    VARIANTS_TOLERANCE,
+    VARIANTS_MINMAX,
+    VARIANTS_GLOBAL_HIDE_UNIT,
+    VARIANTS_KEEP_VALUES,
+    VARIANTS_GLOBAL_LABEL,
+  ].forEach((variantsSet, indexVariantsSet) => {
+    const variantsSetDescr = indexVariantsSet === 0
+      ? 'tolerance'
+      : indexVariantsSet === 1
+        ? 'min/max'
+        : indexVariantsSet === 2
+          ? 'global hide_unit'
+          : indexVariantsSet === 3
+            ? 'keep_values'
+            : 'global label';
+    describe(`Check ${variantsSetDescr}`, () => {
+      variantsSet.forEach((variant) => {
+        describe(variant.descr, () => {
+          let config_new: ConfigType;
+          let expected = variant.expected;
+
+          beforeEach(() => {
+            config_new = { state_map: {...variant.stateMap} };
+          });
+
+          TEST_TYPE.forEach((test, index) => {
+            if (index === 0) {
+              // check only new structure
+              return;
+            }
+            it(test, () => {
+              if (index !== 1) {
+                config_new = migrateStateMapConfig(config_new) as ConfigType;
+              }
+              checkStateMap(config_new, 'config');
+              expect(config_new.state_map).toStrictEqual(expected);
+            });
+          });
+        });
+      });
+    });
+  });
+});
+/////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+describe("Zones overlapping", () => {
+  it("min/max: [0,19) & [20,50): ranges do not overlap", () => {
+    const config = {
+      state_map: {
+        keep_values: true,
+        map: [
+          { min: 0, max: 19 }, // [0 .. 19)
+          { min: 20, max: 50 }, // [20 .. 50)
+        ]
+      }
+    };
+    const expected = structuredClone(config);
+    checkStateMap(config, "config");
+    expect(config).toStrictEqual(expected);
+  });
+
+  it("min/max: [0,20) & [20,50): ranges do not overlap, but touch", () => {
+    const config = {
+      state_map: {
+        keep_values: true,
+        map: [
+          { min: 0, max: 20 }, // [0 .. 20)
+          { min: 20, max: 50 }, // [20 .. 50)
+        ]
+      }
+    };
+    const expected = structuredClone(config);
+    checkStateMap(config, "config");
+    expect(config).toStrictEqual(expected);
+  });
+
+  it("min/max: [0,21) & [20,50): ranges overlap", () => {
+    const config = {
+      state_map: {
+        keep_values: true,
+        map: [
+          { min: 0, max: 21 }, // [0 .. 21)
+          { min: 20, max: 50 }, // [20 .. 50)
+        ]
+      }
+    };
+    const expected = {
+      state_map: {
+        keep_values: true,
+        map: [
+          { min: 0, max: 21 }, // [0 .. 21)
+        ]
+      }
+    };
+    checkStateMap(config, "config");
+    expect(config).toStrictEqual(expected);
+  });
+  ////////////////////////////////////////////////////////////////////////////////
+  it("tolerance: [-0.1 .. 19.9] & [20..50]: ranges do not overlap", () => {
+    const config = {
+      state_map: {
+        keep_values: true,
+        map: [
+          { value: 9.9, tolerance: 10 }, // [-0.1 .. 19.9]
+          { value: 35, tolerance: 15 }, // [20 .. 50]
+        ]
+      }
+    };
+    const expected = {
+      state_map: {
+        keep_values: true,
+        map: [
+          { value: '9.9', tolerance: 10 }, // [-0.1 .. 19.9]
+          { value: '35', tolerance: 15 }, // [20 .. 50]
+        ]
+      }
+    };
+    checkStateMap(config, "config");
+    expect(config).toStrictEqual(expected);
+  });
+
+  it("tolerance: [0..20] & [20..50]: ranges overlap", () => {
+    const config = {
+      state_map: {
+        keep_values: true,
+        map: [
+          { value: 10, tolerance: 10 }, // [0 .. 20]
+          { value: 35, tolerance: 15 }, // [20 .. 50]
+        ]
+      }
+    };
+    const expected = {
+      state_map: {
+        keep_values: true,
+        map: [
+          { value: '10', tolerance: 10 }, // [0 .. 20]
+        ]
+      }
+    };
+    checkStateMap(config, "config");
+    expect(config).toStrictEqual(expected);
+  });
+  //////////////////////////////////////////////////////////////////////////////
+  it("value, min/max: 19.9 & [20,50): ranges do not overlap", () => {
+    const config = {
+      state_map: {
+        keep_values: true,
+        map: [
+          { value: 19.9 },
+          { min: 20, max: 50 }, // [20 .. 50)
+        ]
+      }
+    };
+    const expected = {
+      state_map: {
+        keep_values: true,
+        map: [
+          { value: '19.9' },
+          { min: 20, max: 50 }, // [20 .. 50)
+        ]
+      }
+    };
+    checkStateMap(config, "config");
+    expect(config).toStrictEqual(expected);
+  });
+
+  it("value, min/max: 20 & [20,50): ranges overlap", () => {
+    const config = {
+      state_map: {
+        keep_values: true,
+        map: [
+          { value: 20 },
+          { min: 20, max: 50 }, // [20 .. 50)
+        ]
+      }
+    };
+    const expected = {
+      state_map: {
+        keep_values: true,
+        map: [
+          { value: '20' },
+        ]
+      }
+    };
+    checkStateMap(config, "config");
+    expect(config).toStrictEqual(expected);
+  });
+  ////////////////////////////////////////////////////////////////////////////////
+  it("tolerance: 19 & [20..50]: ranges do not overlap", () => {
+    const config = {
+      state_map: {
+        keep_values: true,
+        map: [
+          { value: 19 },
+          { value: 35, tolerance: 15 }, // [20 .. 50]
+        ]
+      }
+    };
+    const expected = {
+      state_map: {
+        keep_values: true,
+        map: [
+          { value: '19' },
+          { value: '35', tolerance: 15 }, // [20 .. 50]
+        ]
+      }
+    };
+    checkStateMap(config, "config");
+    expect(config).toStrictEqual(expected);
+  });
+
+  it("tolerance: 20 & [20..50]: ranges overlap", () => {
+    const config = {
+      state_map: {
+        keep_values: true,
+        map: [
+          { value: 20 },
+          { value: 35, tolerance: 15 }, // [20 .. 50]
+        ]
+      }
+    };
+    const expected = {
+      state_map: {
+        keep_values: true,
+        map: [
+          { value: '20' },
+        ]
+      }
+    };
+    checkStateMap(config, "config");
+    expect(config).toStrictEqual(expected);
+  });
+});
+/////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+describe("Templated label", () => {
+  it("Auto-generated labels (strict)", () => {
+    const config: ConfigType = {
+      state_map: {
+        map: [
+          { value: '200' },
+          { value: 100 },
+        ]
+      }
+    };
+    checkStateMap(config, "config");
+    expect((config.state_map as StateMapType)!.map![0].label).toBeUndefined();
+    expect((config.state_map as StateMapType)!.map![1].label).toBeUndefined();
+  });
+
+  it("Auto-generated labels (relaxed)", () => {
+    const config: ConfigType = {
+      state_map: {
+        keep_values: true,
+        map: [
+          { min: 15, max: 25 },
+          { value: 100 },
+        ]
+      }
+    };
+    checkStateMap(config, "config");
+    expect((config.state_map as StateMapType)!.map![0].label).toBeUndefined();
+    expect((config.state_map as StateMapType)!.map![1].label).toBeUndefined();
+  });
+
+  it("Templated labels (relaxed)", () => {
+    const config: ConfigType = {
+      state_map: {
+        keep_values: true,
+        map: [
+          { min: 15, max: 25, label: "xxx [${min}%..${max}%]" },
+        ]
+      }
+    };
+    checkStateMap(config, "config");
+    expect((config.state_map as StateMapType)!.map![0].label).toBe("xxx [${min}%..${max}%]");
+  });
+
+  it("Templated labels (relaxed), value is defined along with min/max", () => {
+    const config: ConfigType = {
+      state_map: {
+        keep_values: true,
+        map: [
+          { value: 100, min: 15, max: 25, label: "xxx ${value}, [${min}%..${max}%]" },
+        ]
+      }
+    };
+    checkStateMap(config, "config");
+    // label is presented as a template, but min/max are unset to undefined
+    expect((config.state_map as StateMapType)!.map![0].label).toBe("xxx ${value}, [${min}%..${max}%]");
+    expect((config.state_map as StateMapType)!.map![0].min).toBeUndefined();
+    expect((config.state_map as StateMapType)!.map![0].max).toBeUndefined();
+    expect((config.state_map as StateMapType)!.map![0].value).toBe("100");
+  });
+});

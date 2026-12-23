@@ -1,0 +1,145 @@
+/**
+ * Tests for MiniGraphCard::_getDefaultSmoothing().
+ *
+ * The file is disabled (renamed to *.dis) & thus is not used during a build process;
+ * remove the "dis" extension to use it locally in your VSCode devcontainer.
+ */
+
+// @vitest-environment jsdom
+import { expect, describe, it, beforeAll } from 'vitest';
+import MiniGraphCard from '../../src/main';
+import { hass } from '../common/hass';
+
+const config: any = {
+  entities: [
+    { entity: 'input_number.test' }, // 0
+    { entity: 'number.test' },
+    { entity: 'counter.test' }, // 2
+    { entity: 'sun.sun' },
+    { entity: 'automation.test' }, // 4
+    { entity: 'sensor.non_numeric' }, // 5
+    { entity: 'sensor.numeric_1' },
+    { entity: 'sensor.numeric_2' },
+    { entity: 'sensor.numeric_3' }, // 8
+    { entity: 'sensor.non_existing' },
+    { entity: 'sensor.empty_uom' }, // 10
+    { entity: 'sensor.null_state_class' },
+    { static_value: 100 }, // 12
+  ],
+};
+
+const VARIANTS: any[] = [
+  {
+    descr: 'Numeric: input_number',
+    index: 0,
+    expected: true,
+  },
+  {
+    descr: 'Numeric: number',
+    index: 1,
+    expected: true,
+  },
+  {
+    descr: 'Numeric: counter',
+    index: 2,
+    expected: true,
+  },
+  //////////////////////////////////////////
+  {
+    descr: 'Non-numeric: sun',
+    index: 3,
+    expected: false,
+  },
+  {
+    descr: 'Non-numeric: automation',
+    index: 4,
+    expected: false,
+  },
+  {
+    descr: 'Non-numeric: sensor',
+    index: 5,
+    expected: false,
+  },
+  //////////////////////////////////////////
+  {
+    descr: 'Numeric: sensor (1)',
+    index: 6,
+    expected: true,
+  },
+  {
+    descr: 'Numeric: sensor (2)',
+    index: 7,
+    expected: true,
+  },
+  {
+    descr: 'Numeric: sensor (3)',
+    index: 8,
+    expected: true,
+  },
+  //////////////////////////////////////////
+  {
+    descr: 'Sensor non-existing',
+    index: 9,
+    expected: false,
+  },
+  {
+    descr: 'Sensor empty uom',
+    index: 10,
+    expected: false,
+  },
+  {
+    descr: 'Sensor null state_class',
+    index: 11,
+    expected: false,
+  },
+  //////////////////////////////////////////
+  {
+    descr: 'Static value',
+    index: 12,
+    expected: false,
+  },
+];
+
+describe("MiniGraphCard::_getDefaultSmoothing()", () => {
+  let card: MiniGraphCard;
+
+  beforeAll(() => {
+    card = new MiniGraphCard();
+    card.config = config;
+  });
+
+  describe("hass is defined", () => {
+    beforeAll(() => {
+      card._hass = hass;
+    });
+
+    VARIANTS.forEach((variant) => {
+      it(variant.descr, () => {
+        const result = card._getDefaultSmoothing(variant.index);
+        expect(result).toEqual(variant.expected);
+      });
+    });
+  });
+
+  describe("hass is not ready", () => {
+    for (let index = 0; index < 2; index += 1) {
+      const nullHass = index === 0
+        ? null
+        : undefined;
+      describe(`hass = ${nullHass}`, () => {
+        beforeAll(() => {
+          card._hass = nullHass;
+        });
+        VARIANTS.forEach((variant) => {
+          it(variant.descr, () => {
+            const result = card._getDefaultSmoothing(variant.index);
+            const expected = [5,9,10,11].includes(variant.index)
+              ? true
+              : variant.expected;
+            expect(result).toEqual(expected);
+          });
+        });
+      });
+    }
+  });
+});

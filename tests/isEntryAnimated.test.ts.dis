@@ -1,0 +1,244 @@
+/**
+ * Tests for isEntryAnimated().
+ *
+ * The file is disabled (renamed to *.dis) & thus is not used during a build process;
+ * remove the "dis" extension to use it locally in your VSCode devcontainer.
+ */
+
+import { expect, describe, it } from 'vitest';
+import { isEntryAnimated } from '../src/others';
+
+interface EntityConfigType {
+  entity: string;
+  animate?: boolean | null | undefined | any;
+}
+
+interface ConfigType {
+  animate?: boolean | null | undefined | any;
+  entities?: Array<EntityConfigType>;
+}
+
+interface VariantType {
+  descr: string;
+  config: ConfigType;
+  index?: number;
+  expected: boolean;
+}
+
+const VARIANTS: VariantType[] = [
+  {
+    descr: 'global animate = undefined, entity animate = undefined',
+    config: {
+      entities: [{ entity: 'sensor.xxx' }],
+    },
+    expected: false,
+  },
+  {
+    descr: 'global animate = null, entity animate = undefined',
+    config: {
+      animate: null,
+      entities: [{ entity: 'sensor.xxx' }],
+    },
+    expected: false,
+  },
+  {
+    descr: 'global animate = undefined, entity animate = null',
+    config: {
+      entities: [{ entity: 'sensor.xxx', animate: null }],
+    },
+    expected: false,
+  },
+  {
+    descr: 'global animate = null, entity animate = null',
+    config: {
+      animate: null,
+      entities: [{ entity: 'sensor.xxx', animate: null }],
+    },
+    expected: false,
+  },
+  ///
+  {
+    descr: 'global animate = true, entity animate = undefined',
+    config: {
+      animate: true,
+      entities: [{ entity: 'sensor.xxx' }],
+    },
+    expected: true,
+  },
+  {
+    descr: 'global animate = true, entity animate = null',
+    config: {
+      animate: true,
+      entities: [{ entity: 'sensor.xxx', animate: null }],
+    },
+    expected: true,
+  },
+  {
+    descr: 'global animate = true, entity animate = true',
+    config: {
+      animate: true,
+      entities: [{ entity: 'sensor.xxx', animate: true }],
+    },
+    expected: true,
+  },
+  {
+    descr: 'global animate = true, entity animate = false',
+    config: {
+      animate: true,
+      entities: [{ entity: 'sensor.xxx', animate: false }],
+    },
+    expected: false,
+  },
+  ///
+  {
+    descr: 'global animate = false, entity animate = undefined',
+    config: {
+      animate: false,
+      entities: [{ entity: 'sensor.xxx' }],
+    },
+    expected: false,
+  },
+  {
+    descr: 'global animate = false, entity animate = null',
+    config: {
+      animate: false,
+      entities: [{ entity: 'sensor.xxx', animate: null }],
+    },
+    expected: false,
+  },
+  {
+    descr: 'global animate = false, entity animate = false',
+    config: {
+      animate: false,
+      entities: [{ entity: 'sensor.xxx', animate: false }],
+    },
+    expected: false,
+  },
+  {
+    descr: 'global animate = false, entity animate = true',
+    config: {
+      animate: false,
+      entities: [{ entity: 'sensor.xxx', animate: true }],
+    },
+    expected: true,
+  },
+  ///
+  {
+    descr: 'global animate = string "true", entity animate = undefined',
+    config: {
+      animate: 'true',
+      entities: [{ entity: 'sensor.xxx' }],
+    },
+    expected: false,
+  },
+  {
+    descr: 'global animate = string "true", entity animate = true',
+    config: {
+      animate: 'true',
+      entities: [{ entity: 'sensor.xxx', animate: true }],
+    },
+    expected: true,
+  },
+  {
+    descr: 'global animate = 123, entity animate = undefined',
+    config: {
+      animate: 123,
+      entities: [{ entity: 'sensor.xxx' }],
+    },
+    expected: false,
+  },
+  {
+    descr: 'global animate = true, entity animate = string "false"',
+    config: {
+      animate: true,
+      entities: [{ entity: 'sensor.xxx', animate: 'false' }],
+    },
+    expected: false,
+  },
+  {
+    descr: 'global animate = true, entity animate = string "true"',
+    config: {
+      animate: true,
+      entities: [{ entity: 'sensor.xxx', animate: 'true' }],
+    },
+    expected: false,
+  },
+  ///
+  {
+    descr: 'many entities with different animate (index 0)',
+    config: {
+      animate: false,
+      entities: [
+        { entity: 'sensor.xxx', animate: true },
+        { entity: 'sensor.yyy', animate: false },
+        { entity: 'sensor.zzz' },
+      ],
+    },
+    index: 0,
+    expected: true,
+  },
+  {
+    descr: 'many entities with different animate (index 1)',
+    config: {
+      animate: true,
+      entities: [
+        { entity: 'sensor.xxx', animate: true },
+        { entity: 'sensor.yyy', animate: false },
+        { entity: 'sensor.zzz' },
+      ],
+    },
+    index: 1,
+    expected: false,
+  },
+  {
+    descr: 'many entities with different animate (index 2)',
+    config: {
+      animate: true,
+      entities: [
+        { entity: 'sensor.xxx', animate: true },
+        { entity: 'sensor.yyy', animate: false },
+        { entity: 'sensor.zzz' },
+      ],
+    },
+    index: 2,
+    expected: true,
+  },
+  ///
+  {
+    descr: 'index out of bounds, global animate = true',
+    config: {
+      animate: true,
+      entities: [{ entity: 'sensor.xxx', animate: false }],
+    },
+    index: 5,
+    expected: true,
+  },
+  {
+    descr: 'entities is undefined, global animate = true',
+    config: {
+      animate: true,
+    },
+    index: 0,
+    expected: true,
+  },
+  {
+    descr: 'entities is undefined, global animate = false',
+    config: {
+      animate: false,
+    },
+    index: 0,
+    expected: false,
+  },
+];
+
+describe('isEntryAnimated', () => {
+  VARIANTS.forEach((variant) => {
+    it(variant.descr, () => {
+      const index = variant.index !== undefined
+        ? variant.index
+        : 0;
+      const result = isEntryAnimated(variant.config, index);
+      expect(result).toStrictEqual(variant.expected);
+    });
+  });
+});

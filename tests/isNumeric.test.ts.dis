@@ -1,0 +1,181 @@
+/**
+ * Tests for isNumeric().
+ *
+ * The file is disabled (renamed to *.dis) & thus is not used during a build process;
+ * remove the "dis" extension to use it locally in your VSCode devcontainer.
+ */
+
+import { expect, describe, it } from 'vitest';
+import { isNumeric } from '../src/others';
+import { getStringifiedValue } from '../src/utils';
+
+const NUMBERS: number[] = [
+  -200.1,
+  -1.002345,
+  0,
+  0.000000003,
+  2.3,
+  5,
+  1234567890,
+  1234.567,
+];
+
+const NUMBERS_AS_STRINGS: string[] = [
+  '-200.1',
+  '-1.002345',
+  '0',
+  '0.000000003',
+  '2.3',
+  '5',
+  '1234567890',
+  //////////////
+  ' 1234.567 ',
+  '-200.1  ',
+  '  -1.002345',
+  '0  ',
+  '    0.000000003',
+  '2.3    ',
+  ' 5  ',
+  '   1234567890  ',
+];
+
+const NUMBERS_AS_STRINGS_WITH_WRONG_DELIMITER: string[] = [
+  '-200,1',
+  '-1,002345',
+  '0,000000003',
+  '2,3',
+  '1234,567',
+];
+
+const WRONG_NUMBERS: number[] = [
+  NaN,
+  Infinity,
+  -Infinity,
+];
+
+const WRONG_NUMBERS_AS_STRINGS: string[] = [
+  'NaN',
+  'Infinity',
+  '-Infinity',
+];
+
+const STRINGS: string[] = [
+  '-123abc',
+  'abc123',
+  'abc',
+  '@#123%^&',
+  '',
+  ' ',
+  '  ',
+];
+
+const OTHERS: any[] = [
+  true,
+  false,
+  [123, 345],
+  { abc: 123, def: 456},
+];
+
+describe("isNumeric", () => {
+  it('undefined', () => {
+    const value = undefined;
+    const result = isNumeric(value);
+    expect(result).toBe(false);
+  });
+
+  it('null', () => {
+    const value = null;
+    const result = isNumeric(value);
+    expect(result).toBe(false);
+  });
+
+  describe('number', () => {
+    NUMBERS.forEach((value) => {
+      it(`[${value}]`, () => {
+        const result = isNumeric(value);
+        expect(result).toBe(true);
+      });
+    });
+  });
+
+  describe('wrong number', () => {
+    WRONG_NUMBERS.forEach((value) => {
+      it(`[${value}]`, () => {
+        const result = isNumeric(value);
+        expect(result).toBe(false);
+      });
+    });
+  });
+
+  describe('string presentation of a number', () => {
+    NUMBERS_AS_STRINGS.forEach((value) => {
+      it(`[${value}]`, () => {
+        const result = isNumeric(value);
+        expect(result).toBe(false);
+      });
+    });
+  });
+
+  describe('string presentation of a number with allowString=true', () => {
+    NUMBERS_AS_STRINGS.forEach((value) => {
+      it(`[${value}]`, () => {
+        const result = isNumeric(value, true);
+        expect(result).toBe(true);
+      });
+    });
+  });
+
+  describe('string presentation of a number with a wrong delimiter', () => {
+    NUMBERS_AS_STRINGS_WITH_WRONG_DELIMITER.forEach((value) => {
+      it(`[${value}]`, () => {
+        const result = isNumeric(value);
+        expect(result).toBe(false);
+      });
+    });
+  });
+
+  describe('string presentation of a number with a wrong delimiter with allowString=true', () => {
+    NUMBERS_AS_STRINGS_WITH_WRONG_DELIMITER.forEach((value) => {
+      it(`[${value}]`, () => {
+        const result = isNumeric(value, true);
+        expect(result).toBe(false);
+      });
+    });
+  });
+
+  describe('string presentation of a wrong number with allowString=true', () => {
+    WRONG_NUMBERS_AS_STRINGS.forEach((value) => {
+      it(`[${value}]`, () => {
+        const result = isNumeric(value, true);
+        expect(result).toBe(false);
+      });
+    });
+  });
+
+  describe('obvious string', () => {
+    STRINGS.forEach((value) => {
+      it(`[${value}]`, () => {
+        const result = isNumeric(value);
+        expect(result).toBe(false);
+      });
+    });
+  });
+
+  describe('obvious string with allowString=true', () => {
+    STRINGS.forEach((value) => {
+      it(`[${value}]`, () => {
+        const result = isNumeric(value, true);
+        expect(result).toBe(false);
+      });
+    });
+  });
+
+  describe('other', () => {
+    OTHERS.forEach((value) => {
+      it(`[${getStringifiedValue(value)}]`, () => {
+        const result = isNumeric(value);
+        expect(result).toBe(false);
+      });
+    });
+  });
+});

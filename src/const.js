@@ -1,21 +1,16 @@
-const URL_DOCS = 'https://github.com/kalkih/mini-graph-card/blob/master/README.md';
-const FONT_SIZE = 14;
-const FONT_SIZE_HEADER = 14;
 const MAX_BARS = 96;
-const ICONS = {
-  humidity: 'hass:water-percent',
-  illuminance: 'hass:brightness-5',
-  temperature: 'hass:thermometer',
-  battery: 'hass:battery',
-  pressure: 'hass:gauge',
-  power: 'hass:flash',
-  signal_strength: 'hass:wifi',
-  motion: 'hass:walk',
-  door: 'hass:door-closed',
-  window: 'hass:window-closed',
-  presence: 'hass:account',
-  light: 'hass:lightbulb',
-};
+const DEFAULT_FONT_SIZE = 14;
+const DEFAULT_FONT_SIZE_HEADER = 14;
+const DEFAULT_BAR_SPACING = 4;
+const DEFAULT_GRAPH_HEIGHT = 100;
+const DEFAULT_GRAPH_WIDTH = 500;
+const DEFAULT_LINE_WIDTH = 5;
+const DEFAULT_HOURS_TO_SHOW = 24;
+const DEFAULT_POINTS_PER_HOUR = 0.5;
+const DEFAULT_STATIC_VALUE_LABEL_OFFSET_X = 20; // in %
+const DEFAULT_BEZIERC_TENSION = 0.9;
+const NBSP = '\u00A0';
+const LONG_DASH = '\u2014';
 const DEFAULT_COLORS = [
   'var(--accent-color)',
   '#3498db',
@@ -31,7 +26,6 @@ const DEFAULT_COLORS = [
   '#2980b9',
   '#8e44ad',
 ];
-const UPDATE_PROPS = ['entity', 'line', 'length', 'fill', 'points', 'tooltip', 'abs', 'config'];
 const DEFAULT_SHOW = {
   name: true,
   icon: true,
@@ -51,13 +45,20 @@ const V = 2;
 const ONE_HOUR = 1000 * 3600;
 
 export {
-  URL_DOCS,
-  FONT_SIZE,
-  FONT_SIZE_HEADER,
   MAX_BARS,
-  ICONS,
+  DEFAULT_FONT_SIZE,
+  DEFAULT_FONT_SIZE_HEADER,
+  DEFAULT_BAR_SPACING,
+  DEFAULT_GRAPH_HEIGHT,
+  DEFAULT_GRAPH_WIDTH,
+  DEFAULT_LINE_WIDTH,
+  DEFAULT_HOURS_TO_SHOW,
+  DEFAULT_POINTS_PER_HOUR,
+  DEFAULT_STATIC_VALUE_LABEL_OFFSET_X,
+  DEFAULT_BEZIERC_TENSION,
+  NBSP,
+  LONG_DASH,
   DEFAULT_COLORS,
-  UPDATE_PROPS,
   DEFAULT_SHOW,
   X,
   Y,

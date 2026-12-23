@@ -1,0 +1,265 @@
+/**
+ * Tests for checkGroupBy().
+ *
+ * The file is disabled (renamed to *.dis) & thus is not used during a build process;
+ * remove the "dis" extension to use it locally in your VSCode devcontainer.
+ */
+
+import { expect, describe, it } from 'vitest';
+import { checkGroupBy } from '../../src/checkOption';
+
+const VARIANTS: any[] = [
+  {
+    description: 'undefined group_by',
+    config: { hours_to_show: 1 },
+    expected: 'interval',
+  },
+  {
+    description: 'null group_by',
+    config: { hours_to_show: 1, group_by: null },
+    expected: 'interval',
+  },
+  ///////////////////////////////////////////////////////////////////
+  {
+    description: 'wrong group_by = "abc"',
+    config: { hours_to_show: 0.1, group_by: 'abc' },
+    expected: 'interval',
+  },
+  {
+    description: 'wrong group_by = "century"',
+    config: { hours_to_show: 0.1, group_by: 'century' },
+    expected: 'interval',
+  },
+  {
+    description: 'wrong group_by = 123',
+    config: { hours_to_show: 0.1, group_by: 123 },
+    expected: 'interval',
+  },
+  {
+    description: 'wrong group_by = true',
+    config: { hours_to_show: 0.1, group_by: true },
+    expected: 'interval',
+  },
+  {
+    description: 'wrong group_by = {}',
+    config: { hours_to_show: 0.1, group_by: {} },
+    expected: 'interval',
+  },
+  ///////////////////////////////////////////////////////////////////
+  {
+    description: 'group_by=interval, hours_to_show: 0.5',
+    config: { hours_to_show: 0.5, group_by: 'interval' },
+    expected: 'interval',
+  },
+  {
+    description: 'group_by=interval, hours_to_show: 24',
+    config: { hours_to_show: 24, group_by: 'interval' },
+    expected: 'interval',
+  },
+  ///////////////////////////////////////////////////////////////////
+  {
+    description: 'group_by=15min, hours_to_show: 0.5',
+    config: { hours_to_show: 0.5, group_by: '15min' },
+    expected: '15min',
+  },
+  {
+    description: 'group_by=15min, hours_to_show: 0.25',
+    config: { hours_to_show: 0.25, group_by: '15min' },
+    expected: '15min',
+  },
+  {
+    description: 'group_by=15min, hours_to_show: 24',
+    config: { hours_to_show: 24, group_by: '15min' },
+    expected: '15min',
+  },
+  {
+    description: 'group_by=15min, hours_to_show: 24.75',
+    config: { hours_to_show: 24.75, group_by: '15min' },
+    expected: '15min',
+  },
+  {
+    description: 'group_by=15min, hours_to_show: 24.1',
+    config: { hours_to_show: 24.1, group_by: '15min' },
+    expected: 'interval',
+  },
+  {
+    description: 'group_by=15min, hours_to_show: 0.1',
+    config: { hours_to_show: 0.1, group_by: '15min' },
+    expected: 'interval',
+  },
+  ///////////////////////////////////////////////////////////////////
+  {
+    description: 'group_by=30min, hours_to_show: 0.5',
+    config: { hours_to_show: 0.5, group_by: '30min' },
+    expected: '30min',
+  },
+  {
+    description: 'group_by=30min, hours_to_show: 1',
+    config: { hours_to_show: 1, group_by: '30min' },
+    expected: '30min',
+  },
+  {
+    description: 'group_by=30min, hours_to_show: 24',
+    config: { hours_to_show: 24, group_by: '30min' },
+    expected: '30min',
+  },
+  {
+    description: 'group_by=30min, hours_to_show: 0.49',
+    config: { hours_to_show: 0.49, group_by: '30min' },
+    expected: 'interval',
+  },
+  {
+    description: 'group_by=30min, hours_to_show: 0.25',
+    config: { hours_to_show: 0.25, group_by: '30min' },
+    expected: 'interval',
+  },
+  {
+    description: 'group_by=30min, hours_to_show: 1.25',
+    config: { hours_to_show: 1.25, group_by: '30min' },
+    expected: 'interval',
+  },
+  {
+    description: 'group_by=30min, hours_to_show: 24.5',
+    config: { hours_to_show: 24.5, group_by: '30min' },
+    expected: '30min',
+  },
+  ///////////////////////////////////////////////////////////////////
+  {
+    description: 'group_by=hour, hours_to_show: 0.5',
+    config: { hours_to_show: 0.5, group_by: 'hour' },
+    expected: 'interval',
+  },
+  {
+    description: 'group_by=hour, hours_to_show: 1',
+    config: { hours_to_show: 1, group_by: 'hour' },
+    expected: 'hour',
+  },
+  {
+    description: 'group_by=hour, hours_to_show: 1.5',
+    config: { hours_to_show: 1.5, group_by: 'hour' },
+    expected: 'interval',
+  },
+  {
+    description: 'group_by=hour, hours_to_show: 5',
+    config: { hours_to_show: 5, group_by: 'hour' },
+    expected: 'hour',
+  },
+  {
+    description: 'group_by=hour, hours_to_show: 5.5',
+    config: { hours_to_show: 5.5, group_by: 'hour' },
+    expected: 'interval',
+  },
+  ///////////////////////////////////////////////////////////////////
+  {
+    description: 'group_by=12h, hours_to_show: 0.5',
+    config: { hours_to_show: 0.5, group_by: '12h' },
+    expected: 'interval',
+  },
+  {
+    description: 'group_by=12h, hours_to_show: 11',
+    config: { hours_to_show: 11, group_by: '12h' },
+    expected: 'interval',
+  },
+  {
+    description: 'group_by=12h, hours_to_show: 12',
+    config: { hours_to_show: 12, group_by: '12h' },
+    expected: '12h',
+  },
+  {
+    description: 'group_by=12h, hours_to_show: 12.1',
+    config: { hours_to_show: 12.1, group_by: '12h' },
+    expected: 'interval',
+  },
+  {
+    description: 'group_by=12h, hours_to_show: 36',
+    config: { hours_to_show: 36, group_by: '12h' },
+    expected: '12h',
+  },
+  {
+    description: 'group_by=12h, hours_to_show: 61',
+    config: { hours_to_show: 61, group_by: '12h' },
+    expected: 'interval',
+  },
+  ///////////////////////////////////////////////////////////////////
+  {
+    description: 'group_by=date, hours_to_show: 0.5',
+    config: { hours_to_show: 0.5, group_by: 'date' },
+    expected: 'interval',
+  },
+  {
+    description: 'group_by=date, hours_to_show: 23',
+    config: { hours_to_show: 23, group_by: 'date' },
+    expected: 'interval',
+  },
+  {
+    description: 'group_by=date, hours_to_show: 24',
+    config: { hours_to_show: 24, group_by: 'date' },
+    expected: 'date',
+  },
+  {
+    description: 'group_by=date, hours_to_show: 24.1',
+    config: { hours_to_show: 24.1, group_by: 'date' },
+    expected: 'interval',
+  },
+  {
+    description: 'group_by=date, hours_to_show: 48',
+    config: { hours_to_show: 48, group_by: 'date' },
+    expected: 'date',
+  },
+  {
+    description: 'group_by=date, hours_to_show: 60',
+    config: { hours_to_show: 60, group_by: 'date' },
+    expected: 'interval',
+  },
+  ///////////////////////////////////////////////////////////////////
+  {
+    description: 'group_by=week, hours_to_show: 0.5',
+    config: { hours_to_show: 0.5, group_by: 'week' },
+    expected: 'interval',
+  },
+  {
+    description: 'group_by=week, hours_to_show: 23',
+    config: { hours_to_show: 23, group_by: 'week' },
+    expected: 'interval',
+  },
+  {
+    description: 'group_by=week, hours_to_show: 24',
+    config: { hours_to_show: 24, group_by: 'week' },
+    expected: 'interval',
+  },
+  {
+    description: 'group_by=week, hours_to_show: 48',
+    config: { hours_to_show: 48, group_by: 'week' },
+    expected: 'interval',
+  },
+  {
+    description: 'group_by=week, hours_to_show: 167',
+    config: { hours_to_show: 167, group_by: 'week' },
+    expected: 'interval',
+  },
+  {
+    description: 'group_by=week, hours_to_show: 168',
+    config: { hours_to_show: 168, group_by: 'week' },
+    expected: 'week',
+  },
+  {
+    description: 'group_by=week, hours_to_show: 169',
+    config: { hours_to_show: 169, group_by: 'week' },
+    expected: 'interval',
+  },
+  {
+    description: 'group_by=week, hours_to_show: 336',
+    config: { hours_to_show: 336, group_by: 'week' },
+    expected: 'week',
+  },
+];
+
+describe("checkGroupBy", () => {
+  VARIANTS.forEach((variant) => {
+    it(variant.description, () => {
+      const result = checkGroupBy(variant.config);
+      const expectedValue = variant.expected;
+      expect(result).toEqual(expectedValue);
+    });
+  });
+});
