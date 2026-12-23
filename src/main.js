@@ -773,9 +773,8 @@ export default class MiniGraphCard extends LitElement {
         loc=${this.config.align_state}
       >
         ${this.renderState(0)}
-        <div class="states--secondary">
-          ${this.config.entities.slice(1).map((_, i) => this.renderState(i + 1))}
-        </div>
+        <div class="states--secondary"
+          >${this.config.entities.slice(1).map((_, i) => this.renderState(i + 1))}</div>
         ${this.config.align_icon === 'state' ? this.renderIcon('state') : html``}
       </div>
     `;
