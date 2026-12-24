@@ -569,7 +569,7 @@ export default class Graph {
     }
 
     const innerStops = thresholds
-      .filter(stop => stop.value < this._max && stop.value > this._min) // only stops within (min, max)
+      .filter(stop => stop.value < this._max && stop.value > this._min) // stops within (min, max)
       .map(stop => ({
         color: stop.color,
         offset: calcOffset(stop.value),
@@ -577,7 +577,7 @@ export default class Graph {
 
     const gradientStops = [
       { color: getColorAt(this._max), offset: calcOffset(this._max) }, // "max" stop
-      ...innerStops,                                                   // stops within (min, max)
+      ...innerStops, // stops within (min, max)
       { color: getColorAt(this._min), offset: calcOffset(this._min) }, // "min" stop
     ];
 
