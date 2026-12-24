@@ -1768,8 +1768,8 @@ export default class MiniGraphCard extends LitElement {
   /**
   * Returns a color for an entity/static value
   * accounting `color_thresholds`, global `line_color` & individual `color` settings
-  * @returns Color
-  * @param {string | number} inState Value of a state/attribute or a static_value
+  * @returns {string} Color
+  * @param {string | number | undefined} inState Value of a state/attribute or a static_value
   * @param {number} index Index of an entry in config.entities
   */
   computeColor(inState, index) {
