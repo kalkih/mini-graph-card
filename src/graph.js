@@ -516,40 +516,70 @@ export default class Graph {
    * @returns {Array<object>} Gradient
    */
   computeGradient(thresholds) {
-    const scale = this._logarithmic
-      ? getLog10(this._max) - getLog10(this._min)
-      : this._max - this._min;
+    if (!thresholds.length) return []; // safe guard for tests
 
-    const gradientStops = thresholds.map((stop, index, arr) => {
-      let color;
-      if (stop.value > this._max && arr[index + 1]) {
-        const factor = (this._max - arr[index + 1].value) / (stop.value - arr[index + 1].value);
-        color = interpolateRGB(arr[index + 1].color, stop.color, factor);
-      } else if (stop.value < this._min && arr[index - 1]) {
-        const factor = (arr[index - 1].value - this._min) / (arr[index - 1].value - stop.value);
-        color = interpolateRGB(arr[index - 1].color, stop.color, factor);
+    // helper to calculate value accounting a possible logarithmic scale
+    const getVal = value => (this._logarithmic
+      ? getLog10(value)
+      : value);
+    const maxVal = getVal(this._max);
+    const minVal = getVal(this._min);
+    const scale = maxVal - minVal;
+
+    // helper to calculate color
+    const getColorAt = (value) => {
+      const targetVal = getVal(value);
+      const first = thresholds[0];
+      if (targetVal >= getVal(first.value)) {
+        return first.color;
       }
-      let offset;
-      if (Number.isNaN(scale) || scale <= 0) {
-        offset = 0;
-      } else {
-        // limit stopValue within max/min
-        const stopValue = (stop.value >= this._max)
-          ? this._max
-          : (stop.value <= this._min)
-            ? this._min
-            : stop.value;
-        // get Y coord for stopValue
-        const [stopCoord] = this.calcY([[0, 0, stopValue]]);
-        const [, coordY] = stopCoord;
-        // calculate absolute offset
-        offset = coordY / (this._height + this._margin[Y] * 4) * 100;
+      const last = thresholds[thresholds.length - 1];
+      if (targetVal <= getVal(last.value)) {
+        return last.color;
       }
-      return {
-        color: color || stop.color,
-        offset,
-      };
-    });
+      for (let i = 0; i < thresholds.length - 1; i += 1) {
+        const curr = thresholds[i];
+        const next = thresholds[i + 1];
+        const currVal = getVal(curr.value);
+        const nextVal = getVal(next.value);
+        if (targetVal <= currVal && targetVal >= nextVal) {
+          if (currVal === nextVal) {
+            return curr.color;
+          }
+          const factor = (targetVal - nextVal) / (currVal - nextVal);
+          return interpolateRGB(next.color, curr.color, factor);
+        }
+      }
+      return last.color;
+    };
+
+    // helper to calculate absolute offset
+    const calcOffset = (value) => {
+      const [stopCoord] = this.calcY([[0, 0, value]]);
+      const [, coordY] = stopCoord;
+      return coordY / (this._height + this._margin[Y] * 4) * 100;
+    };
+
+    if (Number.isNaN(scale) /* gap */
+      || scale <= 0 /* flatline, max=min */) {
+      return [{
+        color: getColorAt(this._max),
+        offset: 0,
+      }];
+    }
+
+    const innerStops = thresholds
+      .filter(stop => stop.value < this._max && stop.value > this._min) // stops within (min, max)
+      .map(stop => ({
+        color: stop.color,
+        offset: calcOffset(stop.value),
+      }));
+
+    const gradientStops = [
+      { color: getColorAt(this._max), offset: calcOffset(this._max) }, // "max" stop
+      ...innerStops, // stops within (min, max)
+      { color: getColorAt(this._min), offset: calcOffset(this._min) }, // "min" stop
+    ];
 
     return this._invert
       ? gradientStops.reverse()

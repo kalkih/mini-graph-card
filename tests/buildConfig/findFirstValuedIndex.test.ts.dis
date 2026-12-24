@@ -6,7 +6,7 @@
  */
 
 import { expect, describe, it } from 'vitest';
-import { findFirstValuedIndex } from '../../src/buildConfig';
+import { findFirstValuedIndex } from '../../src/colorThresholds';
 import type { ColorThresholdsEntryUncheckedType } from '../types/colorThresholdsType';
 
 type StopsEntryType = Omit<ColorThresholdsEntryUncheckedType, 'color'>;
@@ -17,14 +17,15 @@ const VALID_STOPS: StopsEntryType[] = [
   { value: 0 },
 ];
 
-const INVALID_STOPS: StopsEntryType[] = [
+const INVALID_STOPS: (StopsEntryType | null)[] = [
   { },
+  null,
   { value: null },
   { value: null },
   { },
 ];
 
-const MIXED_STOPS: StopsEntryType[] = [
+const MIXED_STOPS: (StopsEntryType | null)[] = [
   { },
   { value: 11 }, // 1
   { value: null },
@@ -34,9 +35,10 @@ const MIXED_STOPS: StopsEntryType[] = [
   { value: 22.1 }, //6
   { value: null },
   { },
+  null,
 ];
 
-const EXPECTED: number[] = [1, 1, 4, 4, 4, 6, 6, -1, -1];
+const EXPECTED: number[] = [1, 1, 4, 4, 4, 6, 6, -1, -1, -1];
 
 describe('findFirstValuedIndex', () => {
   describe('valid stops', () => {
