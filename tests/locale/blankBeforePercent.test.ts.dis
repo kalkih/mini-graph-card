@@ -1,0 +1,90 @@
+/**
+ * Tests for blankBeforePercent().
+ */
+
+import { expect, describe, it, vi, afterEach } from 'vitest';
+import { blankBeforePercent } from '../src/locale';
+import { NBSP } from '../src/const';
+import { getStringifiedValue } from '../src/utils';
+
+const INVALID_OPTIONS: any[] = [
+  undefined,
+  null,
+  {},
+  { language: undefined },
+  { language: null },
+  { language: '' },
+  { language: ' ' },
+  { language: 123 },
+  { language: {} },
+  { language: [] },
+];
+
+// 'es-ES' - checked in a separate test
+const NO_SPACE_LOCALES = ['en', 'en-US', 'en-GB', 'ja', 'zh-CN'];
+const SPACE_LOCALES = ['ru', 'ru-RU', 'fr', 'fr-CA', 'de'];
+
+describe('blankBeforePercent()', () => {
+  describe('invalid localeOptions', () => {
+    INVALID_OPTIONS.forEach((localeOptions) => {
+      it(`localeOptions = [${getStringifiedValue(localeOptions)}]`, () => {
+        const result = blankBeforePercent(localeOptions);
+        expect(result).toEqual('');
+      });
+    });
+  });
+
+  //////////////////////////////////////////////////////////////////////////////////////////////
+
+  describe('locales w/o space', () => {
+    NO_SPACE_LOCALES.forEach((language) => {
+      it(`language = "${language}"`, () => {
+        const localeOptions = { language };
+        const result = blankBeforePercent(localeOptions);
+        expect(result).toEqual('');
+      });
+    });
+  });
+
+  describe('locales with space', () => {
+    SPACE_LOCALES.forEach((language) => {
+      it(`language = "${language}"`, () => {
+        const localeOptions = { language };
+        const result = blankBeforePercent(localeOptions);
+        expect(result).toEqual(NBSP);
+      });
+    });
+  });
+
+  //////////////////////////////////////////////////////////////////////////////////////////////
+
+  describe('checks for caching', () => {
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it('result not cached', () => {
+      const spy = vi.spyOn(Intl, 'NumberFormat');
+      const invalidLocaleOptions = { language: 'alien_language' };
+      expect(blankBeforePercent(invalidLocaleOptions)).toEqual('');
+      expect(blankBeforePercent(invalidLocaleOptions)).toEqual('');
+      expect(spy).toHaveBeenCalledTimes(2); // was called twice
+    });
+
+    it('result was cached', () => {
+      const mockFormatToParts = () => [{
+        type: 'literal',
+        value: ' ',
+      }];
+      const spy = vi.spyOn(Intl, 'NumberFormat').mockImplementation(function () {
+        return {
+          formatToParts: mockFormatToParts,
+        };
+      } as any);
+      const localeOptions = { language: 'es-ES' };
+      expect(blankBeforePercent(localeOptions)).toEqual(NBSP);
+      expect(blankBeforePercent(localeOptions)).toEqual(NBSP);
+      expect(spy).toHaveBeenCalledTimes(1); // was called once
+    });
+  });
+});
