@@ -43,7 +43,7 @@ import {
   getAvg,
 } from './aggregate';
 import {
-  getMilli,
+  getMilli, getLog10,
   compress, decompress,
   getFirstDefinedItem,
   log,
@@ -1768,34 +1768,48 @@ export default class MiniGraphCard extends LitElement {
   /**
   * Returns a color for an entity/static value
   * accounting `color_thresholds`, global `line_color` & individual `color` settings
-  * @returns Color
-  * @param {string | number} inState Value of a state/attribute or a static_value
+  * @returns {string} Color
+  * @param {string | number | undefined} inState Value of a state/attribute or a static_value
   * @param {number} index Index of an entry in config.entities
   */
   computeColor(inState, index) {
     const { line_color } = this.config;
     const defaultColor = line_color[index] || line_color[0];
+    const entityConfig = this.config.entities[index];
 
+    if (entityConfig.color) {
+      return entityConfig.color;
+    }
     if (inState === undefined) {
-      return this.config.entities[index].color
-        || defaultColor;
+      return defaultColor;
     }
 
-    const color_thresholds = this.config.entities[index].color_thresholds
-      || this.config.color_thresholds;
+    const isLogarithmic = getFirstDefinedItem(
+      entityConfig.logarithmic,
+      this.config.logarithmic,
+      false,
+    );
+    const getVal = value => (isLogarithmic
+      ? getLog10(value)
+      : value);
+
+    const color_thresholds = entityConfig.color_thresholds || this.config.color_thresholds;
     const state = Number(inState) || 0;
     let intColor;
     if (color_thresholds.length > 0) {
-      const { color } = color_thresholds.find(ele => ele.value <= state)
-        || color_thresholds.at(-1);
-      intColor = color;
       const indexThreshold = color_thresholds.findIndex(ele => ele.value <= state);
       if (indexThreshold !== -1) {
         const c1 = color_thresholds[indexThreshold];
         const c2 = color_thresholds[indexThreshold - 1];
         if (c2) {
-          const factor = (c2.value - state) / (c2.value - c1.value);
-          intColor = interpolateRGB(c2.color, c1.color, factor);
+          const c1val = getVal(c1.value);
+          const c2val = getVal(c2.value);
+          if (c2val === c1val) {
+            intColor = c2.color;
+          } else {
+            const factor = (c2val - getVal(state)) / (c2val - c1val);
+            intColor = interpolateRGB(c2.color, c1.color, factor);
+          }
         } else {
           // state is equal to or above the last stop point
           intColor = color_thresholds[0].color;
@@ -1806,9 +1820,7 @@ export default class MiniGraphCard extends LitElement {
       }
     }
 
-    return this.config.entities[index].color
-      || intColor
-      || defaultColor;
+    return intColor || defaultColor;
   }
 
   /**
