@@ -1,0 +1,187 @@
+/**
+ * Tests for MiniGraphCard::computeColor().
+ */
+
+// @vitest-environment jsdom
+import { expect, describe, it, beforeEach } from 'vitest';
+import MiniGraphCard from '../../src/main';
+import { computeThresholds } from '../../src/colorThresholds';
+
+const RAW_THRESHOLDS = [
+  { value: 0, color: 'blue' },
+  { value: 30, color: 'green' }, // rgb(0, 128, 0)
+  { value: 50, color: 'magenta' }, // rgb(255, 0, 255)
+  { value: 80, color: 'red' },
+];
+
+const DEFAULT_COLOR_1 = 'aa55aa';
+const DEFAULT_COLOR_2 = '55aa55';
+
+type ConfigType = Record<string, any>;
+
+describe('MiniGraphCard::computeColor()', () => {
+  let card: MiniGraphCard;
+
+  const setConfig = (newConfig: ConfigType = {}) => {
+    card.config = {
+      line_color: [DEFAULT_COLOR_1, DEFAULT_COLOR_2],
+      color_thresholds: computeThresholds(RAW_THRESHOLDS, 'smooth'),
+      entities: [
+        { entity: 'sensor.1' },
+        { entity: 'sensor.2' },
+      ],
+      ...card.config,
+      ...newConfig,
+    };
+  };
+
+  beforeEach(() => { // not beforeAll() for clarity
+    card = new MiniGraphCard();
+  });
+
+  describe('color_thresholds is not used', () => {
+    it('per-entity color', () => {
+      setConfig({
+        entities: [
+          { entity: 'sensor.1', color: '#abcdef' },
+        ],
+      });
+      const index = 0;
+      expect(card.computeColor(undefined, index)).toEqual('#abcdef');
+      expect(card.computeColor(40, index)).toEqual('#abcdef');
+    });
+
+    it('inState = undefined, no per-entity color', () => {
+      setConfig();
+      expect(card.computeColor(undefined, 0)).toEqual(DEFAULT_COLOR_1);
+      expect(card.computeColor(undefined, 1)).toEqual(DEFAULT_COLOR_2);
+      // fallback to line_color[0] when index >= line_color.length
+      (card.config as ConfigType).entities.push({ entity: 'sensor.3' });
+      expect(card.computeColor(undefined, 2)).toEqual(DEFAULT_COLOR_1);
+    });
+
+    it('color_thresholds = empty', () => {
+      setConfig({ color_thresholds: [] });
+      expect(card.computeColor(42, 0)).toEqual(DEFAULT_COLOR_1);
+      expect(card.computeColor('42', 1)).toEqual(DEFAULT_COLOR_2);
+    });
+  });
+
+  ////////////////////////////////////////////////////////////////////////////////////////////
+
+  describe('color_thresholds', () => {
+    it('transition = smooth', () => {
+      setConfig({
+        color_thresholds: computeThresholds(RAW_THRESHOLDS, 'smooth'),
+      });
+      //
+      expect(card.computeColor(100, 0)).toEqual('red');
+      expect(card.computeColor(80, 0)).toEqual('red');
+      //
+      expect(card.computeColor(50, 0)).toEqual('rgb(255, 0, 255)'); // magenta
+      //
+      expect(card.computeColor(40, 0)).toEqual('rgb(128, 64, 128)'); // interpolated
+      expect(card.computeColor('40', 0)).toEqual('rgb(128, 64, 128)'); // interpolated
+      //
+      expect(card.computeColor(0, 0)).toEqual('rgb(0, 0, 255)'); // blue
+      //
+      expect(card.computeColor(-15, 0)).toEqual('blue');
+      // non-numeric state ('unavailable' -> Number('unavailable') || 0 -> 0)
+      expect(card.computeColor('unavailable', 0)).toEqual('rgb(0, 0, 255)'); // blue
+    });
+
+    it('transition = hard', () => {
+      setConfig({ color_thresholds: computeThresholds(RAW_THRESHOLDS, 'hard') });
+      //
+      expect(card.computeColor(35, 0)).toEqual('rgb(0, 128, 0)'); // green
+      expect(card.computeColor(49, 0)).toEqual('rgb(0, 128, 0)'); // green
+      expect(card.computeColor('40', 0)).toEqual('rgb(0, 128, 0)'); // green
+      //
+      expect(card.computeColor(-10, 1)).toEqual('blue');
+      expect(card.computeColor('-9', 1)).toEqual('blue');
+      //
+      expect(card.computeColor(90, 1)).toEqual('red');
+      expect(card.computeColor('100', 1)).toEqual('red');
+    });
+
+    it('per-entity color_thresholds', () => {
+      setConfig({
+        entities: [
+          {
+            entity: 'sensor.1',
+            color_thresholds: computeThresholds([
+              { value: 0, color: 'yellow' },
+              { value: 100, color: 'cyan' },
+            ], 'smooth'),
+          },
+          { entity: 'sensor.2' },
+        ],
+      });
+      expect(card.computeColor(100, 0)).toEqual('cyan'); // per-entity color_thresholds is used
+      expect(card.computeColor(100, 1)).toEqual('red');
+    });
+
+    it('duplicate stops', () => {
+      setConfig({
+        color_thresholds: [
+          { value: 50, color: 'red' },
+          { value: 50, color: 'blue' },
+        ],
+      });
+      expect(card.computeColor(50, 0)).toEqual('red');
+    });
+  });
+
+  ////////////////////////////////////////////////////////////////////////////////////////////
+
+  describe('color_thresholds, logarithmic', () => {
+    const LOG_THRESHOLDS = computeThresholds([
+      { value: 1, color: 'blue' },
+      { value: 10, color: 'green' },
+      { value: 100, color: 'magenta' },
+      { value: 1000, color: 'red' },
+    ], 'smooth');
+
+    beforeEach(() => {
+      setConfig({
+        logarithmic: true,
+        color_thresholds: LOG_THRESHOLDS,
+      });
+    });
+
+    it('global logarithmic = true', () => {
+      // midpoint between 10 (1) and 100 (2) = 10^1.5 = 10^(3/2) = sqrt(1000)
+      expect(card.computeColor(Math.sqrt(1000), 0)).toEqual('rgb(128, 64, 128)'); // interpolated
+    });
+
+    it('per-entity logarithmic = false', () => {
+      setConfig({
+        entities: [
+          { entity: 'sensor.1', logarithmic: false },
+          { entity: 'sensor.2' },
+        ],
+      });
+      // entity 0 - linear scale => midpoint between 10 and 100 = 55
+      expect(card.computeColor(55, 0)).toEqual('rgb(128, 64, 128)'); // interpolated
+      // entity 1 - logarithmic scale => midpoint = 10^1.5
+      expect(card.computeColor(Math.sqrt(1000), 1)).toEqual('rgb(128, 64, 128)'); // interpolated
+    });
+
+    it('<= 1', () => {
+      expect(card.computeColor(0.5, 0)).toEqual('blue');
+      expect(card.computeColor(0, 0)).toEqual('blue');
+      expect(card.computeColor(-1, 0)).toEqual('blue');
+    });
+
+    it('equal log10 values', () => { // c2.value = c1.value
+      setConfig({
+        color_thresholds: computeThresholds([
+          { value: 0, color: 'blue' },
+          { value: 1, color: 'green' },
+          { value: 100, color: 'magenta' },
+        ], 'smooth'),
+      });
+      expect(card.computeColor(0.5, 0)).toEqual('green');
+    });
+  });
+});

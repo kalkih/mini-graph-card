@@ -1,5 +1,6 @@
 import { log } from './utils';
 import { NBSP } from './const';
+import { isString } from './others';
 
 /**
  * HA Frontend time format settings
@@ -41,6 +42,7 @@ const DateFormat = Object.freeze({
   DMY: 'DMY',
   MDY: 'MDY',
   YMD: 'YMD',
+  custom: 'custom',
 });
 
 /* This is provided to understand a structure of FrontendLocaleData type
@@ -60,6 +62,8 @@ export interface FrontendLocaleData {
   number_format: NumberFormat;
   time_format: TimeFormat;
   date_format: DateFormat;
+  // Pattern used when date_format is custom, like "YYYY-MM-DD"
+  date_format_custom?: string;
   first_weekday: FirstWeekday;
   time_zone: TimeZone;
 }
@@ -90,7 +94,7 @@ const useAmPm = (localeOptions, hour24) => {
     let isHour12 = false;
     try {
       isHour12 = Intl.DateTimeFormat(testLanguage).resolvedOptions().hour12 === true;
-    } catch (e) {
+    } catch (_e) {
       log('useAmPm(): error');
     }
 
@@ -487,7 +491,7 @@ const formatDateTime = (
   datetimeFormatDateOptions,
   datetimeFormatTimeOptions,
   hass,
-  nowTime = undefined,
+  nowTime = undefined, // needed to show a time with a yesterday's date if hours_to_show>=24
 ) => {
   let timeString = formatTime(
     dateObj,
@@ -660,7 +664,9 @@ const blankPercentCache = new Map();
  * @returns {string} Whitespace if needed before "%", empty otherwise
  */
 const blankBeforePercent = (localeOptions) => {
-  const language = (localeOptions && localeOptions.language) || 'en';
+  const language = (localeOptions && isString(localeOptions.language))
+    ? localeOptions.language
+    : 'en';
 
   if (blankPercentCache.has(language)) {
     return blankPercentCache.get(language);
@@ -676,7 +682,7 @@ const blankBeforePercent = (localeOptions) => {
 
     blankPercentCache.set(language, result);
     return result;
-  } catch (e) {
+  } catch (_e) {
     return '';
   }
 };

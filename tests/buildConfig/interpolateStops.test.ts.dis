@@ -6,8 +6,11 @@
  */
 
 import { expect, describe, it } from 'vitest';
-import { interpolateStops } from '../../src/buildConfig';
-import type { ColorThresholdsEntryUncheckedType } from '../types/colorThresholdsType';
+import { interpolateStops } from '../../src/colorThresholds';
+import type {
+  ColorThresholdsEntryType,
+  ColorThresholdsEntryUncheckedType,
+} from '../types/colorThresholdsType';
 import { getStringifiedValue } from '../../src/utils';
 
 const INVALID_STOPS: any[] = [
@@ -143,7 +146,7 @@ const INVALID_EDGE_CASES: VariantType[] = [
 ];
 
 const CHECK_CLONED = (
-  result: StopInputType[],
+  result: ColorThresholdsEntryType[],
   stops: StopInputType[],
 ) => {
   expect(result).not.toBe(stops);
@@ -170,6 +173,26 @@ describe('interpolateStops', () => {
         expect(result).toStrictEqual([]);
       });
     });
+  });
+
+  it('bad stops in the middle', () => {
+    const stops: StopInputType[] = [
+      { color: 'blue', value: -10 },
+      null,
+      { color: 'red', value: 25.5 },
+    ];
+    const expected = [
+      { color: 'blue', value: -10 },
+      { color: 'red', value: 25.5 },
+    ];
+    let result = interpolateStops(stops);
+    expect(result).toStrictEqual(expected);
+    CHECK_CLONED(result, stops);
+    ///
+    stops[1] = undefined;
+    result = interpolateStops(stops);
+    expect(result).toStrictEqual(expected);
+    CHECK_CLONED(result, stops);
   });
 
   describe('valid stops w/o interpolation', () => {

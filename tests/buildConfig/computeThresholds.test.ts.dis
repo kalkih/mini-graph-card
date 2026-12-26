@@ -6,7 +6,7 @@
  */
 
 import { expect, describe, it } from 'vitest';
-import { computeThresholds } from '../../src/buildConfig';
+import { computeThresholds } from '../../src/colorThresholds';
 import type { ColorThresholdsEntryType } from '../types/colorThresholdsType';
 import { getStringifiedValue } from '../../src/utils';
 

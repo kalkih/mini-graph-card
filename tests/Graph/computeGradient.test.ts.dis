@@ -1,0 +1,180 @@
+/**
+ * Tests for Graph::computeGradient().
+ */
+
+import { expect, describe, it, beforeEach } from 'vitest';
+import Graph from '../../src/graph';
+import { computeThresholds } from '../../src/colorThresholds';
+
+const COLOR_RED = 'rgb(255, 0, 0)';
+const COLOR_GREEN = 'rgb(0, 128, 0)';
+const COLOR_BLUE = 'rgb(0, 0, 255)';
+
+const RAW_THRESHOLDS = [
+  { value: 0, color: 'blue' },
+  { value: 30, color: 'green' },
+  { value: 50, color: 'magenta' }, // 255, 0, 255
+  { value: 80, color: 'red' },
+];
+
+describe('Graph::computeGradient()', () => {
+  let graph: Graph;
+
+  beforeEach(() => {
+    // height = 100, marginY = 0 => graph.height = 100, offset = coordY
+    graph = new Graph({
+      height: 100,
+      margin: [0, 0],
+      logarithmic: false,
+      invert: false,
+    });
+  });
+
+  const setBounds = (min: number, max: number) => {
+    graph._min = min;
+    graph._max = max;
+  };
+
+  it('empty array', () => {
+    setBounds(0, 100);
+    const result = graph.computeGradient([]);
+    expect(result).toEqual([]);
+  });
+
+  describe('no different bounds (gap or flatline)', () => {
+    // prepare thresholds
+    const thresholds = computeThresholds(RAW_THRESHOLDS, 'smooth');
+
+    it('bounds = NaN (gap)', () => {
+      setBounds(NaN, NaN);
+      const result = graph.computeGradient(thresholds);
+      expect(result).toEqual([
+        { color: 'blue', offset: 0 },
+      ]);
+    });
+
+    it('flatline within thresholds', () => {
+      setBounds(40, 40); // between 30 (green) and 50 (magenta)
+      const result = graph.computeGradient(thresholds);
+      expect(result).toEqual([
+        { color: 'rgb(128, 64, 128)', offset: 0 }, // interpolated
+      ]);
+    });
+
+    it('flatline > all thresholds', () => {
+      setBounds(100, 100); // > 80 (red)
+      const result = graph.computeGradient(thresholds);
+      expect(result).toEqual([
+        { color: 'red', offset: 0 },
+      ]);
+    });
+
+    it('flatline < all thresholds', () => {
+      setBounds(-10, -10); // < 0 (blue)
+      const result = graph.computeGradient(thresholds);
+      expect(result).toEqual([
+        { color: 'blue', offset: 0 },
+      ]);
+    });
+  });
+
+  it('duplicate stops', () => {
+    const thresholds = [
+      { value: 50, color: 'red' },
+      { value: 50, color: 'blue' },
+    ];
+    setBounds(50, 60);
+    const result = graph.computeGradient(thresholds);
+    expect(result).toEqual([
+      { color: 'red', offset: 0 },
+      { color: 'red', offset: 100 },
+    ]);
+  });
+
+  describe('normal bounds', () => {
+    it('all thresholds inside [min, max] - smooth', () => {
+      // prepare thresholds
+      const thresholds = computeThresholds(RAW_THRESHOLDS, 'smooth');
+      setBounds(-10, 90); // range = 100, calcY (& offset) = 90 - value
+      const result = graph.computeGradient(thresholds);
+      expect(result).toEqual([
+        { color: 'red', offset: 0 }, // max
+        { color: 'red', offset: 10 },
+        { color: 'magenta', offset: 40 },
+        { color: 'green', offset: 60 },
+        { color: 'blue', offset: 90 },
+        { color: 'blue', offset: 100 }, // min
+      ]);
+    });
+
+    it('thresholds outside [min, max] - hard', () => {
+      // prepare thresholds
+      const thresholds = computeThresholds(RAW_THRESHOLDS, 'hard');
+      setBounds(35, 49); // bounds inside (30, 49.998) => graph must be green
+      const result = graph.computeGradient(thresholds);
+      expect(result).toEqual([
+        { color: COLOR_GREEN, offset: expect.closeTo(0, 6) },
+        { color: COLOR_GREEN, offset: expect.closeTo(100, 6) },
+      ]);
+    });
+
+    it('thresholds outside [min, max] - smooth', () => {
+      // prepare thresholds
+      const thresholds = computeThresholds(RAW_THRESHOLDS, 'smooth');
+      setBounds(15, 65); // 15 = mid(0 blue, 30 green), 65 = mid(50 magenta, 80 red)
+      const result = graph.computeGradient(thresholds);
+      expect(result).toEqual([
+        { color: 'rgb(255, 0, 128)', offset: 0 }, // interpolated
+        { color: 'magenta', offset: 30 },
+        { color: 'green', offset: 70 },
+        { color: 'rgb(0, 64, 128)', offset: 100 }, // interpolated
+      ]);
+    });
+
+    it('with margins', () => {
+      graph = new Graph({
+        height: 100,
+        margin: [0, 10],
+      }); // graph.height = 100 - 4*10 = 60
+      setBounds(35, 49); // graph must be green (<50, >30)
+      // prepare thresholds
+      const thresholds = computeThresholds(RAW_THRESHOLDS, 'hard');
+      const result = graph.computeGradient(thresholds);
+      expect(result).toEqual([
+        { color: COLOR_GREEN, offset: 20 },
+        { color: COLOR_GREEN, offset: 80 },
+      ]);
+    });
+  });
+
+  it('inverted', () => {
+    graph._invert = true;
+    // prepare thresholds
+    const thresholds = computeThresholds(RAW_THRESHOLDS, 'smooth');
+    setBounds(0, 80);
+    const result = graph.computeGradient(thresholds);
+    expect(result).toEqual([
+      { color: 'blue', offset: 0 },
+      { color: 'green', offset: 37.5 }, // 30*5/4
+      { color: 'magenta', offset: 62.5 }, // 50*5/4
+      { color: 'red', offset: 100 },
+    ]);
+  });
+
+  it('logarithmic scale', () => {
+    graph._logarithmic = true;
+    const thresholds = [
+      { value: 1000, color: COLOR_RED }, // 3
+      { value: 100, color: COLOR_GREEN }, // 2
+      { value: 1, color: COLOR_BLUE }, // 0
+    ];
+    setBounds(10, 1000);
+    // prepare thresholds
+    const result = graph.computeGradient(thresholds);
+    expect(result).toEqual([
+      { color: COLOR_RED, offset: 0 },
+      { color: COLOR_GREEN, offset: expect.closeTo(50, 6) },
+      { color: 'rgb(0, 64, 128)', offset: expect.closeTo(100, 6) }, // interpolated
+    ]);
+  });
+});
