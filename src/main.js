@@ -31,6 +31,9 @@ import {
   getIsStaticValue,
   isEntryAnimated,
   getIntervalEndDate,
+  getGroupBucketDates,
+  getElapsedBucketDates,
+  isCalendarGroupBy,
   getBounds,
   getBoundsForCustomZeroPosition,
   parseOverallFuncName,
@@ -446,6 +449,7 @@ export default class MiniGraphCard extends LitElement {
         margin: this._graphMargin,
         hours_to_show: this.config.hours_to_show,
         points_per_hour: this.config.points_per_hour,
+        groupBy: this.config.group_by,
         aggregateFuncName: entityConfig.aggregate_func || this.config.aggregate_func,
         calculateOverall: isOverallState(this.config.show.state),
         overallAggregateFuncName: parseOverallFuncName(this.config.show.state),
@@ -1468,9 +1472,16 @@ export default class MiniGraphCard extends LitElement {
       // needed to show a time with a yesterday's date if hours_to_show>=24
       const nowExact = this.getIntervalEndDate(true);
 
-      now.setMilliseconds(now.getMilliseconds() - oneMinute - interval * count);
+      const smoothingType = this._graphSmoothing[entityIndex];
+      const isFirstPointAnInterval = isBar || smoothingType === 'quadratic';
+
+      const bucketDates = isCalendarGroupBy(group_by)
+        ? getGroupBucketDates(now, group_by, count)
+        : getElapsedBucketDates(now, interval, count, oneMinute);
+      const { start: startDate, end: endDate } = bucketDates;
+
       end = formatDateTime(
-        now,
+        endDate,
         this.config,
         this.datetimeFormatFromCfgParsed,
         this._datetimeFormatDateOptions,
@@ -1479,14 +1490,10 @@ export default class MiniGraphCard extends LitElement {
         nowExact,
       );
 
-      const smoothingType = this._graphSmoothing[entityIndex];
-      const isFirstPointAnInterval = isBar || smoothingType === 'quadratic';
-
       // note that for a "2-points" smoothed line graph ('quadratic') - bucketIndex is always >0
       if (bucketIndex > 0 || isFirstPointAnInterval) {
-        now.setMilliseconds(now.getMilliseconds() + oneMinute - interval);
         start = formatDateTime(
-          now,
+          startDate,
           this.config,
           this.datetimeFormatFromCfgParsed,
           this._datetimeFormatDateOptions,

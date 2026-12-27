@@ -15,6 +15,8 @@ import {
 import {
   getMidPoint,
   getMonotoneTangent,
+  getGroupBucketIndex,
+  isCalendarGroupBy,
 } from './others';
 import { aggregateFuncMap } from './aggregate';
 
@@ -28,6 +30,7 @@ export default class Graph {
    * margin?: [number, number],
    * hours_to_show?: number,
    * points_per_hour?: number,
+   * groupBy?: string,
    * aggregateFuncName?: string,
    * calculateOverall?: boolean,
    * overallAggregateFuncName?: string,
@@ -47,6 +50,7 @@ export default class Graph {
     margin = [DEFAULT_LINE_WIDTH, DEFAULT_LINE_WIDTH],
     hours_to_show = 24,
     points_per_hour = 1,
+    groupBy = 'interval',
     aggregateFuncName = 'avg',
     calculateOverall = false,
     overallAggregateFuncName = undefined,
@@ -69,6 +73,7 @@ export default class Graph {
     this._min = 0;
     this._points_per_hour = points_per_hour;
     this._hours_to_show = hours_to_show;
+    this._groupBy = groupBy;
 
     this._aggregateFuncName = aggregateFuncName;
     this._calcPoint = aggregateFuncMap[aggregateFuncName]
@@ -202,25 +207,31 @@ export default class Graph {
    * @returns {Array} Updated array of grouped time buckets
    */
   _reducer(res, item) {
-    const age = this._endTime - new Date(item.last_changed).getTime();
-    // interval = distance in hours from the beginning of the timespan to the "last_changed" moment
-    // (is a negative value if a point is inside the timespan)
-    const interval = (age / ONE_HOUR) - this._hours_to_show;
-    if (interval < 0) {
-      let key = Math.floor(Math.abs(interval * this._points_per_hour));
-      const maxKey = Math.ceil(this._hours_to_show * this._points_per_hour) - 1;
-      if (key > maxKey) {
-        // cannot exceed a possible value
-        key = maxKey;
-      }
-      if (!res[key]) {
-        res[key] = [];
-      }
-      res[key].push(item);
-    } else {
+    const itemTime = new Date(item.last_changed).getTime();
+    const age = this._endTime - itemTime;
+    const isBeforeTimespan = Number.isNaN(age)
+      || (!isCalendarGroupBy(this._groupBy) && age >= this._hours_to_show * ONE_HOUR);
+    if (isBeforeTimespan) {
       // points from "before a timespan" moments are placed into the 1st bucket
       res[0] = [item];
+      return res;
     }
+    const key = getGroupBucketIndex(
+      itemTime,
+      this._endTime,
+      this._groupBy,
+      this._hours_to_show,
+      this._points_per_hour,
+    );
+    if (key < 0) {
+      // points from "before a timespan" moments are placed into the 1st bucket
+      res[0] = [item];
+      return res;
+    }
+    if (!res[key]) {
+      res[key] = [];
+    }
+    res[key].push(item);
     return res;
   }
 

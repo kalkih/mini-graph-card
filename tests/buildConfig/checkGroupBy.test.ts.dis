@@ -80,7 +80,7 @@ const VARIANTS: any[] = [
   {
     description: 'group_by=15min, hours_to_show: 24.1',
     config: { hours_to_show: 24.1, group_by: '15min' },
-    expected: 'interval',
+    expected: '15min',
   },
   {
     description: 'group_by=15min, hours_to_show: 0.1',
@@ -116,7 +116,7 @@ const VARIANTS: any[] = [
   {
     description: 'group_by=30min, hours_to_show: 1.25',
     config: { hours_to_show: 1.25, group_by: '30min' },
-    expected: 'interval',
+    expected: '30min',
   },
   {
     description: 'group_by=30min, hours_to_show: 24.5',
@@ -137,7 +137,7 @@ const VARIANTS: any[] = [
   {
     description: 'group_by=hour, hours_to_show: 1.5',
     config: { hours_to_show: 1.5, group_by: 'hour' },
-    expected: 'interval',
+    expected: 'hour',
   },
   {
     description: 'group_by=hour, hours_to_show: 5',
@@ -147,7 +147,7 @@ const VARIANTS: any[] = [
   {
     description: 'group_by=hour, hours_to_show: 5.5',
     config: { hours_to_show: 5.5, group_by: 'hour' },
-    expected: 'interval',
+    expected: 'hour',
   },
   ///////////////////////////////////////////////////////////////////
   {
@@ -168,7 +168,7 @@ const VARIANTS: any[] = [
   {
     description: 'group_by=12h, hours_to_show: 12.1',
     config: { hours_to_show: 12.1, group_by: '12h' },
-    expected: 'interval',
+    expected: '12h',
   },
   {
     description: 'group_by=12h, hours_to_show: 36',
@@ -178,7 +178,7 @@ const VARIANTS: any[] = [
   {
     description: 'group_by=12h, hours_to_show: 61',
     config: { hours_to_show: 61, group_by: '12h' },
-    expected: 'interval',
+    expected: '12h',
   },
   ///////////////////////////////////////////////////////////////////
   {
@@ -199,7 +199,7 @@ const VARIANTS: any[] = [
   {
     description: 'group_by=date, hours_to_show: 24.1',
     config: { hours_to_show: 24.1, group_by: 'date' },
-    expected: 'interval',
+    expected: 'date',
   },
   {
     description: 'group_by=date, hours_to_show: 48',
@@ -209,7 +209,7 @@ const VARIANTS: any[] = [
   {
     description: 'group_by=date, hours_to_show: 60',
     config: { hours_to_show: 60, group_by: 'date' },
-    expected: 'interval',
+    expected: 'date',
   },
   ///////////////////////////////////////////////////////////////////
   {
@@ -245,7 +245,7 @@ const VARIANTS: any[] = [
   {
     description: 'group_by=week, hours_to_show: 169',
     config: { hours_to_show: 169, group_by: 'week' },
-    expected: 'interval',
+    expected: 'week',
   },
   {
     description: 'group_by=week, hours_to_show: 336',
