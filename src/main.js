@@ -652,7 +652,10 @@ export default class MiniGraphCard extends LitElement {
   */
   renderHeader() {
     const {
-      show, align_icon, align_header, font_size_header,
+      show,
+      align_icon, align_header,
+      font_size_header,
+      header_padding_bottom,
     } = this.config;
     const showIcon = show.icon && align_icon !== 'state';
 
@@ -670,11 +673,17 @@ export default class MiniGraphCard extends LitElement {
         ? 'right'
         : 'left';
 
+    const paddingBottom = header_padding_bottom != null // undefined & null
+      ? ` padding-bottom: ${
+        typeof header_padding_bottom === 'number'
+          ? `${header_padding_bottom}px` : header_padding_bottom};`
+      : '';
+
     return show.name || showIcon
       ? html`
           <div
             class="header"
-            style="font-size: ${font_size_header}px;"
+            style="font-size: ${font_size_header}px;${paddingBottom}"
           >
             ${show.name ? this.renderName(nameLoc) : html``}${showIcon ? this.renderIcon(iconLoc) : html``}
           </div>
