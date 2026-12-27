@@ -195,11 +195,11 @@ We recommend looking at the [Example usage section](#example-usage) to understan
 | align_header | string | | v0.2.0 | Set the alignment of the name in the header, `left`, `right` or `center`. See more details [here](#alignment-for-name--icon-elements).
 | align_icon | string | `right` | v0.2.0 | Set the alignment of the icon, `left`, `right` or `state`. See more details [here](#alignment-for-name--icon-elements).
 | align_state | string | `left` | v0.2.0 | Set the alignment of the current state, `left`, `right` or `center`.
-| header_padding_bottom | | v0.14.2-dev.1 | Set the bottom padding for the header, might be useful to shrink a card vertically.
+| header_padding_bottom | string *or* number| | v0.14.2-dev.1 | Set the bottom padding for the header, might be useful to shrink a card vertically.<br>Values with standard CSS units like `12px`, `0.8em`, `0.5rem` can be used, or `0` for a "0" value.
 | smoothing | boolean/string | `true`<br>(see note) | v0.8.0 | Set the graph line shape: `false` (straight lines), `true` (smoothed curve; same as `cubic`), `quadratic` (smoothed curve).<br>Note: for non-numeric entity domains, the default value is `false`.<br>See more details [here](#smoothing-methods). |
 | tension | number (0.1 .. 1.2) | `0.9` | v0.14.0-dev.4 | Controls the curve smoothness (tangent tension) when `smoothing: true` or `smoothing: cubic` is used (bigger value = more smoothness).
 | state_map | [state_map object](#state_map-object) | | v0.8.0 | List of entity states to convert.
-| value_factor | number or object | | v0.9.4 | Scale a value, see [Value factor](#value-factor).
+| value_factor | number *or* object | | v0.9.4 | Scale a value, see [Value factor](#value-factor).
 | static | [static object](#static-values) | | v0.14.0-dev.5 | Static line related options.
 | logarithmic | boolean | `false` | v0.10.0 | Use a logarithmic scale for the graph (see [Logarithmic options](#logarithmic-options)).
 | baseline | number | | v0.14.0-dev.2 | Set a custom baseline for the graph (see [Baseline](#baseline)).
@@ -219,7 +219,7 @@ These options are legacy and moved into [Y-axis config object](#y-axis-object):
 | lower_bound_secondary | number *or* string | | v0.5.0 | Set a fixed lower bound for the graph secondary Y-axis. String value starting with ~ (e.g. `~50`) specifies soft bound.
 | upper_bound_secondary | number *or* string | | v0.5.0 | Set a fixed upper bound for the graph secondary Y-axis. String value starting with ~ (e.g. `~50`) specifies soft bound.
 | min_bound_range_secondary | number | | v0.x.x | Applied after everything, makes sure there's a minimum range that the secondary Y-axis will have. Useful for not making small changes look large because of scale.
-| value_factor_secondary | number or object | | v0.14.0-dev.1 | Scale a value, see [Value factor](#value-factor).
+| value_factor_secondary | number *or* object | | v0.14.0-dev.1 | Scale a value, see [Value factor](#value-factor).
 
 This option is legacy and moved into [Static object](#static-values):
 
