@@ -35,6 +35,7 @@ The card is an agile and lightweight solution because it does not use external l
       + [Number format](#number-format)
       + [Custom format for datetime values](#custom-format-for-datetime-values)
       + [Logarithmic options](#logarithmic-options)
+      + [Line width](#line-width)
       + [Line styles](#line-styles)
       + [Baseline](#baseline)
       + [Inverted graphs](#inverted-graphs)
@@ -182,7 +183,7 @@ We recommend looking at the [Example usage section](#example-usage) to understan
 | height | number | `150` | v0.0.1 | Set a custom height of the line graph.
 | bar_spacing | number | `4` | v0.9.0 | Set the spacing between bars in bar graph. Value `-1` is used to place bars on each other. See [examples](#bar-spacing-examples).
 | bar_spacing_group | number | | 0.14.0 | Set an additional spacing between bar groups (multiple entities) in bar graph. Fallback to `bar_spacing` if undefined; if `bar_spacing: -1` - then a default `4` value is used. See [examples](#bar-spacing-examples).
-| line_width | number | `5` | v0.0.1 | Set the thickness of the line.
+| line_width | number | `5` | v0.0.1 | Set the thickness of the line (see [Line width](#line-width)).
 | line_style | string | | v0.14.0-dev.1 | Set the style of the line (see [Line styles](#line-styles)).
 | line_color | string/list | `var(--accent-color)` | v0.0.1 | Set a custom color for the graph line, provide a list of colors for multiple graph entries. See [Supported color formats](#supported-color-formats).
 | color_thresholds | list | | v0.2.3 | Set thresholds for dynamic graph colors, see [Line color object](#line-color-object).
@@ -244,7 +245,7 @@ properties of the Entity object detailed in the following table (as per `sensor.
 | name | string / list | | | Set a custom display name, defaults to entity's name or a `Static` label for a [static value](#static-values). Accepts a [structured name](#structured-names) on Home Assistant 2026.4 and later.
 | animate | boolean | | v0.14.0-dev.2 | Override for a reveal animation to the graph.
 | graph | string | | v0.14.0-dev.2 | Override for a graph type, `line` or `bar` (see [Graph types](#graph-types)).
-| line_width | number | | v0.14.0-dev.1 | Override for a thickness of the line.
+| line_width | number | | v0.14.0-dev.1 | Override for a thickness of the line (see [Line width](#line-width)). 
 | line_style | string | | v0.14.0-dev.1 | Override the style of the line (see [Line styles](#line-styles)).
 | color | string | | | Set a custom color, overrides all other color options including thresholds. See [Supported color formats](#supported-color-formats).
 | color_thresholds | list | | v0.14.0-dev.2 | Override the thresholds for dynamic graph colors.
@@ -766,6 +767,17 @@ For clarity, it is recommended to explicitly define a `day_weekday` value in cas
 Normally gaps between numbers on the graph are equal; the gap between 1 and 2 on the graph is the same as the gap between 100 and 101. The `logarithmic` option applies a [logarithmic transformation](https://en.wikipedia.org/wiki/Log_transformation_(statistics)) to the graph. With `logarithmic`, the graph is scaled by powers of 10, so the gap between 1, 10, 100, etc are equal. This is useful when your values span a wide range. Illuminance, for example, can swing from 1 to 5000 over the course of a day, and without a transformation it's hard to read the smaller values on the graph.
 
 Note that this option rounds up the input to 1 so negative numbers or numbers less than 1 are rendered as 0; this is different from the formal definition of logarithm, where `log(x) < 0` when `x > 0 && x < 1` and $\infty$ or `NaN` when `x <= 0`.
+
+---
+
+### Line width
+
+Line width can be customized globally (for all line graphs on a card) or per-entity.
+
+It is measured in some "abstract units":
+* Default value is `5`.
+* The "abstract unit" is "about 1px". On a masonry view, the maximum column's width is 492px. A graph SVG canvas has a width = "500  units" in SVG coordinate scale. When a card is placed on a masonry view, the default `line_width: 5` gives `~5px` thickness.
+* When a card has a smaller width (e.g. when placed inside a Grid card, Horizontal stack card or a Section view), the graph SVG canvas is scaled down - but a line thickness is NOT. Similarly, when a card has a bigger width (e.g. when placed inside a Panel view), the canvas is scaled up - and again a line visually keeps the same thickness. Same is applied to a size of a "point".
 
 ---
 
