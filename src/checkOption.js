@@ -973,15 +973,10 @@ const checkGroupBy = (config) => {
     return 'interval';
   }
 
-  const logReset = (requiredUnit) => {
-    log(`group_by "${groupBy}" requires hours_to_show to be a multiple of ${requiredUnit}`
-      + ` (current: ${hoursToShow}); unsetting group_by to "interval"`);
-  };
-
   const rule = GROUP_BY_RULES[groupBy];
-  if (hoursToShow < rule.hours
-    || (hoursToShow % rule.hours !== 0)) {
-    logReset(rule.label);
+  if (hoursToShow < rule.hours) {
+    log(`group_by "${groupBy}" requires hours_to_show to be at least ${rule.label}`
+      + ` (current: ${hoursToShow}); unsetting group_by to "interval"`);
     return 'interval';
   }
 

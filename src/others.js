@@ -9,7 +9,7 @@ import {
   log,
   getStringifiedValue,
 } from './utils';
-import { X, Y } from './const';
+import { X, Y, ONE_HOUR } from './const';
 
 const isString = value => typeof value === 'string' && value.trim() !== '';
 
@@ -441,6 +441,133 @@ const isEntryAnimated = (config, index) => {
 
 const getDaysUntilNextMonday = day => (day === 0 ? 1 : 8 - day);
 
+const CALENDAR_GROUP_BYS = ['week', 'date', '12h'];
+const MILLISECONDS_IN_DAY = ONE_HOUR * 24;
+
+/**
+ * Check if a grouping type is aligned to local calendar boundaries
+ * @param {string} groupBy Type of grouping
+ * @returns {boolean} True if calendar-based grouping is used, false otherwise
+ */
+const isCalendarGroupBy = groupBy => CALENDAR_GROUP_BYS.includes(groupBy);
+
+/**
+ * Get a local calendar day number (independent of DST shifts)
+ * @param {Date} date Date object
+ * @returns {number} Number of local calendar days since 1970-01-01
+ */
+const getLocalDayNumber = date => Date.UTC(
+  date.getFullYear(),
+  date.getMonth(),
+  date.getDate(),
+) / MILLISECONDS_IN_DAY;
+
+/**
+ * Get an index of a local calendar slot for a grouping type
+ * @param {Date} date Date object
+ * @param {string} groupBy Type of grouping
+ * @returns {number|undefined} Calendar slot index or undefined for non-calendar grouping
+ */
+const getCalendarSlot = (date, groupBy) => {
+  const dayNumber = getLocalDayNumber(date);
+  switch (groupBy) {
+    case 'week':
+      return Math.floor((dayNumber - ((date.getDay() + 6) % 7)) / 7);
+    case 'date':
+      return dayNumber;
+    case '12h':
+      return dayNumber * 2 + (date.getHours() < 12 ? 0 : 1);
+    default:
+      return undefined;
+  }
+};
+
+/**
+ * Shift a date by a number of grouping intervals using calendar arithmetic
+ * for calendar-based grouping types
+ * @param {Date} date Initial date
+ * @param {string} groupBy Type of grouping
+ * @param {number} steps Number of intervals to shift (positive - forward, negative - backward)
+ * @returns {Date} Shifted date
+ */
+const shiftIntervalDate = (date, groupBy, steps) => {
+  const result = new Date(date);
+  switch (groupBy) {
+    case 'week':
+      result.setDate(result.getDate() + steps * 7);
+      break;
+    case 'date':
+      result.setDate(result.getDate() + steps);
+      break;
+    case '12h':
+      result.setHours(result.getHours() + steps * 12);
+      break;
+    default:
+      break;
+  }
+  return result;
+};
+
+/**
+ * Get start & end dates of a grouped interval bucket
+ * @param {Date} endBoundary End boundary of the most recent bucket
+ * @param {string} groupBy Type of grouping
+ * @param {number} count Number of intervals from the end boundary to the bucket
+ * @returns {{start: Date, end: Date}} Bucket start & end dates (end is shifted by one minute)
+ */
+const getGroupBucketDates = (endBoundary, groupBy, count) => {
+  const end = shiftIntervalDate(endBoundary, groupBy, -count);
+  end.setMilliseconds(end.getMilliseconds() - 60000);
+  const start = shiftIntervalDate(endBoundary, groupBy, -(count + 1));
+  return { start, end };
+};
+
+/**
+ * Get start & end dates of an elapsed-time interval bucket
+ * @param {Date} endBoundary End boundary of the most recent bucket
+ * @param {number} interval Interval duration in milliseconds
+ * @param {number} count Number of intervals from the end boundary to the bucket
+ * @param {number} oneMinute One minute offset in ms (0 for ungrouped intervals)
+ * @returns {{start: Date, end: Date}} Bucket start & end dates
+ */
+const getElapsedBucketDates = (endBoundary, interval, count, oneMinute) => {
+  const endTime = endBoundary.getTime();
+  const end = new Date(endTime - oneMinute - (interval * count));
+  const start = new Date(endTime - (interval * (count + 1)));
+  return { start, end };
+};
+
+/**
+ * Get an index of a time bucket for a history point
+ * @param {number} timestamp History point timestamp in ms
+ * @param {number} endTimestamp End boundary of the most recent bucket in ms
+ * @param {string} groupBy Type of grouping
+ * @param {number} hoursToShow Number of hours to show
+ * @param {number} pointsPerHour Number of buckets per hour
+ * @returns {number} Bucket index (negative if the point is before the timespan)
+ */
+const getGroupBucketIndex = (
+  timestamp,
+  endTimestamp,
+  groupBy,
+  hoursToShow,
+  pointsPerHour,
+) => {
+  const nIntervals = Math.ceil(hoursToShow * pointsPerHour);
+  const maxKey = nIntervals - 1;
+  let key;
+  if (isCalendarGroupBy(groupBy)) {
+    const itemSlot = getCalendarSlot(new Date(timestamp), groupBy);
+    const endSlot = getCalendarSlot(new Date(endTimestamp), groupBy);
+    key = nIntervals - (endSlot - itemSlot);
+  } else {
+    const age = endTimestamp - timestamp;
+    const ageIntervals = (age * pointsPerHour) / ONE_HOUR;
+    key = maxKey - Math.ceil(ageIntervals) + 1;
+  }
+  return Math.min(maxKey, key);
+};
+
 /**
  * Get a datetime of the interval's end
  * @param {string} groupBy Type of grouping
@@ -625,6 +752,10 @@ export {
   getIsStaticValue,
   isEntryAnimated,
   getIntervalEndDate,
+  getGroupBucketIndex,
+  getGroupBucketDates,
+  getElapsedBucketDates,
+  isCalendarGroupBy,
   parseOverallFuncName,
   isOverallState,
   getObjectAttr,
