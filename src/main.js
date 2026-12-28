@@ -2393,7 +2393,7 @@ export default class MiniGraphCard extends LitElement {
         delimiter = '';
       } else {
         const delimiterPart = parts.find(part => part.type === 'literal');
-        const convertToNBSP = delimiter => (delimiter ? delimiter.replace(/\s+/g, NBSP) : '');
+        const convertToNBSP = delim => (delim ? delim.replace(/\s+/g, NBSP) : '');
         delimiter = indexUnit !== -1 && configUnit !== '%'
           ? convertToNBSP(delimiterPart && delimiterPart.value)
           : getDelimiterForUnit(configUnit);
