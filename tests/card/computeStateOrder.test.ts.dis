@@ -1,0 +1,1527 @@
+/**
+ * Tests for MiniGraphCard::computeStateOrder().
+ */
+
+// @vitest-environment jsdom
+import { expect, describe, it, beforeEach } from 'vitest';
+import MiniGraphCard from '../../src/main';
+import { NBSP } from '../../src/const';
+import { getIsStaticValue } from '../../src/others';
+import { hass, attachFormatFuncs } from '../common/hass';
+import type { stateObjType } from '../types/stateObjType';
+import {
+  STATE_OBJ_numeric_unitless,
+  STATE_OBJ_numeric_unitless_attribute_object,
+  STATE_OBJ_attribute_with_uom_object_attr,
+} from '../common/stateObj';
+import { addEntityKey, addGlobalKey } from '../common/utils';
+
+// null is tested separately to reduce a number of tests & avoid overflow error
+const UNITS_UNDEFINED: any[] = [undefined, ''];
+const UNIT_POSITIONS = [undefined, 'before', 'after'];
+const UNIT_SPACES = [undefined, false, true];
+
+const IN_STATE = 123;
+
+type ConfigType = Record<string, any>;
+
+type UnitType = string | any;
+type UnitPositionType = string | any;
+type UnitSpaceType = boolean | any;
+
+interface OrderType {
+  directOrder: boolean;
+  delimiter: string;
+}
+
+interface ParamsType {
+  unitSkipGlobalOption?: boolean;
+  unitSkipLocalOption?: boolean;
+  unitPositionSkipGlobalOption?: boolean;
+  unitPositionSkipLocalOption?: boolean;
+  unitSpaceSkipGlobalOption?: boolean;
+  unitSpaceSkipLocalOption?: boolean;
+}
+
+const GET_POSITION = (unitPosition: string | any) => !(unitPosition === 'before');
+const GET_DELIMITER = (unitSpace: boolean) => unitSpace ? NBSP : '';
+
+const GET_EXPECTED_DELIMITER = (
+  unit: string | any,
+  language: string | any,
+) => (
+  language === 'en'
+    ? unit === '%'
+      ? ''
+      : NBSP
+    : NBSP
+);
+
+const GET_DIFFERENT_VALUE = (
+  optionTypeIndex: number, // 0 - unit, 1- unit_position, 2 - unit_space
+  value: any,
+) => {
+  switch (optionTypeIndex) {
+    case 0: return value !== '' ? String(value).toUpperCase() : 'some_uom';
+    case 1: return value === 'after' ? 'before' : 'after';
+    case 2: return !value;
+    default: return undefined; // just in case
+  }
+};
+
+const GET_OPPOSITE_DELIMITER = (delimiter: string) => delimiter === NBSP ? '' : NBSP;
+
+const GET_CURR_STATE_DESCR = (currStateIndex: number) => (currStateIndex === 0
+  ? 'stateObj = defined, state not unavailable'
+  : currStateIndex === 1
+    ? 'state = unavailable'
+    : 'stateObj = undefined');
+
+const GET_DESCR_PRESERVED_ORDER = (preservedOrderIndex: number) => (preservedOrderIndex === 0
+  ? 'preservedOrder - defined'
+  : 'preservedOrder - undefined');
+
+const GET_IN_STATE = (inStateIndex: number) => (inStateIndex === 0
+  ? undefined
+  : inStateIndex === 1
+    ? 'unavailable'
+    : IN_STATE);
+
+const OPTION_PLACE = (optionPlaceIndex: number): string =>
+  `${(optionPlaceIndex === 0 ? 'global' : 'per-entity')} option`;
+
+const CHANGE_STATE_IN_HASS_TO_UNAVAILABLE = (
+  currStateIndex: number,
+  currHass: any,
+  entityID: string,
+  stateObj: stateObjType,
+): any => {
+  if (currStateIndex === 0) return currHass;
+  const newStates = currStateIndex === 1
+    ? {
+      ...currHass.states,
+      [entityID]: {
+        ...stateObj,
+        state: 'unavailable',
+      },
+    }
+    : {
+      ...currHass.states,
+      [entityID]: undefined,
+    };
+  return attachFormatFuncs({
+    ...currHass,
+    states: newStates,
+  });
+};
+
+const ADD_OPTION = (
+  optionPlaceIndex: number,
+  config: ConfigType,
+  optionName: string,
+  optionValue: any,
+  entityIndex?: number,
+): ConfigType => {
+  if (optionPlaceIndex === 0) {
+    return addGlobalKey(config, optionName, optionValue);
+  }
+  if (entityIndex === undefined) {
+    throw new Error('entityIndex is required for per-entity option');
+  }
+  return addEntityKey(config, entityIndex, optionName, optionValue);
+};
+
+const RUN_TESTS = (
+  getCard: () => MiniGraphCard,
+  resetCard: () => void,
+  //
+  globalUnitIndex: number,
+  unit: any,
+  addGlobalUnit: boolean,
+  globalUnit: any,
+  //
+  globalUnitPositionIndex: number,
+  unitPosition: any,
+  addGlobalUnitPosition: boolean,
+  globalUnitPosition: any,
+  //
+  globalUnitSpaceIndex: number,
+  unitSpace: any,
+  addGlobalUnitSpace: boolean,
+  globalUnitSpace: any,
+  //
+  expectedResult: OrderType,
+  expectedPreserved: OrderType | undefined,
+  //
+  entityIndexes: Array<number>,
+  inState?: any,
+) => {
+  entityIndexes.forEach((entityIndex) => {
+    resetCard();
+    const testDescr = `index = ${entityIndex}`;
+    const card = getCard();
+    //
+    card.config = ADD_OPTION(
+      globalUnitIndex,
+      card.config,
+      'unit',
+      unit,
+      entityIndex,
+    );
+    if (addGlobalUnit) {
+      // add a global unit in addition to a per-entity unit
+      card.config = ADD_OPTION(
+        0,
+        card.config,
+        'unit',
+        globalUnit,
+        undefined,
+      );
+    }
+    //
+    card.config = ADD_OPTION(
+      globalUnitPositionIndex,
+      card.config,
+      'unit_position',
+      unitPosition,
+      entityIndex,
+    );
+    if (addGlobalUnitPosition) {
+      // add a global unit_position in addition to a per-entity unit_position
+      card.config = ADD_OPTION(
+        0,
+        card.config,
+        'unit_position',
+        globalUnitPosition,
+        undefined,
+      );
+    }
+    //
+    card.config = ADD_OPTION(
+      globalUnitSpaceIndex,
+      card.config,
+      'unit_space',
+      unitSpace,
+      entityIndex,
+    );
+    if (addGlobalUnitSpace) {
+      // add a global unit_space in addition to a per-entity unit_space
+      card.config = ADD_OPTION(
+        0,
+        card.config,
+        'unit_space',
+        globalUnitSpace,
+        undefined,
+      );
+    }
+    //
+    const result = card.computeStateOrder(entityIndex, inState);
+    expect(
+      result,
+      testDescr,
+    ).toEqual(expectedResult);
+    if (expectedPreserved === undefined) {
+      expect(
+        card._preservedOrder[entityIndex],
+        testDescr,
+      ).toBeUndefined();
+    } else {
+      expect(
+        card._preservedOrder[entityIndex],
+        testDescr,
+      ).toEqual(expectedPreserved);
+    }
+  });
+};
+
+////////////////////////////////////////////////////////////////////////////////////////////////////
+
+const RUN_TESTS__UNIT_SPACES = (
+  getCard: () => MiniGraphCard,
+  resetCard: () => void,
+  //
+  globalUnitIndex: number,
+  unit: any,
+  addGlobalUnit: boolean,
+  globalUnit: any,
+  //
+  globalUnitPositionIndex: number,
+  unitPosition: any,
+  addGlobalUnitPosition: boolean,
+  globalUnitPosition: any,
+  //
+  expectedResult: OrderType,
+  expectedPreserved: OrderType | undefined,
+  //
+  entityIndexes: Array<number>,
+  unitSpaces: UnitSpaceType[],
+  unitSpacesGlobal: UnitSpaceType[],
+  //
+  params: ParamsType,
+  inState?: any,
+) => {
+  const { unitSpaceSkipGlobalOption, unitSpaceSkipLocalOption } = params;
+  unitSpaces.forEach((unitSpace) => {
+    describe(`unit_space = ${unitSpace}`, () => {
+      for (let globalUnitSpaceIndex = 0; globalUnitSpaceIndex < 2; globalUnitSpaceIndex += 1) {
+        // 0 - global option, 1 - per-entity option
+        if ((globalUnitSpaceIndex === 0 && unitSpaceSkipGlobalOption)
+          || (globalUnitSpaceIndex === 1 && unitSpaceSkipLocalOption)) continue;
+        describe(`unit_space - ${OPTION_PLACE(globalUnitSpaceIndex)}`, () => {
+          if (globalUnitSpaceIndex === 0) {
+            it('global option', () => {
+              RUN_TESTS(
+                getCard,
+                resetCard,
+                //
+                globalUnitIndex,
+                unit,
+                addGlobalUnit,
+                globalUnit,
+                //
+                globalUnitPositionIndex,
+                unitPosition,
+                addGlobalUnitPosition,
+                globalUnitPosition,
+                //
+                globalUnitSpaceIndex,
+                unitSpace,
+                false,
+                undefined,
+                //
+                expectedResult,
+                expectedPreserved,
+                //
+                entityIndexes,
+                inState,
+              );
+            });
+          } else {
+            it('do not add a global unit_space', () => {
+              RUN_TESTS(
+                getCard,
+                resetCard,
+                //
+                globalUnitIndex,
+                unit,
+                addGlobalUnit,
+                globalUnit,
+                //
+                globalUnitPositionIndex,
+                unitPosition,
+                addGlobalUnitPosition,
+                globalUnitPosition,
+                //
+                globalUnitSpaceIndex,
+                unitSpace,
+                false,
+                undefined,
+                //
+                expectedResult,
+                expectedPreserved,
+                //
+                entityIndexes,
+                inState,
+              );
+            });
+            describe('add a global unit_space', () => {
+              unitSpacesGlobal.forEach((globalUnitSpace) => {
+                it(`global unit_space = [${globalUnitSpace}]`, () => {
+                  RUN_TESTS(
+                    getCard,
+                    resetCard,
+                    //
+                    globalUnitIndex,
+                    unit,
+                    addGlobalUnit,
+                    globalUnit,
+                    //
+                    globalUnitPositionIndex,
+                    unitPosition,
+                    addGlobalUnitPosition,
+                    globalUnitPosition,
+                    //
+                    globalUnitSpaceIndex,
+                    unitSpace,
+                    true,
+                    globalUnitSpace,
+                    //
+                    expectedResult,
+                    expectedPreserved,
+                    //
+                    entityIndexes,
+                    inState,
+                  );
+                });
+              });
+            });
+          }
+        });
+      }
+    });
+  });
+};
+
+////////////////////////////////////////////////////////////////////////////////////////////////////
+
+const RUN_TESTS__UNIT_POSITIONS = (
+  getCard: () => MiniGraphCard,
+  resetCard: () => void,
+  //
+  globalUnitIndex: number,
+  unit: any,
+  addGlobalUnit: boolean,
+  globalUnit: any,
+  //
+  expectedResult: OrderType,
+  expectedPreserved: OrderType | undefined,
+  //
+  entityIndexes: Array<number>,
+  unitPositions: UnitPositionType[],
+  unitPositionsGlobal: UnitPositionType[],
+  unitSpaces: UnitSpaceType[],
+  unitSpacesGlobal: UnitSpaceType[],
+  //
+  params: ParamsType,
+  inState?: any,
+) => {
+  const { unitPositionSkipGlobalOption, unitPositionSkipLocalOption } = params;
+  unitPositions.forEach((unitPosition) => {
+    describe(`unit_position = ${unitPosition}`, () => {
+      for (let globalUnitPositionIndex = 0; globalUnitPositionIndex < 2; globalUnitPositionIndex += 1) {
+        // 0 - global option, 1 - per-entity option
+        if ((globalUnitPositionIndex === 0 && unitPositionSkipGlobalOption)
+          || (globalUnitPositionIndex === 1 && unitPositionSkipLocalOption)) continue;
+        describe(`unit_position - ${OPTION_PLACE(globalUnitPositionIndex)}`, () => {
+          if (globalUnitPositionIndex === 0) {
+            RUN_TESTS__UNIT_SPACES(
+              getCard,
+              resetCard,
+              //
+              globalUnitIndex,
+              unit,
+              addGlobalUnit,
+              globalUnit,
+              //
+              globalUnitPositionIndex,
+              unitPosition,
+              false,
+              undefined,
+              //
+              expectedResult,
+              expectedPreserved,
+              //
+              entityIndexes,
+              unitSpaces,
+              unitSpacesGlobal,
+              //
+              params,
+              inState,
+            );
+          } else {
+            describe('do not add a global unit_position', () => {
+              RUN_TESTS__UNIT_SPACES(
+                getCard,
+                resetCard,
+                //
+                globalUnitIndex,
+                unit,
+                addGlobalUnit,
+                globalUnit,
+                //
+                globalUnitPositionIndex,
+                unitPosition,
+                false,
+                undefined,
+                //
+                expectedResult,
+                expectedPreserved,
+                //
+                entityIndexes,
+                unitSpaces,
+                unitSpacesGlobal,
+                //
+                params,
+                inState,
+              );
+            });
+            describe('add a global unit_position', () => {
+              unitPositionsGlobal.forEach((globalUnitPosition) => {
+                describe(`global unit_position = [${globalUnitPosition}]`, () => {
+                  RUN_TESTS__UNIT_SPACES(
+                    getCard,
+                    resetCard,
+                    //
+                    globalUnitIndex,
+                    unit,
+                    addGlobalUnit,
+                    globalUnit,
+                    //
+                    globalUnitPositionIndex,
+                    unitPosition,
+                    true,
+                    globalUnitPosition,
+                    //
+                    expectedResult,
+                    expectedPreserved,
+                    //
+                    entityIndexes,
+                    unitSpaces,
+                    unitSpacesGlobal,
+                    //
+                    params,
+                    inState,
+                  );
+                });
+              });
+            });
+          }
+        });
+      }
+    });
+  });
+};
+
+////////////////////////////////////////////////////////////////////////////////////////////////////
+
+const RUN_TESTS__UNITS = (
+  getCard: () => MiniGraphCard,
+  resetCard: () => void,
+  //
+  expectedResult: OrderType,
+  expectedPreserved: OrderType | undefined,
+  //
+  entityIndexes: Array<number>,
+  units: UnitType[],
+  unitsGlobal: UnitType[],
+  unitPositions: UnitPositionType[],
+  unitPositionsGlobal: UnitPositionType[],
+  unitSpaces: UnitSpaceType[],
+  unitSpacesGlobal: UnitSpaceType[],
+  //
+  params: ParamsType,
+  inState?: any,
+) => {
+  const { unitSkipGlobalOption, unitSkipLocalOption } = params;
+  units.forEach((unit) => {
+    describe(`unit = [${unit}]`, () => {
+      for (let globalUnitIndex = 0; globalUnitIndex < 2; globalUnitIndex += 1) {
+        // 0 - global option, 1 - per-entity option
+        if ((globalUnitIndex === 0 && unitSkipGlobalOption)
+          || (globalUnitIndex === 1 && unitSkipLocalOption)) continue;
+        describe(`unit - ${OPTION_PLACE(globalUnitIndex)}`, () => {
+          if (globalUnitIndex === 0) {
+            RUN_TESTS__UNIT_POSITIONS(
+              getCard,
+              resetCard,
+              //
+              globalUnitIndex,
+              unit,
+              false,
+              undefined,
+              //
+              expectedResult,
+              expectedPreserved,
+              //
+              entityIndexes,
+              unitPositions,
+              unitPositionsGlobal,
+              unitSpaces,
+              unitSpacesGlobal,
+              //
+              params,
+              inState,
+            );
+          } else {
+            describe('do not add a global unit', () => {
+              RUN_TESTS__UNIT_POSITIONS(
+                getCard,
+                resetCard,
+                //
+                globalUnitIndex,
+                unit,
+                false,
+                undefined,
+                //
+                expectedResult,
+                expectedPreserved,
+                //
+                entityIndexes,
+                unitPositions,
+                unitPositionsGlobal,
+                unitSpaces,
+                unitSpacesGlobal,
+                //
+                params,
+                inState,
+              );
+            });
+            describe('add a global unit', () => {
+              unitsGlobal.forEach((globalUnit) => {
+                describe(`global unit = [${globalUnit}]`, () => {
+                  RUN_TESTS__UNIT_POSITIONS(
+                    getCard,
+                    resetCard,
+                    //
+                    globalUnitIndex,
+                    unit,
+                    true,
+                    globalUnit,
+                    //
+                    expectedResult,
+                    expectedPreserved,
+                    //
+                    entityIndexes,
+                    unitPositions,
+                    unitPositionsGlobal,
+                    unitSpaces,
+                    unitSpacesGlobal,
+                    //
+                    params,
+                    inState,
+                  );
+                });
+              });
+            });
+          }
+        });
+      }
+    });
+  });
+};
+
+////////////////////////////////////////////////////////////////////////////////////////////////////
+
+describe('MiniGraphCard::computeStateOrder()', () => {
+  let card: MiniGraphCard;
+
+  const resetHass = () => {
+    card._hass = attachFormatFuncs({
+      ...hass,
+      locale: { language: 'en' },
+    });
+  };
+
+  beforeEach(() => {
+    card = new MiniGraphCard();
+    card._preservedOrder = []; // just in case, it is also performed in constructor()
+    resetHass();
+  });
+
+  //////////////////////////////////////////////////////////////////////////////////////////////
+
+  describe('static_value', () => {
+    const entityIndexes = [0, 2];
+
+    const resetCard = () => {
+      card.config = {
+        entities: [
+          { static_value: 123 },
+          { entity: 'sensor.1' },
+          { static_value: 456 },
+        ],
+      };
+      card._isStaticValue = getIsStaticValue((card.config as ConfigType).entities);
+    };
+
+    beforeEach(() => {
+      resetCard();
+    });
+
+    describe(`w/o config unit - expect "{directOrder: true, delimiter: ''}"`, () => {
+      const expectedResult: OrderType = { directOrder: true, delimiter: '' };
+      const expectedPreserved = undefined;
+      //
+      const units = UNITS_UNDEFINED;
+      const unitsGlobal = UNITS_UNDEFINED;
+      const unitPositions = UNIT_POSITIONS;
+      const unitPositionsGlobal = UNIT_POSITIONS;
+      const unitSpaces = UNIT_SPACES;
+      const unitSpacesGlobal = UNIT_SPACES;
+      //
+      RUN_TESTS__UNITS(
+        () => card,
+        resetCard,
+        //
+        expectedResult,
+        expectedPreserved,
+        //
+        entityIndexes,
+        units,
+        unitsGlobal,
+        unitPositions,
+        unitPositionsGlobal,
+        unitSpaces,
+        unitSpacesGlobal,
+        {},
+      );
+    });
+
+    describe('with config unit', () => {
+      const expectedPreserved = undefined;
+      const units = ['uom1'];
+      const unitsGlobal = [...UNITS_UNDEFINED, 'uom2', '%'];
+      const unitPositionsGlobal = UNIT_POSITIONS;
+      const unitSpacesGlobal = UNIT_SPACES;
+
+      describe('different unit_position & unit_space', () => {
+        for (let unitGlobalIndex = 0; unitGlobalIndex < 2; unitGlobalIndex += 1) {
+          // 0 - global, 1 - local
+          describe(`unit - ${OPTION_PLACE(unitGlobalIndex)}`, () => {
+            ['after', 'before'].forEach((unitPositionValue) => {
+              const unitPositions = [unitPositionValue];
+              describe(`unit_position = ${unitPositionValue}`, () => {
+                for (let unitPositionGlobalIndex = 0; unitPositionGlobalIndex < 2; unitPositionGlobalIndex += 1) {
+                  // 0 - global, 1 - local
+                  describe(`unit_position - ${OPTION_PLACE(unitPositionGlobalIndex)}`, () => {
+                    [false, true].forEach((unitSpaceValue) => {
+                      const expectedResult: OrderType = {
+                        directOrder: GET_POSITION(unitPositionValue),
+                        delimiter: GET_DELIMITER(unitSpaceValue),
+                      };
+                      const unitSpaces = [unitSpaceValue];
+                      describe(`unit_space = ${unitSpaceValue}`, () => {
+                        for (let unitSpaceGlobalIndex = 0; unitSpaceGlobalIndex < 2; unitSpaceGlobalIndex += 1) {
+                          // 0 - global, 1 - local
+                          const params: ParamsType = {
+                            unitSkipGlobalOption: unitGlobalIndex === 1,
+                            unitSkipLocalOption: unitGlobalIndex === 0,
+                            unitPositionSkipGlobalOption: unitPositionGlobalIndex === 1,
+                            unitPositionSkipLocalOption: unitPositionGlobalIndex === 0,
+                            unitSpaceSkipGlobalOption: unitSpaceGlobalIndex === 1,
+                            unitSpaceSkipLocalOption: unitSpaceGlobalIndex === 0,
+                          };
+                          describe(`unit_space - ${OPTION_PLACE(unitSpaceGlobalIndex)}`, () => {
+                            RUN_TESTS__UNITS(
+                              () => card,
+                              resetCard,
+                              //
+                              expectedResult,
+                              expectedPreserved,
+                              //
+                              entityIndexes,
+                              units,
+                              unitsGlobal,
+                              unitPositions,
+                              unitPositionsGlobal,
+                              unitSpaces,
+                              unitSpacesGlobal,
+                              //
+                              params,
+                            );
+                          });
+                        }
+                      });
+                    });
+                  });
+                }
+              });
+            });
+          });
+        }
+      });
+
+      describe('unit = xxx/%, unit_position = undefined, unit_space = undefined, different language', () => {
+        ['en', 'de'].forEach((language) => {
+          describe(`language = ${language}`, () => {
+            beforeEach(() => {
+              card._hass = attachFormatFuncs({
+                ...hass,
+                locale: { language },
+              });
+            });
+
+            ['xxx', '%'].forEach((unit) => {
+              describe(`unit = [${unit}]`, () => {
+                for (let unitGlobalIndex = 0; unitGlobalIndex < 2; unitGlobalIndex += 1) {
+                  it(`unit - ${OPTION_PLACE(unitGlobalIndex)}`, () => {
+                    [0, 2].forEach((entityIndex) => {
+                      resetCard();
+                      const testDescr = `index = ${entityIndex}`;
+                      //
+                      card.config = ADD_OPTION(
+                        unitGlobalIndex,
+                        card.config,
+                        'unit',
+                        unit,
+                        entityIndex,
+                      );
+                      //
+                      const result = card.computeStateOrder(entityIndex);
+                      const expectedDelimiter = GET_EXPECTED_DELIMITER(unit, language);
+                      expect(
+                        result,
+                        testDescr,
+                      ).toEqual({ directOrder: true, delimiter: expectedDelimiter });
+                      expect(
+                        card._preservedOrder[entityIndex],
+                        testDescr,
+                      ).toBeUndefined();
+                    });
+                  });
+                }
+              });
+            });
+          });
+        });
+      });
+
+      describe('unit = %, unit_space defined, different language', () => {
+        ['en', 'de'].forEach((language) => {
+          describe(`language = ${language}`, () => {
+            beforeEach(() => {
+              card._hass = attachFormatFuncs({
+                ...hass,
+                locale: { language },
+              });
+            });
+
+            const unitSpace = language === 'en'; // override default delimiter
+            describe(`unitSpace = ${unitSpace}`, () => {
+              for (let unitGlobalIndex = 0; unitGlobalIndex < 2; unitGlobalIndex += 1) {
+                describe(`unit - ${OPTION_PLACE(unitGlobalIndex)}`, () => {
+                  for (let unitSpaceGlobalIndex = 0; unitSpaceGlobalIndex < 2; unitSpaceGlobalIndex += 1) {
+                    describe(`unit_space - ${OPTION_PLACE(unitSpaceGlobalIndex)}`, () => {
+                      [undefined, 'before', 'after'].forEach((unitPosition) => {
+                        describe(`unit_position = ${unitPosition}`, () => {
+                          for (let unitPositionGlobalIndex = 0; unitPositionGlobalIndex < 2; unitPositionGlobalIndex += 1) {
+                            it(`unit_position - ${OPTION_PLACE(unitPositionGlobalIndex)}`, () => {
+                              [0, 2].forEach((entityIndex) => {
+                                resetCard();
+                                const testDescr = `index = ${entityIndex}`;
+                                //
+                                card.config = ADD_OPTION(
+                                  unitGlobalIndex,
+                                  card.config,
+                                  'unit',
+                                  '%',
+                                  entityIndex,
+                                );
+                                card.config = ADD_OPTION(
+                                  unitPositionGlobalIndex,
+                                  card.config,
+                                  'unit_position',
+                                  unitPosition,
+                                  entityIndex,
+                                );
+                                card.config = ADD_OPTION(
+                                  unitSpaceGlobalIndex,
+                                  card.config,
+                                  'unit_space',
+                                  unitSpace,
+                                  entityIndex,
+                                );
+                                //
+                                const result = card.computeStateOrder(entityIndex);
+                                const expectedDelimiter = GET_DELIMITER(unitSpace);
+                                expect(
+                                  result,
+                                  testDescr,
+                                ).toEqual({
+                                  directOrder: GET_POSITION(unitPosition),
+                                  delimiter: expectedDelimiter,
+                                });
+                                expect(
+                                  card._preservedOrder[entityIndex],
+                                  testDescr,
+                                ).toBeUndefined();
+                              });
+                            });
+                          }
+                        });
+                      });
+                    });
+                  }
+                });
+              }
+            });
+          });
+        });
+      });
+    });
+  });
+
+  describe('entity', () => {
+    const entityIndexes = [0, 2];
+
+    const resetCard = () => {
+      card.config = {
+        entities: [
+          { entity: 'sensor.numeric_unitless' },
+          { static_value: 123 },
+          { entity: 'sensor.numeric_unitless' },
+        ],
+      };
+      card._isStaticValue = getIsStaticValue((card.config as ConfigType).entities);
+    };
+
+    beforeEach(() => {
+      resetCard();
+      resetHass();
+    });
+
+    describe(`unitless entity w/o config unit - expect "{directOrder: true, delimiter: ''}" or preserved`, () => {
+      for (let currStateIndex = 0; currStateIndex < 3; currStateIndex += 1) {
+        // 0 - stateObj = defined, state not unavailable
+        // 1 - state = unavailable
+        // 2 - stateObj = undefined
+        const currStateDescr = GET_CURR_STATE_DESCR(currStateIndex);
+        describe(currStateDescr, () => {
+          beforeEach(() => {
+            card._hass = CHANGE_STATE_IN_HASS_TO_UNAVAILABLE(
+              currStateIndex,
+              card._hass,
+              'sensor.numeric_unitless',
+              STATE_OBJ_numeric_unitless,
+            );
+          });
+
+          for (let inStateIndex = 0; inStateIndex < 3; inStateIndex += 1) {
+            // inState: 0 - undefined, 1 - 'unavailable', 2 - IN_STATE
+            const inState = GET_IN_STATE(inStateIndex);
+            describe(`inState = ${inState}`, () => {
+              for (let preservedOrderIndex = 0;
+                (preservedOrderIndex < 2 && inStateIndex === 2) || (preservedOrderIndex < 1 && inStateIndex < 2);
+                preservedOrderIndex += 1) {
+                // preservedOrder: 0 - defined, 1 - undefined
+                const descrPreservedOrder = GET_DESCR_PRESERVED_ORDER(preservedOrderIndex);
+                describe(descrPreservedOrder, () => {
+                  beforeEach(() => {
+                    if (inStateIndex === 2 && currStateIndex !== 0 && preservedOrderIndex === 0) {
+                      card._preservedOrder = [
+                        { directOrder: true, delimiter: '_' },
+                        undefined,
+                        { directOrder: true, delimiter: '_' },
+                      ];
+                    }
+                  });
+
+                  const expectedResult: OrderType = currStateIndex === 0
+                    ? { directOrder: true, delimiter: '' } // stateObj = defined, state not unavailable
+                    : inStateIndex < 2
+                      ? { directOrder: true, delimiter: '' } // inState = undefined or unavailable
+                      : preservedOrderIndex === 1
+                        ? { directOrder: true, delimiter: '' } // _preservedOrder[i] - undefined
+                        : { directOrder: true, delimiter: '_' };
+                  const expectedPreserved = currStateIndex === 0
+                    ? expectedResult // stateObj = defined, state not unavailable
+                    : preservedOrderIndex === 0 && inStateIndex === 2
+                      ? { directOrder: true, delimiter: '_' }
+                      : undefined;
+                  //
+                  const units = UNITS_UNDEFINED;
+                  const unitsGlobal = UNITS_UNDEFINED;
+                  const unitPositions = UNIT_POSITIONS;
+                  const unitPositionsGlobal = UNIT_POSITIONS;
+                  const unitSpaces = UNIT_SPACES;
+                  const unitSpacesGlobal = UNIT_SPACES;
+
+                  RUN_TESTS__UNITS(
+                    () => card,
+                    resetCard,
+                    //
+                    expectedResult,
+                    expectedPreserved,
+                    //
+                    entityIndexes,
+                    units,
+                    unitsGlobal,
+                    unitPositions,
+                    unitPositionsGlobal,
+                    unitSpaces,
+                    unitSpacesGlobal,
+                    {},
+                    inState,
+                  );
+                });
+              }
+            });
+          }
+        });
+      }
+    });
+
+    describe('unitless entity with config unit, different unit_position & unit_space', () => {
+      const rowEntityId = 'sensor.numeric_unitless_attribute_object';
+      const rowStateObj = STATE_OBJ_numeric_unitless_attribute_object;
+      const results = [
+        { directOrder: true, delimiter: NBSP },
+        { directOrder: true, delimiter: '' }, // 1
+        { directOrder: true, delimiter: NBSP },
+        { directOrder: true, delimiter: NBSP }, // 3
+        { directOrder: true, delimiter: '' },
+        { directOrder: true, delimiter: NBSP }, // 5
+        { directOrder: false, delimiter: NBSP },
+        { directOrder: false, delimiter: '' }, // 7
+        { directOrder: false, delimiter: NBSP },
+      ];
+      const preserved = results.map((order) => ({
+        directOrder: !(order.directOrder),
+        delimiter: GET_OPPOSITE_DELIMITER(order.delimiter),
+      }));
+
+      beforeEach(() => {
+        card.config = {
+          entities: [
+            { entity: rowEntityId },
+            { entity: rowEntityId, unit_space: false }, // 1
+            { entity: rowEntityId, unit_space: true },
+            //
+            { entity: rowEntityId, unit_position: 'after' }, // 3
+            { entity: rowEntityId, unit_position: 'after', unit_space: false },
+            { entity: rowEntityId, unit_position: 'after', unit_space: true }, // 5
+            //
+            { entity: rowEntityId, unit_position: 'before' },
+            { entity: rowEntityId, unit_position: 'before', unit_space: false }, // 7
+            { entity: rowEntityId, unit_position: 'before', unit_space: true },
+          ],
+        };
+        card._isStaticValue = getIsStaticValue((card.config as ConfigType).entities);
+      });
+
+      ['uom', '%'].forEach((unit) => {
+        describe(`unit = [${unit}]`, () => {
+          ['en', 'de'].forEach((language) => {
+            describe(`language = ${language}`, () => {
+              beforeEach(() => {
+                card._hass = attachFormatFuncs({
+                  ...hass,
+                  locale: { language },
+                });
+              });
+
+              for (let attrIndex = 0; attrIndex < 3; attrIndex += 1) {
+                // 0 - state, 1 - attribute, 2 - object attribute
+                const attrDescr = attrIndex === 0
+                  ? 'state'
+                  : attrIndex === 1
+                    ? 'attribute'
+                    : 'object attribute';
+                describe(attrDescr, () => {
+                  for (let currStateIndex = 0; currStateIndex < 3; currStateIndex += 1) {
+                    // 0 - stateObj = defined, state not unavailable
+                    // 1 - state = unavailable
+                    // 2 - stateObj = undefined
+                    const currStateDescr = GET_CURR_STATE_DESCR(currStateIndex);
+                    describe(currStateDescr, () => {
+                      beforeEach(() => {
+                        card._hass = CHANGE_STATE_IN_HASS_TO_UNAVAILABLE(
+                          currStateIndex,
+                          card._hass,
+                          rowEntityId,
+                          rowStateObj,
+                        );
+                      });
+
+                      for (let inStateIndex = 0; inStateIndex < 3; inStateIndex += 1) {
+                        // inState: 0 - undefined, 1 - 'unavailable', 2 - IN_STATE
+                        const inState = GET_IN_STATE(inStateIndex);
+                        describe(`inState = ${inState}`, () => {
+                          for (let preservedOrderIndex = 0;
+                            (preservedOrderIndex < 2 && inStateIndex === 2) || (preservedOrderIndex < 1 && inStateIndex < 2);
+                            preservedOrderIndex += 1) {
+                            // preservedOrder: 0 - defined, 1 - undefined
+                            const descrPreservedOrder = GET_DESCR_PRESERVED_ORDER(preservedOrderIndex);
+                            describe(descrPreservedOrder, () => {
+                              beforeEach(() => {
+                                if (preservedOrderIndex === 0) {
+                                  if (inStateIndex === 2 && currStateIndex !== 0) {
+                                    card._preservedOrder = preserved.map((order) => ({
+                                      directOrder: order.directOrder,
+                                      delimiter: '_',
+                                    }));
+                                  } else {
+                                    card._preservedOrder = preserved;
+                                  }
+                                }
+                              });
+
+                              const resolvePercentCase = (entityIndex: number) => {
+                                if (unit !== '%'
+                                  || (unit === '%' && (card.config as ConfigType).entities[entityIndex].unit_space !== undefined))
+                                  return results[entityIndex];
+                                return {
+                                  directOrder: results[entityIndex].directOrder,
+                                  delimiter: GET_EXPECTED_DELIMITER(unit, language),
+                                };
+                              };
+
+                              for (let entityIndex = 0; entityIndex < 9; entityIndex += 1) {
+                                it(`index = ${entityIndex}`, () => {
+                                  card.config = ADD_OPTION(
+                                    0,
+                                    card.config,
+                                    'unit',
+                                    unit,
+                                    entityIndex,
+                                  );
+                                  if (attrIndex !== 0) {
+                                    const attrName = attrIndex === 1
+                                      ? 'attr'
+                                      : 'attr_obj.attr';
+                                    card.config = ADD_OPTION(
+                                      1,
+                                      card.config,
+                                      'attribute',
+                                      attrName,
+                                      entityIndex,
+                                    );
+                                  }
+
+                                  const expectedResult: OrderType = currStateIndex === 0
+                                    ? resolvePercentCase(entityIndex) // stateObj = defined, state not unavailable
+                                    : inStateIndex < 2
+                                      ? { directOrder: true, delimiter: '' } // inState = undefined or unavailable
+                                      : preservedOrderIndex === 1
+                                        ? resolvePercentCase(entityIndex) // _preservedOrder[i] - undefined
+                                        : { directOrder: preserved[entityIndex].directOrder, delimiter: '_' };
+                                  const expectedPreserved = currStateIndex === 0
+                                    ? preservedOrderIndex === 0
+                                      ? preserved[entityIndex] // not overwritten
+                                      : expectedResult
+                                    : inStateIndex === 2
+                                      ? preservedOrderIndex === 0
+                                        ? {
+                                          directOrder: preserved[entityIndex].directOrder,
+                                          delimiter: '_',
+                                        }
+                                        : undefined
+                                      : preservedOrderIndex === 0
+                                        ? preserved[entityIndex]
+                                        : undefined;
+                                  //
+                                  const result = card.computeStateOrder(entityIndex, inState);
+                                  expect(result).toEqual(expectedResult);
+                                  //
+                                  if (expectedPreserved !== undefined) {
+                                    expect(card._preservedOrder[entityIndex]).toEqual(expectedPreserved);
+                                  } else {
+                                    expect(card._preservedOrder[entityIndex]).toBeUndefined();
+                                  }
+                                });
+                              }
+                            });
+                          }
+                        });
+                      }
+                    });
+                  }
+                });
+              }
+            });
+          });
+        });
+      });
+    });
+
+    describe('entity with a native unit with config unit, different unit_position & unit_space', () => {
+      const rowEntityId = 'sensor.attribute_with_uom_object_attr';
+      const rowStateObj = STATE_OBJ_attribute_with_uom_object_attr;
+      const results = [
+        { directOrder: true, delimiter: NBSP },
+        { directOrder: true, delimiter: '' }, // 1
+        { directOrder: true, delimiter: NBSP },
+        { directOrder: true, delimiter: NBSP }, // 3
+        { directOrder: true, delimiter: '' },
+        { directOrder: true, delimiter: NBSP }, // 5
+        { directOrder: false, delimiter: NBSP },
+        { directOrder: false, delimiter: '' }, // 7
+        { directOrder: false, delimiter: NBSP },
+      ];
+      const preserved = results.map((order) => ({
+        directOrder: !(order.directOrder),
+        delimiter: GET_OPPOSITE_DELIMITER(order.delimiter),
+      }));
+
+      beforeEach(() => {
+        card.config = {
+          entities: [
+            { entity: rowEntityId },
+            { entity: rowEntityId, unit_space: false }, // 1
+            { entity: rowEntityId, unit_space: true },
+            //
+            { entity: rowEntityId, unit_position: 'after' }, // 3
+            { entity: rowEntityId, unit_position: 'after', unit_space: false },
+            { entity: rowEntityId, unit_position: 'after', unit_space: true }, // 5
+            //
+            { entity: rowEntityId, unit_position: 'before' },
+            { entity: rowEntityId, unit_position: 'before', unit_space: false }, // 7
+            { entity: rowEntityId, unit_position: 'before', unit_space: true },
+          ],
+        };
+        card._isStaticValue = getIsStaticValue((card.config as ConfigType).entities);
+      });
+
+      [undefined, '', 'uom', '%'].forEach((unit) => {
+        describe(`unit = [${unit}]`, () => {
+          ['en', 'de'].forEach((language) => {
+            describe(`language = ${language}`, () => {
+              beforeEach(() => {
+                card._hass = attachFormatFuncs({
+                  ...hass,
+                  locale: { language },
+                });
+              });
+
+              for (let attrIndex = 0; attrIndex < 3; attrIndex += 1) {
+                // 0 - state, 1 - attribute, 2 - object attribute
+                const attrDescr = attrIndex === 0
+                  ? 'state'
+                  : attrIndex === 1
+                    ? 'attribute'
+                    : 'object attribute';
+                describe(attrDescr, () => {
+                  for (let currStateIndex = 0; currStateIndex < 3; currStateIndex += 1) {
+                    // 0 - stateObj = defined, state not unavailable
+                    // 1 - state = unavailable
+                    // 2 - stateObj = undefined
+                    const currStateDescr = GET_CURR_STATE_DESCR(currStateIndex);
+                    describe(currStateDescr, () => {
+                      beforeEach(() => {
+                        card._hass = CHANGE_STATE_IN_HASS_TO_UNAVAILABLE(
+                          currStateIndex,
+                          card._hass,
+                          rowEntityId,
+                          rowStateObj,
+                        );
+                      });
+
+                      for (let inStateIndex = 0; inStateIndex < 3; inStateIndex += 1) {
+                        // inState: 0 - undefined, 1 - 'unavailable', 2 - IN_STATE
+                        const inState = GET_IN_STATE(inStateIndex);
+                        describe(`inState = ${inState}`, () => {
+                          for (let preservedOrderIndex = 0;
+                            (preservedOrderIndex < 2 && inStateIndex === 2) || (preservedOrderIndex < 1 && inStateIndex < 2);
+                            preservedOrderIndex += 1) {
+                            // preservedOrder: 0 - defined, 1 - undefined
+                            const descrPreservedOrder = GET_DESCR_PRESERVED_ORDER(preservedOrderIndex);
+                            describe(descrPreservedOrder, () => {
+                              beforeEach(() => {
+                                if (preservedOrderIndex === 0) {
+                                  if (inStateIndex === 2 && currStateIndex !== 0) {
+                                    card._preservedOrder = preserved.map((order) => ({
+                                      directOrder: order.directOrder,
+                                      delimiter: '_',
+                                    }));
+                                  } else {
+                                    card._preservedOrder = preserved;
+                                  }
+                                }
+                              });
+
+                              const resolvePercentCase = (entityIndex: number) => {
+                                if (unit === '') return { directOrder: true, delimiter: '' };
+                                if (unit !== '%'
+                                  || (unit === '%' && (card.config as ConfigType).entities[entityIndex].unit_space !== undefined))
+                                  return results[entityIndex];
+                                return {
+                                  directOrder: results[entityIndex].directOrder,
+                                  delimiter: GET_EXPECTED_DELIMITER(unit, language),
+                                };
+                              };
+
+                              for (let entityIndex = 0; entityIndex < 9; entityIndex += 1) {
+                                it(`index = ${entityIndex}`, () => {
+                                  card.config = ADD_OPTION(
+                                    0,
+                                    card.config,
+                                    'unit',
+                                    unit,
+                                    entityIndex,
+                                  );
+                                  if (attrIndex !== 0) {
+                                    const attrName = attrIndex === 1
+                                      ? 'attr'
+                                      : 'attr_obj.attr';
+                                    card.config = ADD_OPTION(
+                                      1,
+                                      card.config,
+                                      'attribute',
+                                      attrName,
+                                      entityIndex,
+                                    );
+                                  }
+
+                                  const expectedResult: OrderType = currStateIndex === 0
+                                    ? unit !== undefined // stateObj = defined, state not unavailable
+                                      ? resolvePercentCase(entityIndex)
+                                      : attrIndex !== 2
+                                        ? results[entityIndex] // state, attr
+                                        : { directOrder: true, delimiter: '' } // object attr
+                                    : inStateIndex < 2
+                                      ? { directOrder: true, delimiter: '' } // inState = undefined or unavailable
+                                      : preservedOrderIndex === 1
+                                        ? unit !== undefined // _preservedOrder[i] - undefined
+                                          ? resolvePercentCase(entityIndex)
+                                          : attrIndex === 0
+                                            ? currStateIndex === 2 // state
+                                              ? { directOrder: true, delimiter: '' }
+                                              : results[entityIndex]
+                                            : { directOrder: true, delimiter: '' } // attr, object attr
+                                        : { directOrder: preserved[entityIndex].directOrder, delimiter: '_' };
+                                  const expectedPreserved = currStateIndex === 0
+                                    ? preservedOrderIndex === 0
+                                      ? preserved[entityIndex] // not overwritten
+                                      : expectedResult
+                                    : inStateIndex === 2
+                                      ? preservedOrderIndex === 0
+                                        ? {
+                                          directOrder: preserved[entityIndex].directOrder,
+                                          delimiter: '_',
+                                        }
+                                        : undefined
+                                      : preservedOrderIndex === 0
+                                        ? preserved[entityIndex]
+                                        : undefined;
+                                  //
+                                  const result = card.computeStateOrder(entityIndex, inState);
+                                  expect(result).toEqual(expectedResult);
+                                  //
+                                  if (expectedPreserved !== undefined) {
+                                    expect(card._preservedOrder[entityIndex]).toEqual(expectedPreserved);
+                                  } else {
+                                    expect(card._preservedOrder[entityIndex]).toBeUndefined();
+                                  }
+                                });
+                              }
+                            });
+                          }
+                        });
+                      }
+                    });
+                  }
+                });
+              }
+            });
+          });
+        });
+      });
+    });
+
+    describe('entity with native reversed order & w/o delimiter', () => {
+      const rowEntityId = 'sensor.numeric_reversed_order';
+      const results = [
+        { directOrder: false, delimiter: '' },
+        { directOrder: false, delimiter: '' }, // 1
+        { directOrder: false, delimiter: NBSP },
+        { directOrder: true, delimiter: '' }, // 3
+        { directOrder: true, delimiter: '' },
+        { directOrder: true, delimiter: NBSP }, // 5
+        { directOrder: false, delimiter: '' },
+        { directOrder: false, delimiter: '' }, // 7
+        { directOrder: false, delimiter: NBSP },
+      ];
+
+      beforeEach(() => {
+        card.config = {
+          entities: [
+            { entity: rowEntityId },
+            { entity: rowEntityId, unit_space: false }, // 1
+            { entity: rowEntityId, unit_space: true },
+            //
+            { entity: rowEntityId, unit_position: 'after' }, // 3
+            { entity: rowEntityId, unit_position: 'after', unit_space: false },
+            { entity: rowEntityId, unit_position: 'after', unit_space: true },
+            ///
+            { entity: rowEntityId, unit_position: 'before' }, // 6
+            { entity: rowEntityId, unit_position: 'before', unit_space: false },
+            { entity: rowEntityId, unit_position: 'before', unit_space: true },
+          ],
+        };
+        card._isStaticValue = getIsStaticValue((card.config as ConfigType).entities);
+      });
+
+      [undefined, '', 'US$'].forEach((unit) => {
+        describe(`unit = [${unit}]`, () => {
+          for (let entityIndex = 0; entityIndex < 9; entityIndex += 1) {
+            it(`index = ${entityIndex}`, () => {
+              const expectedResult: OrderType = unit !== ''
+                ? results[entityIndex]
+                : { directOrder: true, delimiter: '' };
+              //
+              card.config = ADD_OPTION(
+                0,
+                card.config,
+                'unit',
+                unit,
+                entityIndex,
+              );
+              //
+              const result = card.computeStateOrder(entityIndex);
+              expect(result).toEqual(expectedResult);
+              expect(card._preservedOrder[entityIndex]).toEqual(expectedResult);
+            });
+          }
+        });
+      });
+    });
+  });
+
+  describe('per-entity option overrides a global option', () => {
+    beforeEach(() => {
+      card.config = {
+        entities: [
+          { static_value: 123 },
+          { entity: 'sensor.numeric_unitless' },
+          { static_value: 456 },
+        ],
+      };
+      card._isStaticValue = getIsStaticValue((card.config as ConfigType).entities);
+    });
+
+    for (let optionTypeIndex = 0; optionTypeIndex < 3; optionTypeIndex += 1) {
+      // 0 - unit, 1 - unit_position, 2 - unit_space
+      const optionName = optionTypeIndex === 0
+        ? 'unit'
+        : optionTypeIndex === 1
+          ? 'unit_position'
+          : 'unit_space';
+      describe(optionName, () => {
+        for (let optionValueIndex = 0; optionValueIndex < 2; optionValueIndex += 1) {
+          // uom_0 / uom_1, before/after, false/true
+          const optionValue = optionTypeIndex === 0
+            ? optionValueIndex === 0 ? 'uom' : ''
+            : optionTypeIndex === 1
+              ? optionValueIndex === 0 ? 'before' : 'after'
+              : !(optionValueIndex === 0);
+          const directOrder = !(optionValue === 'before');
+          const delimiter = optionTypeIndex === 0 && optionValue === ''
+            ? '' // empty unit => empty delimiter
+            : GET_DELIMITER(!(optionValue === false));
+          describe(`value = [${optionValue}]`, () => {
+            for (let rowTypeIndex = 0; rowTypeIndex < 2; rowTypeIndex += 1) {
+              // 0 - static_value, 1 - entity
+              const rowTypeDescr = rowTypeIndex === 0
+                ? 'static_value'
+                : 'entity';
+              describe(rowTypeDescr, () => {
+                const indexes = rowTypeIndex === 0
+                  ? [0, 2]
+                  : [1];
+                indexes.forEach((entityIndex) => {
+                  it(`index = ${entityIndex}`, () => {
+                    card.config = ADD_OPTION(
+                      1,
+                      card.config,
+                      optionName,
+                      optionValue,
+                      entityIndex,
+                    );
+                    card.config = ADD_OPTION( // different value for a global option
+                      0,
+                      card.config,
+                      optionName,
+                      GET_DIFFERENT_VALUE(optionTypeIndex, optionValue),
+                      undefined,
+                    );
+                    if (optionTypeIndex !== 0) { // for unit_position & unit_space
+                      // set a global unit
+                      card.config = ADD_OPTION(
+                        0,
+                        card.config,
+                        'unit',
+                        'uom_xxx',
+                        undefined,
+                      );
+                    }
+                    const result = card.computeStateOrder(entityIndex);
+                    const expectedResult = { directOrder, delimiter };
+                    expect(result).toEqual(expectedResult);
+                    if (rowTypeIndex === 0) {
+                      expect(card._preservedOrder[entityIndex]).toBeUndefined();
+                    } else {
+                      expect(card._preservedOrder[entityIndex]).toEqual(expectedResult);
+                    }
+                  });
+                });
+              });
+            }
+          });
+        }
+      });
+    }
+  });
+
+  describe('global option overrides a null per-entity option', () => {
+    beforeEach(() => {
+      card.config = {
+        entities: [
+          { static_value: 123 },
+          { entity: 'sensor.numeric_unitless' },
+          { static_value: 456 },
+        ],
+      };
+      card._isStaticValue = getIsStaticValue((card.config as ConfigType).entities);
+    });
+
+    for (let optionTypeIndex = 0; optionTypeIndex < 3; optionTypeIndex += 1) {
+      // 0 - unit, 1 - unit_position, 2 - unit_space
+      const optionName = optionTypeIndex === 0
+        ? 'unit'
+        : optionTypeIndex === 1
+          ? 'unit_position'
+          : 'unit_space';
+      describe(optionName, () => {
+        for (let optionValueIndex = 0; optionValueIndex < 2; optionValueIndex += 1) {
+          // uom_0 / uom_1, before/after, false/true
+          const optionValue = optionTypeIndex === 0
+            ? optionValueIndex === 0 ? 'uom_0' : 'uom_1'
+            : optionTypeIndex === 1
+              ? optionValueIndex === 0 ? 'before' : 'after'
+              : !(optionValueIndex === 0);
+          const directOrder = !(optionValue === 'before');
+          const delimiter = GET_DELIMITER(!(optionValue === false));
+          describe(`value = ${optionValue}`, () => {
+            for (let rowTypeIndex = 0; rowTypeIndex < 2; rowTypeIndex += 1) {
+              // 0 - static_value, 1 - entity
+              const rowTypeDescr = rowTypeIndex === 0
+                ? 'static_value'
+                : 'entity';
+              describe(rowTypeDescr, () => {
+                const indexes = rowTypeIndex === 0
+                  ? [0, 2]
+                  : [1];
+                indexes.forEach((entityIndex) => {
+                  it(`index = ${entityIndex}`, () => {
+                    card.config = ADD_OPTION( // per-entity option = null
+                      1,
+                      card.config,
+                      optionName,
+                      null,
+                      entityIndex,
+                    );
+                    card.config = ADD_OPTION(
+                      0,
+                      card.config,
+                      optionName,
+                      optionValue,
+                      undefined,
+                    );
+                    if (optionTypeIndex !== 0) { // for unit_position & unit_space
+                      // set a global unit
+                      card.config = ADD_OPTION(
+                        0,
+                        card.config,
+                        'unit',
+                        'uom_xxx',
+                        undefined,
+                      );
+                    }
+                    const result = card.computeStateOrder(entityIndex);
+                    const expectedResult = { directOrder, delimiter };
+                    expect(result).toEqual(expectedResult);
+                    if (rowTypeIndex === 0) {
+                      expect(card._preservedOrder[entityIndex]).toBeUndefined();
+                    } else {
+                      expect(card._preservedOrder[entityIndex]).toEqual(expectedResult);
+                    }
+                  });
+                });
+              });
+            }
+          });
+        }
+      });
+    }
+  });
+});
