@@ -1912,12 +1912,14 @@ export default class MiniGraphCard extends LitElement {
       // retrieving a native unit
       if (!attribute || !isObjectAttr(attribute)) {
         // any cases except an object attribute
+        /* eslint-disable indent */
         const parts = attribute
           ? this._hass.formatEntityAttributeValueToParts(
               stateObj,
               attribute,
             )
           : this._hass.formatEntityStateToParts(stateObj);
+        /* eslint-enable indent */
         const unitPart = parts.find(part => part.type === 'unit');
         unit = unitPart && unitPart.value;
       } else {
@@ -2332,6 +2334,7 @@ export default class MiniGraphCard extends LitElement {
         }
 
         // presuming an order from config & attributes
+        /* eslint-disable indent */
         const unit = attribute
           ? configUnit // native attribute unit cannot be retrieved
           : getFirstDefinedItem(
@@ -2340,6 +2343,7 @@ export default class MiniGraphCard extends LitElement {
               (stateObj && stateObj.attributes && stateObj.attributes.unit_of_measurement)
                 || undefined,
             );
+        /* eslint-enable indent */
         directOrder = resolveDirectOrder(
           Boolean(unit),
           true,
@@ -2359,12 +2363,14 @@ export default class MiniGraphCard extends LitElement {
     // trying to retrieve a native order
     if (!attribute || !isObjectAttr(attribute)) {
       // any cases except an object attribute
+      /* eslint-disable indent */
       const parts = attribute
         ? this._hass.formatEntityAttributeValueToParts(
             stateObj,
             attribute,
           )
         : this._hass.formatEntityStateToParts(stateObj);
+      /* eslint-enable indent */
 
       const indexUnit = parts.findIndex(part => part.type === 'unit');
       const indexValue = parts.findIndex(part => part.type === 'value');
