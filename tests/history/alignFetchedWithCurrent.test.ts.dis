@@ -94,6 +94,26 @@ const getAttribute = (attributeIndex: number) => attributeIndex === 0
   : 'abc';
 
 describe('alignFetchedWithCurrent()', () => {
+  it('does not append an unchanged numeric state read from cache on reload', () => {
+    const fetched: HistoryItemType[] = [];
+    const cached = [{ state: 55, last_changed: STATE_OBJ_NUMERIC.last_changed }];
+    const current = { ...STATE_OBJ_NUMERIC, state: '55.0' };
+
+    alignFetchedWithCurrent(fetched, cached, current, undefined, null, false, false);
+
+    expect(fetched).toHaveLength(0);
+  });
+
+  it('appends a changed state even when the last cached value is zero', () => {
+    const fetched: HistoryItemType[] = [];
+    const cached = [{ state: 0, last_changed: STATE_OBJ_NUMERIC.last_changed }];
+
+    alignFetchedWithCurrent(fetched, cached, STATE_OBJ_NUMERIC, undefined, null, false, false);
+
+    expect(fetched).toHaveLength(1);
+    expect(fetched[0].state).toBe(STATE_OBJ_NUMERIC.state);
+  });
+
   for (let typeOfDataIndex = 0; typeOfDataIndex < 2; typeOfDataIndex += 1) {
     // 0 - numbers, 1 - strings
     const typeOfDataDescr = typeOfDataIndex === 0
