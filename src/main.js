@@ -1853,27 +1853,29 @@ export default class MiniGraphCard extends LitElement {
   * Returns a unit
   * @returns {string} Unit
   * @param {number} index Index of an entry in config.entities
-  * @param {number|string} inState Value of a state/attribute,
+  * @param {number|string|undefined} [inState] Value of a state/attribute,
   * only used to process a preserved unit for a currently unavailable entity
   */
   computeUom(index, inState = undefined) {
     const entityConfig = this.config.entities[index];
-    const { attribute, unit: entityUnit } = entityConfig;
+    const { entity: entityId, attribute, unit: entityUnit } = entityConfig;
     const cardUnit = this.config.unit;
+    const configUnit = getFirstDefinedItem(
+      entityUnit,
+      cardUnit,
+    );
     let unit;
 
-    if (!entityConfig.entity && this._isStaticValue[index]) {
+    if (!entityId && this._isStaticValue[index]) {
       // processing static value
       unit = getFirstDefinedItem(
-        entityUnit,
-        cardUnit,
+        configUnit,
         '',
       );
       return unit;
     }
 
     // processing entity
-    const entityId = entityConfig.entity;
     const stateObj = this._hass.states[entityId];
     if (!stateObj || isUnavailableState(stateObj.state)) {
       // processing unavailable state
@@ -1883,27 +1885,19 @@ export default class MiniGraphCard extends LitElement {
           // use a preserved unit
           unit = this._preservedUom[index];
         } else {
-          // eslint-disable-next-line no-lonely-if
-          if (!attribute) {
-            // unit for a state
-            // try using a unit from config & attributes
-            unit = getFirstDefinedItem(
-              entityUnit,
-              cardUnit,
-              (stateObj && stateObj.attributes && stateObj.attributes.unit_of_measurement)
-                || undefined,
-              '',
-            );
-          } else {
-            unit = getFirstDefinedItem(
-              entityUnit,
-              cardUnit,
-              '',
-            );
-          }
+          // try using a unit from config & attributes
+          unit = !attribute
+            ? getFirstDefinedItem(
+                configUnit,
+                // stateObj.attributes might not be available
+                (stateObj && stateObj.attributes && stateObj.attributes.unit_of_measurement)
+                  || undefined,
+                '',
+              )
+            : getFirstDefinedItem(configUnit, '');
         }
       } else {
-        // unavailable or undefined state/attribute
+        // inState = unavailable or undefined state/attribute
         unit = '';
       }
       return unit;
@@ -1911,37 +1905,30 @@ export default class MiniGraphCard extends LitElement {
 
     // processing normal state
     // first try to get a unit from a config
-    unit = getFirstDefinedItem(
-      entityUnit,
-      cardUnit,
-    );
+    unit = configUnit;
     if (unit === undefined) {
       // retrieving a native unit
       if (!attribute || !isObjectAttr(attribute)) {
         // any cases except an object attribute
-        let parts;
-        if (attribute) {
-          parts = this._hass.formatEntityAttributeValueToParts(
-            stateObj,
-            attribute,
-          );
-        } else {
-          parts = this._hass.formatEntityStateToParts(
-            stateObj,
-          );
-        }
+        const parts = attribute
+          ? this._hass.formatEntityAttributeValueToParts(
+              stateObj,
+              attribute,
+            )
+          : this._hass.formatEntityStateToParts(stateObj);
         const unitPart = parts.find(part => part.type === 'unit');
         unit = unitPart && unitPart.value;
       } else {
-        // object attribute - considered as unitless
+        // object attribute - considered as natively unitless
         unit = '';
       }
     }
+    const result = unit || '';
     // preserve a computed unit
     if (this._preservedUom[index] === undefined) {
-      this._preservedUom[index] = unit || '';
+      this._preservedUom[index] = result;
     }
-    return (unit || '');
+    return result;
   }
 
   /**
