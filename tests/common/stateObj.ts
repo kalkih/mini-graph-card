@@ -1,8 +1,8 @@
 import type { stateObjType } from '../types/stateObjType';
 
 const STATE_OBJ_COMMON = {
-  last_changed: "2026-11-01T12:00:00.000Z",
-  last_updated: "2026-11-01T12:01:00.000Z",
+  last_changed: '2026-11-01T12:00:00.000Z',
+  last_updated: '2026-11-01T12:01:00.000Z',
   attributes: {
     abc: 456,
     status: 'on',
@@ -68,6 +68,18 @@ export const STATE_OBJ_numeric_unitless: stateObjType = {
   },
 };
 
+export const STATE_OBJ_numeric_reversed_order: stateObjType = {
+  entity_id: 'sensor.numeric_reversed_order',
+  state: '123',
+  last_changed: STATE_OBJ_COMMON.last_changed,
+  last_updated: STATE_OBJ_COMMON.last_updated,
+  attributes: {
+    unit_of_measurement: '$',
+    unit_first: true,
+    literal_empty: true,
+  },
+};
+
 export const STATE_OBJ_empty_uom: stateObjType = {
   entity_id: 'sensor.empty_uom',
   state: '123',
@@ -123,6 +135,31 @@ export const STATE_OBJ_attribute_object: stateObjType = {
   last_updated: STATE_OBJ_COMMON.last_updated,
   attributes: {
     unit_of_measurement: 'x',
+    attr_obj: { attr: 456 },
+  },
+};
+
+export const STATE_OBJ_numeric_unitless_attribute_object: stateObjType = {
+  entity_id: 'sensor.numeric_unitless_attribute_object',
+  state: '123',
+  last_changed: STATE_OBJ_COMMON.last_changed,
+  last_updated: STATE_OBJ_COMMON.last_updated,
+  attributes: {
+    state_class: 'measurement',
+    attr_obj: { attr: 456 },
+    attr: 456,
+  },
+};
+
+export const STATE_OBJ_attribute_with_uom_object_attr: stateObjType = {
+  entity_id: 'sensor.attribute_with_uom_object_attr',
+  state: '123',
+  last_changed: STATE_OBJ_COMMON.last_changed,
+  last_updated: STATE_OBJ_COMMON.last_updated,
+  attributes: {
+    unit_of_measurement: 'x',
+    attr: 456,
+    attr_unit: 'uom',
     attr_obj: { attr: 456 },
   },
 };
