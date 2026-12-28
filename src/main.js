@@ -1886,6 +1886,7 @@ export default class MiniGraphCard extends LitElement {
           unit = this._preservedUom[index];
         } else {
           // try using a unit from config & attributes
+          /* eslint-disable indent */
           unit = !attribute
             ? getFirstDefinedItem(
                 configUnit,
@@ -1895,6 +1896,7 @@ export default class MiniGraphCard extends LitElement {
                 '',
               )
             : getFirstDefinedItem(configUnit, '');
+          /* eslint-enable indent */
         }
       } else {
         // inState = unavailable or undefined state/attribute
