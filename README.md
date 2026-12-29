@@ -169,6 +169,8 @@ We recommend looking at the [Example usage section](#example-usage) to understan
 | icon_image | string | | v0.12.0 | Override icon with an image url.
 | name | string | | v0.0.1 | Set a custom name which is displayed beside the icon.
 | unit | string | | v0.0.1 | Set a custom unit of measurement (`''` value for an empty unit).
+| unit_position | string | | v0.14.2-dev.1 | Set a custom order for a value and its unit: `before` places the unit before the value, `after` places it after the value.
+| unit_space | boolean | | v0.14.2-dev.1 | Force adding or removing a delimiter between a value and its unit (`true` adds a space, `false` removes it).
 | tap_action | [action object](#action-object-options) | | v0.7.0 | Action on click/tap.
 | group | boolean | `false` | v0.2.0 | Disable paddings and box-shadow, useful when nesting the card.
 | hours_to_show | integer | `24` | v0.0.2 | Specify how many hours of history the graph should present.
@@ -251,6 +253,8 @@ properties of the Entity object detailed in the following table (as per `sensor.
 | color_thresholds | list | | v0.14.0-dev.2 | Override the thresholds for dynamic graph colors.
 | color_thresholds_transition | string | | v0.14.0-dev.2 | Override the color threshold transition.
 | unit | string | | | Set a custom unit of measurement, overrides `unit` set in base config (`''` value for an empty unit).
+| unit_position | string | | v0.14.2-dev.1 | Override for a custom order for a value and a unit.
+| unit_space | boolean | | v0.14.2-dev.1 | Override for adding/removing a delimiter between a value and a unit.
 | aggregate_func | string | | | Override for [aggregate function](#aggregate-functions) used to calculate point on the graph, `avg`, `median`, `min`, `max`, `first`, `last`, `sum`.
 | decimals | integer | | v0.14.0-dev.1 | Override the exact number of decimals to show for number values. See [Number format](#number-format).
 | show_state | boolean | | | Display the current state.

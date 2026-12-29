@@ -4,12 +4,15 @@ import {
   STATE_OBJ_numeric_2,
   STATE_OBJ_numeric_3,
   STATE_OBJ_numeric_unitless,
+  STATE_OBJ_numeric_reversed_order,
   STATE_OBJ_empty_uom,
   STATE_OBJ_null_state_class,
   STATE_OBJ_attribute,
   STATE_OBJ_attribute_with_uom,
   STATE_OBJ_attribute_with_empty_uom,
   STATE_OBJ_attribute_object,
+  STATE_OBJ_numeric_unitless_attribute_object,
+  STATE_OBJ_attribute_with_uom_object_attr,
 } from './stateObj';
 
 type EntityFormatPartType = {
@@ -31,7 +34,9 @@ export const formatEntityStateToPartsMock = (
     return [valuePart];
   }
 
-  const literalPart: EntityFormatPartType = { type: 'literal', value: ' ' };
+  const literalPart: EntityFormatPartType = stateObj?.attributes?.literal_empty
+    ? { type: 'literal', value: '' }
+    : { type: 'literal', value: ' ' };
   const unitPart: EntityFormatPartType = { type: 'unit', value: String(unit) };
 
   if (stateObj?.attributes?.unit_first) {
@@ -95,11 +100,14 @@ export const hass = {
     'sensor.numeric_2': STATE_OBJ_numeric_2,
     'sensor.numeric_3': STATE_OBJ_numeric_3,
     'sensor.numeric_unitless': STATE_OBJ_numeric_unitless,
+    'sensor.numeric_reversed_order': STATE_OBJ_numeric_reversed_order,
     'sensor.empty_uom': STATE_OBJ_empty_uom,
     'sensor.null_state_class': STATE_OBJ_null_state_class,
     'sensor.attribute': STATE_OBJ_attribute,
     'sensor.attribute_with_uom': STATE_OBJ_attribute_with_uom,
     'sensor.attribute_with_empty_uom': STATE_OBJ_attribute_with_empty_uom,
     'sensor.attribute_object': STATE_OBJ_attribute_object,
+    'sensor.numeric_unitless_attribute_object': STATE_OBJ_numeric_unitless_attribute_object,
+    'sensor.attribute_with_uom_object_attr': STATE_OBJ_attribute_with_uom_object_attr,
   },
 };

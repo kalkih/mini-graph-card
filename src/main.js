@@ -1853,27 +1853,29 @@ export default class MiniGraphCard extends LitElement {
   * Returns a unit
   * @returns {string} Unit
   * @param {number} index Index of an entry in config.entities
-  * @param {number|string} inState Value of a state/attribute,
+  * @param {number|string|undefined} [inState] Value of a state/attribute,
   * only used to process a preserved unit for a currently unavailable entity
   */
   computeUom(index, inState = undefined) {
     const entityConfig = this.config.entities[index];
-    const { attribute, unit: entityUnit } = entityConfig;
+    const { entity: entityId, attribute, unit: entityUnit } = entityConfig;
     const cardUnit = this.config.unit;
+    const configUnit = getFirstDefinedItem(
+      entityUnit,
+      cardUnit,
+    );
     let unit;
 
-    if (!entityConfig.entity && this._isStaticValue[index]) {
+    if (!entityId && this._isStaticValue[index]) {
       // processing static value
       unit = getFirstDefinedItem(
-        entityUnit,
-        cardUnit,
+        configUnit,
         '',
       );
       return unit;
     }
 
     // processing entity
-    const entityId = entityConfig.entity;
     const stateObj = this._hass.states[entityId];
     if (!stateObj || isUnavailableState(stateObj.state)) {
       // processing unavailable state
@@ -1883,27 +1885,21 @@ export default class MiniGraphCard extends LitElement {
           // use a preserved unit
           unit = this._preservedUom[index];
         } else {
-          // eslint-disable-next-line no-lonely-if
-          if (!attribute) {
-            // unit for a state
-            // try using a unit from config & attributes
-            unit = getFirstDefinedItem(
-              entityUnit,
-              cardUnit,
-              (stateObj && stateObj.attributes && stateObj.attributes.unit_of_measurement)
-                || undefined,
-              '',
-            );
-          } else {
-            unit = getFirstDefinedItem(
-              entityUnit,
-              cardUnit,
-              '',
-            );
-          }
+          // try using a unit from config & attributes
+          /* eslint-disable indent */
+          unit = !attribute
+            ? getFirstDefinedItem(
+                configUnit,
+                // stateObj.attributes might not be available
+                (stateObj && stateObj.attributes && stateObj.attributes.unit_of_measurement)
+                  || undefined,
+                '',
+              )
+            : getFirstDefinedItem(configUnit, '');
+          /* eslint-enable indent */
         }
       } else {
-        // unavailable or undefined state/attribute
+        // inState = unavailable or undefined state/attribute
         unit = '';
       }
       return unit;
@@ -1911,37 +1907,32 @@ export default class MiniGraphCard extends LitElement {
 
     // processing normal state
     // first try to get a unit from a config
-    unit = getFirstDefinedItem(
-      entityUnit,
-      cardUnit,
-    );
+    unit = configUnit;
     if (unit === undefined) {
       // retrieving a native unit
       if (!attribute || !isObjectAttr(attribute)) {
         // any cases except an object attribute
-        let parts;
-        if (attribute) {
-          parts = this._hass.formatEntityAttributeValueToParts(
-            stateObj,
-            attribute,
-          );
-        } else {
-          parts = this._hass.formatEntityStateToParts(
-            stateObj,
-          );
-        }
+        /* eslint-disable indent */
+        const parts = attribute
+          ? this._hass.formatEntityAttributeValueToParts(
+              stateObj,
+              attribute,
+            )
+          : this._hass.formatEntityStateToParts(stateObj);
+        /* eslint-enable indent */
         const unitPart = parts.find(part => part.type === 'unit');
         unit = unitPart && unitPart.value;
       } else {
-        // object attribute - considered as unitless
+        // object attribute - considered as natively unitless
         unit = '';
       }
     }
+    const result = unit || '';
     // preserve a computed unit
     if (this._preservedUom[index] === undefined) {
-      this._preservedUom[index] = unit || '';
+      this._preservedUom[index] = result;
     }
-    return (unit || '');
+    return result;
   }
 
   /**
@@ -2270,74 +2261,160 @@ export default class MiniGraphCard extends LitElement {
 
   /**
   * Returns settings defining an order of a state/attribute value presentation;
-  * fallback to default settings in case of a static_value
-  * @returns {object}
+  * fallback to default settings in case of a static_value or unavailable entity
+  * @returns {{ directOrder: boolean, delimiter: string }}
   * directOrder - true: "value literal unit", false: "unit literal value";
-  *
   * delimiter - an optional literal separator between value & unit
-  * @param index Index of an entry in config.entities
-  * @param {number|string} inState Value of a state/attribute,
+  * @param {number} index Index of an entry in config.entities
+  * @param {number|string|undefined} [inState] Value of a state/attribute,
   * only used to process a preserved unit for a currently unavailable entity
   */
   computeStateOrder(index, inState = undefined) {
-    const entityId = this.config.entities[index].entity;
-    const { attribute } = this.config.entities[index];
+    const entityConfig = this.config.entities[index];
+    const {
+      entity: entityId,
+      attribute,
+      unit: entityUnit,
+      unit_position: entityUnitPosition,
+      unit_space: entityUnitSpace,
+    } = entityConfig;
+    const configUnit = getFirstDefinedItem(
+      entityUnit,
+      this.config.unit,
+    );
+    const configUnitPosition = getFirstDefinedItem(
+      entityUnitPosition,
+      this.config.unit_position,
+    );
+    const configUnitSpace = getFirstDefinedItem(
+      entityUnitSpace,
+      this.config.unit_space,
+    );
+    let directOrder; let delimiter;
+
+    const getConfigOrder = configPosition => (configPosition !== 'before');
+    const resolveDirectOrder = (hasUnit, fallback) => {
+      if (!hasUnit) return true;
+      return configUnitPosition !== undefined
+        ? getConfigOrder(configUnitPosition)
+        : fallback;
+    };
+    const getDelimiter = useDelimiter => (useDelimiter ? NBSP : '');
+    const getDelimiterForUnit = unit => getDelimiter(unit
+      && !(unit === '%' && blankBeforePercent(this._hass.locale) === ''));
+    const resolveDelimiter = (hasUnit, fallback) => {
+      if (!hasUnit) return '';
+      return configUnitSpace !== undefined
+        ? getDelimiter(configUnitSpace)
+        : fallback;
+    };
+
     if (!entityId && this._isStaticValue[index]) {
       // processing static_value
-      return { directOrder: true, delimiter: '' };
-    } else if (!attribute || !isObjectAttr(attribute)) {
-      // processing entity, any cases except an object attribute
-      const stateObj = this._hass.states[entityId];
-      if (!stateObj || isUnavailableState(stateObj.state)) {
-        // processing unavailable state
-        if (inState !== undefined && !isUnavailableState(inState)) {
-          // we need to get an order for a historical non-unavailable entity
-          if (this._preservedOrder[index] !== undefined) {
-            // use a preserved order
-            return this._preservedOrder[index];
-          } else {
-            // presuming an order from config & attributes
-            const unit = this.config.entities[index].unit
-              || this.config.unit
-              || stateObj && stateObj.attributes.unit_of_measurement;
-            const delimiter = unit
-              ? unit === '%' && blankBeforePercent(this._hass.locale) === ''
-                ? '' : NBSP
-              : '';
-            return {
-              directOrder: true,
-              delimiter,
-            };
-          }
-        } else {
-          return { directOrder: true, delimiter: '' };
+      return {
+        directOrder: resolveDirectOrder(
+          Boolean(configUnit),
+          true,
+        ),
+        delimiter: resolveDelimiter(
+          Boolean(configUnit),
+          getDelimiterForUnit(configUnit),
+        ),
+      };
+    }
+
+    const stateObj = this._hass.states[entityId];
+    if (!stateObj || isUnavailableState(stateObj.state)) {
+      // processing unavailable state
+      if (inState !== undefined && !isUnavailableState(inState)) {
+        // we need to get an order for a historical non-unavailable entity
+        if (this._preservedOrder[index] !== undefined) {
+          // use a preserved order
+          return this._preservedOrder[index];
         }
-      } else {
-        // processing normal state
-        let parts;
-        if (attribute) {
-          parts = this._hass.formatEntityAttributeValueToParts(
-            stateObj,
-            attribute,
-          );
-        } else {
-          parts = this._hass.formatEntityStateToParts(stateObj);
-        }
-        const indexUnit = parts.findIndex(part => part.type === 'unit');
-        const indexValue = parts.findIndex(part => part.type === 'value');
-        const directOrder = indexUnit === -1 || indexUnit > indexValue;
-        const delimiterPart = parts.find(part => part.type === 'literal');
-        const delimiter = delimiterPart && delimiterPart.value || '';
-        // preserve a computed order
-        if (this._preservedOrder[index] === undefined) {
-          this._preservedOrder[index] = { directOrder, delimiter };
-        }
+
+        // presuming an order from config & attributes
+        /* eslint-disable indent */
+        const unit = attribute
+          ? configUnit // native attribute unit cannot be retrieved
+          : getFirstDefinedItem(
+              configUnit,
+              // stateObj.attributes might not be available
+              (stateObj && stateObj.attributes && stateObj.attributes.unit_of_measurement)
+                || undefined,
+            );
+        /* eslint-enable indent */
+        directOrder = resolveDirectOrder(
+          Boolean(unit),
+          true,
+        );
+        delimiter = resolveDelimiter(
+          Boolean(unit),
+          getDelimiterForUnit(unit),
+        );
         return { directOrder, delimiter };
       }
-    } else {
-      // processing entity, object attribute
-      return { directOrder: true, delimiter: NBSP };
+
+      // inState = unavailable or undefined state/attribute
+      return { directOrder: true, delimiter: '' };
     }
+
+    // processing normal state
+    // trying to retrieve a native order
+    if (!attribute || !isObjectAttr(attribute)) {
+      // any cases except an object attribute
+      /* eslint-disable indent */
+      const parts = attribute
+        ? this._hass.formatEntityAttributeValueToParts(
+            stateObj,
+            attribute,
+          )
+        : this._hass.formatEntityStateToParts(stateObj);
+      /* eslint-enable indent */
+
+      const indexUnit = parts.findIndex(part => part.type === 'unit');
+      const indexValue = parts.findIndex(part => part.type === 'value');
+      const hasUnit = configUnit !== undefined
+        ? Boolean(configUnit) // '' => false
+        : indexUnit !== -1;
+      directOrder = resolveDirectOrder(
+        hasUnit,
+        indexValue === -1
+          || indexUnit === -1
+          || indexUnit > indexValue,
+      );
+
+      if (configUnitSpace !== undefined) {
+        delimiter = resolveDelimiter(
+          hasUnit,
+          getDelimiter(configUnitSpace),
+        );
+      } else if (!hasUnit) {
+        delimiter = '';
+      } else {
+        const delimiterPart = parts.find(part => part.type === 'literal');
+        const convertToNBSP = delim => (delim ? delim.replace(/\s+/g, NBSP) : '');
+        delimiter = indexUnit !== -1 && configUnit !== '%'
+          ? convertToNBSP(delimiterPart && delimiterPart.value)
+          : getDelimiterForUnit(configUnit);
+      }
+    } else {
+      // object attribute - considered as natively unitless
+      directOrder = resolveDirectOrder(
+        Boolean(configUnit),
+        true,
+      );
+      delimiter = resolveDelimiter(
+        Boolean(configUnit),
+        getDelimiterForUnit(configUnit),
+      );
+    }
+
+    // preserve a computed order
+    if (this._preservedOrder[index] === undefined) {
+      this._preservedOrder[index] = { directOrder, delimiter };
+    }
+    return { directOrder, delimiter };
   }
 
   /**
