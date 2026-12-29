@@ -1715,9 +1715,10 @@ Show text labels for numeric values even for Y-axis:
 
 <img width="484" height="219" alt="image" src="https://github.com/user-attachments/assets/92c04826-9408-4a94-894e-6dd63d503156" />
 
+
 Here a sensor contains only values like `0`, `1`, `2` and so on, and it is required to show custom labels for Y-axis as well.
 Using a "relaxed" state_map will provide displaying labels for a current state or a selected point, but not for Y-axis labels.
-A "strict" state_map is intentionally used to show labels for Y-axis too, but values in `state_map` config object must be explicitly defined as "strings" - in quotes & with a decimal point
+A "strict" state_map is intentionally used to show labels for Y-axis too, but values in `state_map` config object must be explicitly defined as "strings" - in quotes & with a decimal point:
 
 ```yaml
 type: custom:mini-graph-card
