@@ -43,397 +43,848 @@ describe("Graph::_calcPoints()", () => {
     });
   });
 
-  describe("history contains only numbers", () => {
-    const buckets: HistoryItemType[][] = [
-      [{ state: 10 }, { state: 20 }],
-      [{ state: 30 }, { state: 40 }],
-    ];
-
-    it("avg", () => {
-      const result = graph._calcPoints(buckets);
-      expect(result.length).toEqual(3);
-      expect(result[0][V]).toEqual(10);
-      expect(result[1][V]).toEqual(15);
-      expect(result[2][V]).toEqual(35);
-      CHECK_X_Y(graph, buckets, result);
-    });
-
-    it("first", () => {
-      setAggregateFunc('first');
-      const result = graph._calcPoints(buckets);
-      expect(result.length).toEqual(3);
-      expect(result[0][V]).toEqual(10);
-      expect(result[1][V]).toEqual(10);
-      expect(result[2][V]).toEqual(30);
-      CHECK_X_Y(graph, buckets, result);
-    });
-
-    it("last", () => {
-      setAggregateFunc('last');
-      const result = graph._calcPoints(buckets);
-      expect(result.length).toEqual(3);
-      expect(result[0][V]).toEqual(10);
-      expect(result[1][V]).toEqual(20);
-      expect(result[2][V]).toEqual(40);
-      CHECK_X_Y(graph, buckets, result);
-    });
-
-    it("sum", () => {
-      setAggregateFunc('sum');
-      const result = graph._calcPoints(buckets);
-      expect(result.length).toEqual(3);
-      expect(result[0][V]).toEqual(0);
-      expect(result[1][V]).toEqual(30);
-      expect(result[2][V]).toEqual(70);
-      CHECK_X_Y(graph, buckets, result);
-    });
-  });
-
-  describe("1st bucket with unavailable", () => {
-    describe("only unavailable", () => {
-      const buckets: HistoryItemType[][] = [
-        [{ state: NaN }, { state: NaN }],
-        [{ state: 30 }, { state: 40 }],
-      ];
-
-      it("avg", () => {
-        const result = graph._calcPoints(buckets);
-        expect(result.length).toEqual(3);
-        expect(Number.isNaN(result[0][V])).toBe(true);
-        expect(Number.isNaN(result[1][V])).toBe(true);
-        expect(result[2][V]).toEqual(35);
-        CHECK_X_Y(graph, buckets, result);
-      });
-
-      it("first", () => {
-        setAggregateFunc('first');
-        const result = graph._calcPoints(buckets);
-        expect(result.length).toEqual(3);
-        expect(Number.isNaN(result[0][V])).toBe(true);
-        expect(Number.isNaN(result[1][V])).toBe(true);
-        expect(result[2][V]).toEqual(30);
-        CHECK_X_Y(graph, buckets, result);
-      });
-
-      it("last", () => {
-        setAggregateFunc('last');
-        const result = graph._calcPoints(buckets);
-        expect(result.length).toEqual(3);
-        expect(Number.isNaN(result[0][V])).toBe(true);
-        expect(Number.isNaN(result[1][V])).toBe(true);
-        expect(result[2][V]).toEqual(40);
-        CHECK_X_Y(graph, buckets, result);
-      });
-
-      it("sum", () => {
-        setAggregateFunc('sum');
-        const result = graph._calcPoints(buckets);
-        expect(result.length).toEqual(3);
-        expect(Number.isNaN(result[0][V])).toBe(true);
-        expect(Number.isNaN(result[1][V])).toBe(true);
-        expect(result[2][V]).toEqual(70);
-        CHECK_X_Y(graph, buckets, result);
-      });
-    });
-
-    describe("number & unavailable", () => {
-      const buckets: HistoryItemType[][] = [
-        [{ state: 50 }, { state: 60 }, { state: NaN }],
-        [{ state: 30 }, { state: 40 }],
-      ];
-
-      it("avg", () => {
-        const result = graph._calcPoints(buckets);
-        expect(result.length).toEqual(3);
-        expect(result[0][V]).toEqual(50);
-        expect(result[1][V]).toEqual(55);
-        expect(result[2][V]).toEqual(35);
-        CHECK_X_Y(graph, buckets, result);
-      });
-
-      it("first", () => {
-        setAggregateFunc('first');
-        const result = graph._calcPoints(buckets);
-        expect(result.length).toEqual(3);
-        expect(result[0][V]).toEqual(50);
-        expect(result[1][V]).toEqual(50);
-        expect(result[2][V]).toEqual(30);
-        CHECK_X_Y(graph, buckets, result);
-      });
-
-      it("last", () => {
-        setAggregateFunc('last');
-        const result = graph._calcPoints(buckets);
-        expect(result.length).toEqual(3);
-        expect(result[0][V]).toEqual(50);
-        expect(Number.isNaN(result[1][V])).toBe(true);
-        expect(result[2][V]).toEqual(40);
-        CHECK_X_Y(graph, buckets, result);
-      });
-
-      it("sum", () => {
-        setAggregateFunc('sum');
-        const result = graph._calcPoints(buckets);
-        expect(result.length).toEqual(3);
-        expect(result[0][V]).toEqual(0);
-        expect(result[1][V]).toEqual(110);
-        expect(result[2][V]).toEqual(70);
-        CHECK_X_Y(graph, buckets, result);
-      });
-    });
-
-    describe("unavailable & number", () => {
-      const buckets: HistoryItemType[][] = [
-        [{ state: NaN }, { state: 50 }, { state: 60 }],
-        [{ state: 30 }, { state: 40 }],
-      ];
-
-      it("avg", () => {
-        const result = graph._calcPoints(buckets);
-        expect(result.length).toEqual(3);
-        expect(Number.isNaN(result[0][V])).toBe(true);
-        expect(result[1][V]).toEqual(55);
-        expect(result[2][V]).toEqual(35);
-        CHECK_X_Y(graph, buckets, result);
-      });
-
-      it("first", () => {
-        setAggregateFunc('first');
-        const result = graph._calcPoints(buckets);
-        expect(result.length).toEqual(3);
-        expect(Number.isNaN(result[0][V])).toBe(true);
-        expect(Number.isNaN(result[1][V])).toBe(true);
-        expect(result[2][V]).toEqual(30);
-        CHECK_X_Y(graph, buckets, result);
-      });
-
-      it("last", () => {
-        setAggregateFunc('last');
-        const result = graph._calcPoints(buckets);
-        expect(result.length).toEqual(3);
-        expect(Number.isNaN(result[0][V])).toBe(true);
-        expect(result[1][V]).toEqual(60);
-        expect(result[2][V]).toEqual(40);
-        CHECK_X_Y(graph, buckets, result);
-      });
-
-      it("sum", () => {
-        setAggregateFunc('sum');
-        const result = graph._calcPoints(buckets);
-        expect(result.length).toEqual(3);
-        expect(Number.isNaN(result[0][V])).toBe(true);
-        expect(result[1][V]).toEqual(110);
-        expect(result[2][V]).toEqual(70);
-        CHECK_X_Y(graph, buckets, result);
-      });
-    });
-  });
-
-  describe("2nd bucket with unavailable", () => {
-    describe("only unavailable", () => {
+  describe("history w/o prevBucket & beforeStartItem", () => {
+    describe("history contains only numbers", () => {
       const buckets: HistoryItemType[][] = [
         [{ state: 10 }, { state: 20 }],
-        [{ state: NaN }, { state: NaN }],
+        [{ state: 30 }, { state: 40 }],
       ];
 
       it("avg", () => {
-        const result = graph._calcPoints(buckets);
+        const result = graph._calcPoints(buckets, [], undefined);
         expect(result.length).toEqual(3);
         expect(result[0][V]).toEqual(10);
         expect(result[1][V]).toEqual(15);
-        expect(Number.isNaN(result[2][V])).toBe(true);
+        expect(result[2][V]).toEqual(35);
         CHECK_X_Y(graph, buckets, result);
       });
 
       it("first", () => {
         setAggregateFunc('first');
-        const result = graph._calcPoints(buckets);
+        const result = graph._calcPoints(buckets, [], undefined);
         expect(result.length).toEqual(3);
         expect(result[0][V]).toEqual(10);
         expect(result[1][V]).toEqual(10);
-        expect(Number.isNaN(result[2][V])).toBe(true);
-        CHECK_X_Y(graph, buckets, result);
-      });
-
-      it("last", () => {
-        setAggregateFunc('last');
-        const result = graph._calcPoints(buckets);
-        expect(result.length).toEqual(3);
-        expect(result[0][V]).toEqual(10);
-        expect(result[1][V]).toEqual(20);
-        expect(Number.isNaN(result[2][V])).toBe(true);
-        CHECK_X_Y(graph, buckets, result);
-      });
-
-      it("sum", () => {
-        setAggregateFunc('sum');
-        const result = graph._calcPoints(buckets);
-        expect(result.length).toEqual(3);
-        expect(result[0][V]).toEqual(0);
-        expect(result[1][V]).toEqual(30);
-        expect(Number.isNaN(result[2][V])).toBe(true);
-        CHECK_X_Y(graph, buckets, result);
-      });
-    });
-
-    describe("number & unavailable", () => {
-      const buckets: HistoryItemType[][] = [
-        [{ state: 10 }, { state: 20 }],
-        [{ state: 50 }, { state: NaN }],
-      ];
-
-      it("avg", () => {
-        const result = graph._calcPoints(buckets);
-        expect(result.length).toEqual(3);
-        expect(result[0][V]).toEqual(10);
-        expect(result[1][V]).toEqual(15);
-        expect(result[2][V]).toEqual(50);
-        CHECK_X_Y(graph, buckets, result);
-      });
-
-      it("first", () => {
-        setAggregateFunc('first');
-        const result = graph._calcPoints(buckets);
-        expect(result.length).toEqual(3);
-        expect(result[0][V]).toEqual(10);
-        expect(result[1][V]).toEqual(10);
-        expect(result[2][V]).toEqual(50);
-        CHECK_X_Y(graph, buckets, result);
-      });
-
-      it("last", () => {
-        setAggregateFunc('last');
-        const result = graph._calcPoints(buckets);
-        expect(result.length).toEqual(3);
-        expect(result[0][V]).toEqual(10);
-        expect(result[1][V]).toEqual(20);
-        expect(Number.isNaN(result[2][V])).toBe(true);
-        CHECK_X_Y(graph, buckets, result);
-      });
-
-      it("sum", () => {
-        setAggregateFunc('sum');
-        const result = graph._calcPoints(buckets);
-        expect(result.length).toEqual(3);
-        expect(result[0][V]).toEqual(0);
-        expect(result[1][V]).toEqual(30);
-        expect(result[2][V]).toEqual(50);
-        CHECK_X_Y(graph, buckets, result);
-      });
-    });
-
-    describe("unavailable & number", () => {
-      const buckets: HistoryItemType[][] = [
-        [{ state: 10 }, { state: 20 }],
-        [{ state: NaN }, { state: 50 }],
-      ];
-
-      it("avg", () => {
-        const result = graph._calcPoints(buckets);
-        expect(result.length).toEqual(3);
-        expect(result[0][V]).toEqual(10);
-        expect(result[1][V]).toEqual(15);
-        expect(result[2][V]).toEqual(50);
-        CHECK_X_Y(graph, buckets, result);
-      });
-
-      it("first", () => {
-        setAggregateFunc('first');
-        const result = graph._calcPoints(buckets);
-        expect(result.length).toEqual(3);
-        expect(result[0][V]).toEqual(10);
-        expect(result[1][V]).toEqual(10);
-        expect(Number.isNaN(result[2][V])).toBe(true);
-        CHECK_X_Y(graph, buckets, result);
-      });
-
-      it("last", () => {
-        setAggregateFunc('last');
-        const result = graph._calcPoints(buckets);
-        expect(result.length).toEqual(3);
-        expect(result[0][V]).toEqual(10);
-        expect(result[1][V]).toEqual(20);
-        expect(result[2][V]).toEqual(50);
-        CHECK_X_Y(graph, buckets, result);
-      });
-
-      it("sum", () => {
-        setAggregateFunc('sum');
-        const result = graph._calcPoints(buckets);
-        expect(result.length).toEqual(3);
-        expect(result[0][V]).toEqual(0);
-        expect(result[1][V]).toEqual(30);
-        expect(result[2][V]).toEqual(50);
-        CHECK_X_Y(graph, buckets, result);
-      });
-    });
-  });
-
-  describe("1st bucket is empty", () => {
-    describe("2nd bucket contains numbers", () => {
-      const buckets: HistoryItemType[][] = [
-        [],
-        [{ state: 30 }, { state: 40 }],
-      ];
-
-      it("avg", () => {
-        const result = graph._calcPoints(buckets);
-        expect(result.length).toEqual(3);
-        expect(Number.isNaN(result[0][V])).toBe(true);
-        expect(Number.isNaN(result[1][V])).toBe(true);
-        expect(result[2][V]).toEqual(35);
-        CHECK_X_Y(graph, buckets, result);
-      });
-
-      it("first", () => {
-        setAggregateFunc('first');
-        const result = graph._calcPoints(buckets);
-        expect(result.length).toEqual(3);
-        expect(Number.isNaN(result[0][V])).toBe(true);
-        expect(Number.isNaN(result[1][V])).toBe(true);
         expect(result[2][V]).toEqual(30);
         CHECK_X_Y(graph, buckets, result);
       });
 
       it("last", () => {
         setAggregateFunc('last');
-        const result = graph._calcPoints(buckets);
+        const result = graph._calcPoints(buckets, [], undefined);
         expect(result.length).toEqual(3);
-        expect(Number.isNaN(result[0][V])).toBe(true);
-        expect(Number.isNaN(result[1][V])).toBe(true);
+        expect(result[0][V]).toEqual(10);
+        expect(result[1][V]).toEqual(20);
         expect(result[2][V]).toEqual(40);
         CHECK_X_Y(graph, buckets, result);
       });
 
       it("sum", () => {
         setAggregateFunc('sum');
-        const result = graph._calcPoints(buckets);
+        const result = graph._calcPoints(buckets, [], undefined);
         expect(result.length).toEqual(3);
-        expect(Number.isNaN(result[0][V])).toBe(true);
-        expect(Number.isNaN(result[1][V])).toBe(true);
+        expect(result[0][V]).toEqual(0);
+        expect(result[1][V]).toEqual(30);
         expect(result[2][V]).toEqual(70);
         CHECK_X_Y(graph, buckets, result);
       });
     });
 
-    describe("2nd bucket contains unavailable", () => {
-      const buckets: HistoryItemType[][] = [
-        [],
-        [{ state: NaN },],
-      ];
+    describe("1st bucket with unavailable", () => {
+      describe("only unavailable", () => {
+        const buckets: HistoryItemType[][] = [
+          [{ state: NaN }, { state: NaN }],
+          [{ state: 30 }, { state: 40 }],
+        ];
+
+        it("avg", () => {
+          const result = graph._calcPoints(buckets, [], undefined);
+          expect(result.length).toEqual(3);
+          expect(Number.isNaN(result[0][V])).toBe(true);
+          expect(Number.isNaN(result[1][V])).toBe(true);
+          expect(result[2][V]).toEqual(35);
+          CHECK_X_Y(graph, buckets, result);
+        });
+
+        it("first", () => {
+          setAggregateFunc('first');
+          const result = graph._calcPoints(buckets, [], undefined);
+          expect(result.length).toEqual(3);
+          expect(Number.isNaN(result[0][V])).toBe(true);
+          expect(Number.isNaN(result[1][V])).toBe(true);
+          expect(result[2][V]).toEqual(30);
+          CHECK_X_Y(graph, buckets, result);
+        });
+
+        it("last", () => {
+          setAggregateFunc('last');
+          const result = graph._calcPoints(buckets, [], undefined);
+          expect(result.length).toEqual(3);
+          expect(Number.isNaN(result[0][V])).toBe(true);
+          expect(Number.isNaN(result[1][V])).toBe(true);
+          expect(result[2][V]).toEqual(40);
+          CHECK_X_Y(graph, buckets, result);
+        });
+
+        it("sum", () => {
+          setAggregateFunc('sum');
+          const result = graph._calcPoints(buckets, [], undefined);
+          expect(result.length).toEqual(3);
+          expect(Number.isNaN(result[0][V])).toBe(true);
+          expect(Number.isNaN(result[1][V])).toBe(true);
+          expect(result[2][V]).toEqual(70);
+          CHECK_X_Y(graph, buckets, result);
+        });
+      });
+
+      describe("number & unavailable", () => {
+        const buckets: HistoryItemType[][] = [
+          [{ state: 50 }, { state: 60 }, { state: NaN }],
+          [{ state: 30 }, { state: 40 }],
+        ];
+
+        it("avg", () => {
+          const result = graph._calcPoints(buckets, [], undefined);
+          expect(result.length).toEqual(3);
+          expect(result[0][V]).toEqual(50);
+          expect(result[1][V]).toEqual(55);
+          expect(result[2][V]).toEqual(35);
+          CHECK_X_Y(graph, buckets, result);
+        });
+
+        it("first", () => {
+          setAggregateFunc('first');
+          const result = graph._calcPoints(buckets, [], undefined);
+          expect(result.length).toEqual(3);
+          expect(result[0][V]).toEqual(50);
+          expect(result[1][V]).toEqual(50);
+          expect(result[2][V]).toEqual(30);
+          CHECK_X_Y(graph, buckets, result);
+        });
+
+        it("last", () => {
+          setAggregateFunc('last');
+          const result = graph._calcPoints(buckets, [], undefined);
+          expect(result.length).toEqual(3);
+          expect(result[0][V]).toEqual(50);
+          expect(Number.isNaN(result[1][V])).toBe(true);
+          expect(result[2][V]).toEqual(40);
+          CHECK_X_Y(graph, buckets, result);
+        });
+
+        it("sum", () => {
+          setAggregateFunc('sum');
+          const result = graph._calcPoints(buckets, [], undefined);
+          expect(result.length).toEqual(3);
+          expect(result[0][V]).toEqual(0);
+          expect(result[1][V]).toEqual(110);
+          expect(result[2][V]).toEqual(70);
+          CHECK_X_Y(graph, buckets, result);
+        });
+      });
+
+      describe("unavailable & number", () => {
+        const buckets: HistoryItemType[][] = [
+          [{ state: NaN }, { state: 50 }, { state: 60 }],
+          [{ state: 30 }, { state: 40 }],
+        ];
+
+        it("avg", () => {
+          const result = graph._calcPoints(buckets, [], undefined);
+          expect(result.length).toEqual(3);
+          expect(Number.isNaN(result[0][V])).toBe(true);
+          expect(result[1][V]).toEqual(55);
+          expect(result[2][V]).toEqual(35);
+          CHECK_X_Y(graph, buckets, result);
+        });
+
+        it("first", () => {
+          setAggregateFunc('first');
+          const result = graph._calcPoints(buckets, [], undefined);
+          expect(result.length).toEqual(3);
+          expect(Number.isNaN(result[0][V])).toBe(true);
+          expect(Number.isNaN(result[1][V])).toBe(true);
+          expect(result[2][V]).toEqual(30);
+          CHECK_X_Y(graph, buckets, result);
+        });
+
+        it("last", () => {
+          setAggregateFunc('last');
+          const result = graph._calcPoints(buckets, [], undefined);
+          expect(result.length).toEqual(3);
+          expect(Number.isNaN(result[0][V])).toBe(true);
+          expect(result[1][V]).toEqual(60);
+          expect(result[2][V]).toEqual(40);
+          CHECK_X_Y(graph, buckets, result);
+        });
+
+        it("sum", () => {
+          setAggregateFunc('sum');
+          const result = graph._calcPoints(buckets, [], undefined);
+          expect(result.length).toEqual(3);
+          expect(Number.isNaN(result[0][V])).toBe(true);
+          expect(result[1][V]).toEqual(110);
+          expect(result[2][V]).toEqual(70);
+          CHECK_X_Y(graph, buckets, result);
+        });
+      });
+    });
+
+    describe("2nd bucket with unavailable", () => {
+      describe("only unavailable", () => {
+        const buckets: HistoryItemType[][] = [
+          [{ state: 10 }, { state: 20 }],
+          [{ state: NaN }, { state: NaN }],
+        ];
+
+        it("avg", () => {
+          const result = graph._calcPoints(buckets, [], undefined);
+          expect(result.length).toEqual(3);
+          expect(result[0][V]).toEqual(10);
+          expect(result[1][V]).toEqual(15);
+          expect(Number.isNaN(result[2][V])).toBe(true);
+          CHECK_X_Y(graph, buckets, result);
+        });
+
+        it("first", () => {
+          setAggregateFunc('first');
+          const result = graph._calcPoints(buckets, [], undefined);
+          expect(result.length).toEqual(3);
+          expect(result[0][V]).toEqual(10);
+          expect(result[1][V]).toEqual(10);
+          expect(Number.isNaN(result[2][V])).toBe(true);
+          CHECK_X_Y(graph, buckets, result);
+        });
+
+        it("last", () => {
+          setAggregateFunc('last');
+          const result = graph._calcPoints(buckets, [], undefined);
+          expect(result.length).toEqual(3);
+          expect(result[0][V]).toEqual(10);
+          expect(result[1][V]).toEqual(20);
+          expect(Number.isNaN(result[2][V])).toBe(true);
+          CHECK_X_Y(graph, buckets, result);
+        });
+
+        it("sum", () => {
+          setAggregateFunc('sum');
+          const result = graph._calcPoints(buckets, [], undefined);
+          expect(result.length).toEqual(3);
+          expect(result[0][V]).toEqual(0);
+          expect(result[1][V]).toEqual(30);
+          expect(Number.isNaN(result[2][V])).toBe(true);
+          CHECK_X_Y(graph, buckets, result);
+        });
+      });
+
+      describe("number & unavailable", () => {
+        const buckets: HistoryItemType[][] = [
+          [{ state: 10 }, { state: 20 }],
+          [{ state: 50 }, { state: NaN }],
+        ];
+
+        it("avg", () => {
+          const result = graph._calcPoints(buckets, [], undefined);
+          expect(result.length).toEqual(3);
+          expect(result[0][V]).toEqual(10);
+          expect(result[1][V]).toEqual(15);
+          expect(result[2][V]).toEqual(50);
+          CHECK_X_Y(graph, buckets, result);
+        });
+
+        it("first", () => {
+          setAggregateFunc('first');
+          const result = graph._calcPoints(buckets, [], undefined);
+          expect(result.length).toEqual(3);
+          expect(result[0][V]).toEqual(10);
+          expect(result[1][V]).toEqual(10);
+          expect(result[2][V]).toEqual(50);
+          CHECK_X_Y(graph, buckets, result);
+        });
+
+        it("last", () => {
+          setAggregateFunc('last');
+          const result = graph._calcPoints(buckets, [], undefined);
+          expect(result.length).toEqual(3);
+          expect(result[0][V]).toEqual(10);
+          expect(result[1][V]).toEqual(20);
+          expect(Number.isNaN(result[2][V])).toBe(true);
+          CHECK_X_Y(graph, buckets, result);
+        });
+
+        it("sum", () => {
+          setAggregateFunc('sum');
+          const result = graph._calcPoints(buckets, [], undefined);
+          expect(result.length).toEqual(3);
+          expect(result[0][V]).toEqual(0);
+          expect(result[1][V]).toEqual(30);
+          expect(result[2][V]).toEqual(50);
+          CHECK_X_Y(graph, buckets, result);
+        });
+      });
+
+      describe("unavailable & number", () => {
+        const buckets: HistoryItemType[][] = [
+          [{ state: 10 }, { state: 20 }],
+          [{ state: NaN }, { state: 50 }],
+        ];
+
+        it("avg", () => {
+          const result = graph._calcPoints(buckets, [], undefined);
+          expect(result.length).toEqual(3);
+          expect(result[0][V]).toEqual(10);
+          expect(result[1][V]).toEqual(15);
+          expect(result[2][V]).toEqual(50);
+          CHECK_X_Y(graph, buckets, result);
+        });
+
+        it("first", () => {
+          setAggregateFunc('first');
+          const result = graph._calcPoints(buckets, [], undefined);
+          expect(result.length).toEqual(3);
+          expect(result[0][V]).toEqual(10);
+          expect(result[1][V]).toEqual(10);
+          expect(Number.isNaN(result[2][V])).toBe(true);
+          CHECK_X_Y(graph, buckets, result);
+        });
+
+        it("last", () => {
+          setAggregateFunc('last');
+          const result = graph._calcPoints(buckets, [], undefined);
+          expect(result.length).toEqual(3);
+          expect(result[0][V]).toEqual(10);
+          expect(result[1][V]).toEqual(20);
+          expect(result[2][V]).toEqual(50);
+          CHECK_X_Y(graph, buckets, result);
+        });
+
+        it("sum", () => {
+          setAggregateFunc('sum');
+          const result = graph._calcPoints(buckets, [], undefined);
+          expect(result.length).toEqual(3);
+          expect(result[0][V]).toEqual(0);
+          expect(result[1][V]).toEqual(30);
+          expect(result[2][V]).toEqual(50);
+          CHECK_X_Y(graph, buckets, result);
+        });
+      });
+    });
+
+    describe("1st bucket is empty", () => {
+      describe("2nd bucket contains numbers", () => {
+        const buckets: HistoryItemType[][] = [
+          [],
+          [{ state: 30 }, { state: 40 }],
+        ];
+
+        it("avg", () => {
+          const result = graph._calcPoints(buckets, [], undefined);
+          expect(result.length).toEqual(3);
+          expect(Number.isNaN(result[0][V])).toBe(true);
+          expect(Number.isNaN(result[1][V])).toBe(true);
+          expect(result[2][V]).toEqual(35);
+          CHECK_X_Y(graph, buckets, result);
+        });
+
+        it("first", () => {
+          setAggregateFunc('first');
+          const result = graph._calcPoints(buckets, [], undefined);
+          expect(result.length).toEqual(3);
+          expect(Number.isNaN(result[0][V])).toBe(true);
+          expect(Number.isNaN(result[1][V])).toBe(true);
+          expect(result[2][V]).toEqual(30);
+          CHECK_X_Y(graph, buckets, result);
+        });
+
+        it("last", () => {
+          setAggregateFunc('last');
+          const result = graph._calcPoints(buckets, [], undefined);
+          expect(result.length).toEqual(3);
+          expect(Number.isNaN(result[0][V])).toBe(true);
+          expect(Number.isNaN(result[1][V])).toBe(true);
+          expect(result[2][V]).toEqual(40);
+          CHECK_X_Y(graph, buckets, result);
+        });
+
+        it("sum", () => {
+          setAggregateFunc('sum');
+          const result = graph._calcPoints(buckets, [], undefined);
+          expect(result.length).toEqual(3);
+          expect(Number.isNaN(result[0][V])).toBe(true);
+          expect(Number.isNaN(result[1][V])).toBe(true);
+          expect(result[2][V]).toEqual(70);
+          CHECK_X_Y(graph, buckets, result);
+        });
+      });
+
+      describe("2nd bucket contains unavailable", () => {
+        const buckets: HistoryItemType[][] = [
+          [],
+          [{ state: NaN },],
+        ];
+
+        it("avg", () => {
+          const result = graph._calcPoints(buckets, [], undefined);
+          expect(result.length).toEqual(3);
+          expect(Number.isNaN(result[0][V])).toBe(true);
+          expect(Number.isNaN(result[1][V])).toBe(true);
+          expect(Number.isNaN(result[2][V])).toBe(true);
+          CHECK_X_Y(graph, buckets, result);
+        });
+
+        it("first", () => {
+          setAggregateFunc('first');
+          const result = graph._calcPoints(buckets, [], undefined);
+          expect(result.length).toEqual(3);
+          expect(Number.isNaN(result[0][V])).toBe(true);
+          expect(Number.isNaN(result[1][V])).toBe(true);
+          expect(Number.isNaN(result[2][V])).toBe(true);
+          CHECK_X_Y(graph, buckets, result);
+        });
+
+        it("last", () => {
+          setAggregateFunc('last');
+          const result = graph._calcPoints(buckets, [], undefined);
+          expect(result.length).toEqual(3);
+          expect(Number.isNaN(result[0][V])).toBe(true);
+          expect(Number.isNaN(result[1][V])).toBe(true);
+          expect(Number.isNaN(result[2][V])).toBe(true);
+          CHECK_X_Y(graph, buckets, result);
+        });
+
+        it("sum", () => {
+          setAggregateFunc('sum');
+          const result = graph._calcPoints(buckets, [], undefined);
+          expect(result.length).toEqual(3);
+          expect(Number.isNaN(result[0][V])).toBe(true);
+          expect(Number.isNaN(result[1][V])).toBe(true);
+          expect(Number.isNaN(result[2][V])).toBe(true);
+          CHECK_X_Y(graph, buckets, result);
+        });
+      });
+    });
+
+    describe("2nd bucket is empty", () => {
+      describe("1st bucket contains numbers", () => {
+        const buckets: HistoryItemType[][] = [
+          [{ state: 10 }, { state: 20 }],
+          [],
+        ];
+
+        it("avg", () => {
+          const result = graph._calcPoints(buckets, [], undefined);
+          expect(result.length).toEqual(3);
+          expect(result[0][V]).toEqual(10);
+          expect(result[1][V]).toEqual(15);
+          expect(result[2][V]).toEqual(15);
+          CHECK_X_Y(graph, buckets, result);
+        });
+
+        it("first", () => {
+          setAggregateFunc('first');
+          const result = graph._calcPoints(buckets, [], undefined);
+          expect(result.length).toEqual(3);
+          expect(result[0][V]).toEqual(10);
+          expect(result[1][V]).toEqual(10);
+          expect(result[2][V]).toEqual(10);
+          CHECK_X_Y(graph, buckets, result);
+        });
+
+        it("last", () => {
+          setAggregateFunc('last');
+          const result = graph._calcPoints(buckets, [], undefined);
+          expect(result.length).toEqual(3);
+          expect(result[0][V]).toEqual(10);
+          expect(result[1][V]).toEqual(20);
+          expect(result[2][V]).toEqual(20);
+          CHECK_X_Y(graph, buckets, result);
+        });
+
+        it("sum", () => {
+          setAggregateFunc('sum');
+          const result = graph._calcPoints(buckets, [], undefined);
+          expect(result.length).toEqual(3);
+          expect(result[0][V]).toEqual(0);
+          expect(result[1][V]).toEqual(30);
+          expect(result[2][V]).toEqual(30);
+          CHECK_X_Y(graph, buckets, result);
+        });
+      });
+
+      describe("1st bucket contains unavailable", () => {
+        const buckets: HistoryItemType[][] = [
+          [{ state: NaN },],
+          [],
+        ];
+
+        it("avg", () => {
+          const result = graph._calcPoints(buckets, [], undefined);
+          expect(result.length).toEqual(3);
+          expect(Number.isNaN(result[0][V])).toBe(true);
+          expect(Number.isNaN(result[1][V])).toBe(true);
+          expect(Number.isNaN(result[2][V])).toBe(true);
+          CHECK_X_Y(graph, buckets, result);
+        });
+
+        it("first", () => {
+          setAggregateFunc('first');
+          const result = graph._calcPoints(buckets, [], undefined);
+          expect(result.length).toEqual(3);
+          expect(Number.isNaN(result[0][V])).toBe(true);
+          expect(Number.isNaN(result[1][V])).toBe(true);
+          expect(Number.isNaN(result[2][V])).toBe(true);
+          CHECK_X_Y(graph, buckets, result);
+        });
+
+        it("last", () => {
+          setAggregateFunc('last');
+          const result = graph._calcPoints(buckets, [], undefined);
+          expect(result.length).toEqual(3);
+          expect(Number.isNaN(result[0][V])).toBe(true);
+          expect(Number.isNaN(result[1][V])).toBe(true);
+          expect(Number.isNaN(result[2][V])).toBe(true);
+          CHECK_X_Y(graph, buckets, result);
+        });
+
+        it("sum", () => {
+          setAggregateFunc('sum');
+          const result = graph._calcPoints(buckets, [], undefined);
+          expect(result.length).toEqual(3);
+          expect(Number.isNaN(result[0][V])).toBe(true);
+          expect(Number.isNaN(result[1][V])).toBe(true);
+          expect(Number.isNaN(result[2][V])).toBe(true);
+          CHECK_X_Y(graph, buckets, result);
+        });
+      });
+
+      describe("1st bucket is empty", () => {
+        const buckets: HistoryItemType[][] = [
+          [],
+          [],
+        ];
+
+        it("avg", () => {
+          const result = graph._calcPoints(buckets, [], undefined);
+          expect(result.length).toEqual(3);
+          expect(Number.isNaN(result[0][V])).toBe(true);
+          expect(Number.isNaN(result[1][V])).toBe(true);
+          expect(Number.isNaN(result[2][V])).toBe(true);
+          CHECK_X_Y(graph, buckets, result);
+        });
+
+        it("first", () => {
+          setAggregateFunc('first');
+          const result = graph._calcPoints(buckets, [], undefined);
+          expect(result.length).toEqual(3);
+          expect(Number.isNaN(result[0][V])).toBe(true);
+          expect(Number.isNaN(result[1][V])).toBe(true);
+          expect(Number.isNaN(result[2][V])).toBe(true);
+          CHECK_X_Y(graph, buckets, result);
+        });
+
+        it("last", () => {
+          setAggregateFunc('last');
+          const result = graph._calcPoints(buckets, [], undefined);
+          expect(result.length).toEqual(3);
+          expect(Number.isNaN(result[0][V])).toBe(true);
+          expect(Number.isNaN(result[1][V])).toBe(true);
+          expect(Number.isNaN(result[2][V])).toBe(true);
+          CHECK_X_Y(graph, buckets, result);
+        });
+
+        it("sum", () => {
+          setAggregateFunc('sum');
+          const result = graph._calcPoints(buckets, [], undefined);
+          expect(result.length).toEqual(3);
+          expect(Number.isNaN(result[0][V])).toBe(true);
+          expect(Number.isNaN(result[1][V])).toBe(true);
+          expect(Number.isNaN(result[2][V])).toBe(true);
+          CHECK_X_Y(graph, buckets, result);
+        });
+      });
+    });
+
+    describe("buckets array contains 1 empty bucket", () => {
+      // impossible case - _groupHistory() does not create such an array
+      // testing this case just in case
+      const buckets: HistoryItemType[][] = [[]];
 
       it("avg", () => {
-        const result = graph._calcPoints(buckets);
-        expect(result.length).toEqual(3);
+        const result = graph._calcPoints(buckets, [], undefined);
+        expect(result.length).toEqual(2);
         expect(Number.isNaN(result[0][V])).toBe(true);
         expect(Number.isNaN(result[1][V])).toBe(true);
-        expect(Number.isNaN(result[2][V])).toBe(true);
         CHECK_X_Y(graph, buckets, result);
       });
 
       it("first", () => {
         setAggregateFunc('first');
-        const result = graph._calcPoints(buckets);
+        const result = graph._calcPoints(buckets, [], undefined);
+        expect(result.length).toEqual(2);
+        expect(Number.isNaN(result[0][V])).toBe(true);
+        expect(Number.isNaN(result[1][V])).toBe(true);
+        CHECK_X_Y(graph, buckets, result);
+      });
+
+      it("last", () => {
+        setAggregateFunc('last');
+        const result = graph._calcPoints(buckets, [], undefined);
+        expect(result.length).toEqual(2);
+        expect(Number.isNaN(result[0][V])).toBe(true);
+        expect(Number.isNaN(result[1][V])).toBe(true);
+        CHECK_X_Y(graph, buckets, result);
+      });
+
+      it("sum", () => {
+        setAggregateFunc('sum');
+        const result = graph._calcPoints(buckets, [], undefined);
+        expect(result.length).toEqual(2);
+        expect(Number.isNaN(result[0][V])).toBe(true);
+        expect(Number.isNaN(result[1][V])).toBe(true);
+        CHECK_X_Y(graph, buckets, result);
+      });
+    });
+
+    describe("whole buckets array is empty", () => {
+      const buckets: HistoryItemType[][] = [];
+
+      it("avg", () => {
+        const result = graph._calcPoints(buckets, [], undefined);
+        expect(result.length).toEqual(1);
+        expect(Number.isNaN(result[0][V])).toBe(true);
+        CHECK_X_Y(graph, buckets, result);
+      });
+
+      it("first", () => {
+        setAggregateFunc('first');
+        const result = graph._calcPoints(buckets, [], undefined);
+        expect(result.length).toEqual(1);
+        expect(Number.isNaN(result[0][V])).toBe(true);
+        CHECK_X_Y(graph, buckets, result);
+      });
+
+      it("last", () => {
+        setAggregateFunc('last');
+        const result = graph._calcPoints(buckets, [], undefined);
+        expect(result.length).toEqual(1);
+        expect(Number.isNaN(result[0][V])).toBe(true);
+        CHECK_X_Y(graph, buckets, result);
+      });
+
+      it("sum", () => {
+        setAggregateFunc('sum');
+        const result = graph._calcPoints(buckets, [], undefined);
+        expect(result.length).toEqual(1);
+        expect(Number.isNaN(result[0][V])).toBe(true);
+        CHECK_X_Y(graph, buckets, result);
+      });
+    });
+  });
+
+  describe("history with prevBucket", () => {
+    describe("prevBucket contains only numbers", () => {
+      const buckets: HistoryItemType[][] = [
+        [{ state: 10 }, { state: 20 }],
+        [{ state: 30 }, { state: 40 }],
+      ];
+      const prevBucket = [{ state: 100 }, { state: 200 }];
+
+      it("avg", () => {
+        const result = graph._calcPoints(buckets, prevBucket, undefined);
+        expect(result.length).toEqual(3);
+        expect(result[0][V]).toEqual(150);
+        expect(result[1][V]).toEqual(15);
+        expect(result[2][V]).toEqual(35);
+        CHECK_X_Y(graph, buckets, result);
+      });
+
+      it("first", () => {
+        setAggregateFunc('first');
+        const result = graph._calcPoints(buckets, prevBucket, undefined);
+        expect(result.length).toEqual(3);
+        expect(result[0][V]).toEqual(100);
+        expect(result[1][V]).toEqual(10);
+        expect(result[2][V]).toEqual(30);
+        CHECK_X_Y(graph, buckets, result);
+      });
+
+      it("last", () => {
+        setAggregateFunc('last');
+        const result = graph._calcPoints(buckets, prevBucket, undefined);
+        expect(result.length).toEqual(3);
+        expect(result[0][V]).toEqual(200);
+        expect(result[1][V]).toEqual(20);
+        expect(result[2][V]).toEqual(40);
+        CHECK_X_Y(graph, buckets, result);
+      });
+
+      it("sum", () => {
+        setAggregateFunc('sum');
+        const result = graph._calcPoints(buckets, prevBucket, undefined);
+        expect(result.length).toEqual(3);
+        expect(result[0][V]).toEqual(300);
+        expect(result[1][V]).toEqual(30);
+        expect(result[2][V]).toEqual(70);
+        CHECK_X_Y(graph, buckets, result);
+      });
+    });
+
+    describe("prevBucket contains number & unavailable", () => {
+      const buckets: HistoryItemType[][] = [
+        [{ state: 10 }, { state: 20 }],
+        [{ state: 30 }, { state: 40 }],
+      ];
+      const prevBucket = [{ state: NaN }, { state: 200 }];
+
+      it("avg", () => {
+        const result = graph._calcPoints(buckets, prevBucket, undefined);
+        expect(result.length).toEqual(3);
+        expect(result[0][V]).toEqual(200);
+        expect(result[1][V]).toEqual(15);
+        expect(result[2][V]).toEqual(35);
+        CHECK_X_Y(graph, buckets, result);
+      });
+
+      it("first", () => {
+        setAggregateFunc('first');
+        const result = graph._calcPoints(buckets, prevBucket, undefined);
+        expect(result.length).toEqual(3);
+        expect(Number.isNaN(result[0][V])).toBe(true);
+        expect(result[1][V]).toEqual(10);
+        expect(result[2][V]).toEqual(30);
+        CHECK_X_Y(graph, buckets, result);
+      });
+
+      it("last", () => {
+        setAggregateFunc('last');
+        const result = graph._calcPoints(buckets, prevBucket, undefined);
+        expect(result.length).toEqual(3);
+        expect(result[0][V]).toEqual(200);
+        expect(result[1][V]).toEqual(20);
+        expect(result[2][V]).toEqual(40);
+        CHECK_X_Y(graph, buckets, result);
+      });
+
+      it("sum", () => {
+        setAggregateFunc('sum');
+        const result = graph._calcPoints(buckets, prevBucket, undefined);
+        expect(result.length).toEqual(3);
+        expect(result[0][V]).toEqual(200);
+        expect(result[1][V]).toEqual(30);
+        expect(result[2][V]).toEqual(70);
+        CHECK_X_Y(graph, buckets, result);
+      });
+    });
+
+    describe("prevBucket contains only unavailable", () => {
+      const buckets: HistoryItemType[][] = [
+        [{ state: 10 }, { state: 20 }],
+        [{ state: 30 }, { state: 40 }],
+      ];
+      const prevBucket = [{ state: NaN }, { state: NaN }];
+
+      it("avg", () => {
+        const result = graph._calcPoints(buckets, prevBucket, undefined);
+        expect(result.length).toEqual(3);
+        expect(Number.isNaN(result[0][V])).toBe(true);
+        expect(result[1][V]).toEqual(15);
+        expect(result[2][V]).toEqual(35);
+        CHECK_X_Y(graph, buckets, result);
+      });
+
+      it("first", () => {
+        setAggregateFunc('first');
+        const result = graph._calcPoints(buckets, prevBucket, undefined);
+        expect(result.length).toEqual(3);
+        expect(Number.isNaN(result[0][V])).toBe(true);
+        expect(result[1][V]).toEqual(10);
+        expect(result[2][V]).toEqual(30);
+        CHECK_X_Y(graph, buckets, result);
+      });
+
+      it("last", () => {
+        setAggregateFunc('last');
+        const result = graph._calcPoints(buckets, prevBucket, undefined);
+        expect(result.length).toEqual(3);
+        expect(Number.isNaN(result[0][V])).toBe(true);
+        expect(result[1][V]).toEqual(20);
+        expect(result[2][V]).toEqual(40);
+        CHECK_X_Y(graph, buckets, result);
+      });
+
+      it("sum", () => {
+        setAggregateFunc('sum');
+        const result = graph._calcPoints(buckets, prevBucket, undefined);
+        expect(result.length).toEqual(3);
+        expect(Number.isNaN(result[0][V])).toBe(true);
+        expect(result[1][V]).toEqual(30);
+        expect(result[2][V]).toEqual(70);
+        CHECK_X_Y(graph, buckets, result);
+      });
+    });
+  });
+
+  describe("history with prevBucket, buckets has empty buckets", () => {
+    const buckets: HistoryItemType[][] = [[], []];
+
+    describe("prevBucket contains only numbers", () => {
+      const prevBucket = [{ state: 100 }, { state: 200 }];
+
+      it("avg", () => {
+        const result = graph._calcPoints(buckets, prevBucket, undefined);
+        expect(result.length).toEqual(3);
+        expect(result[0][V]).toEqual(150);
+        expect(result[1][V]).toEqual(150);
+        expect(result[2][V]).toEqual(150);
+        CHECK_X_Y(graph, buckets, result);
+      });
+
+      it("first", () => {
+        setAggregateFunc('first');
+        const result = graph._calcPoints(buckets, prevBucket, undefined);
+        expect(result.length).toEqual(3);
+        expect(result[0][V]).toEqual(100);
+        expect(result[1][V]).toEqual(100);
+        expect(result[2][V]).toEqual(100);
+        CHECK_X_Y(graph, buckets, result);
+      });
+
+      it("last", () => {
+        setAggregateFunc('last');
+        const result = graph._calcPoints(buckets, prevBucket, undefined);
+        expect(result.length).toEqual(3);
+        expect(result[0][V]).toEqual(200);
+        expect(result[1][V]).toEqual(200);
+        expect(result[2][V]).toEqual(200);
+        CHECK_X_Y(graph, buckets, result);
+      });
+
+      it("sum", () => {
+        setAggregateFunc('sum');
+        const result = graph._calcPoints(buckets, prevBucket, undefined);
+        expect(result.length).toEqual(3);
+        expect(result[0][V]).toEqual(300);
+        expect(result[1][V]).toEqual(300);
+        expect(result[2][V]).toEqual(300);
+        CHECK_X_Y(graph, buckets, result);
+      });
+    });
+
+    describe("prevBucket contains number & unavailable", () => {
+      const prevBucket = [{ state: NaN }, { state: 200 }];
+
+      it("avg", () => {
+        const result = graph._calcPoints(buckets, prevBucket, undefined);
+        expect(result.length).toEqual(3);
+        expect(result[0][V]).toEqual(200);
+        expect(result[1][V]).toEqual(200);
+        expect(result[2][V]).toEqual(200);
+        CHECK_X_Y(graph, buckets, result);
+      });
+
+      it("first", () => {
+        setAggregateFunc('first');
+        const result = graph._calcPoints(buckets, prevBucket, undefined);
         expect(result.length).toEqual(3);
         expect(Number.isNaN(result[0][V])).toBe(true);
         expect(Number.isNaN(result[1][V])).toBe(true);
@@ -443,7 +894,50 @@ describe("Graph::_calcPoints()", () => {
 
       it("last", () => {
         setAggregateFunc('last');
-        const result = graph._calcPoints(buckets);
+        const result = graph._calcPoints(buckets, prevBucket, undefined);
+        expect(result.length).toEqual(3);
+        expect(result[0][V]).toEqual(200);
+        expect(result[1][V]).toEqual(200);
+        expect(result[2][V]).toEqual(200);
+        CHECK_X_Y(graph, buckets, result);
+      });
+
+      it("sum", () => {
+        setAggregateFunc('sum');
+        const result = graph._calcPoints(buckets, prevBucket, undefined);
+        expect(result.length).toEqual(3);
+        expect(result[0][V]).toEqual(200);
+        expect(result[1][V]).toEqual(200);
+        expect(result[2][V]).toEqual(200);
+        CHECK_X_Y(graph, buckets, result);
+      });
+    });
+
+    describe("prevBucket contains only unavailable", () => {
+      const prevBucket = [{ state: NaN }, { state: NaN }];
+
+      it("avg", () => {
+        const result = graph._calcPoints(buckets, prevBucket, undefined);
+        expect(result.length).toEqual(3);
+        expect(Number.isNaN(result[0][V])).toBe(true);
+        expect(Number.isNaN(result[1][V])).toBe(true);
+        expect(Number.isNaN(result[2][V])).toBe(true);
+        CHECK_X_Y(graph, buckets, result);
+      });
+
+      it("first", () => {
+        setAggregateFunc('first');
+        const result = graph._calcPoints(buckets, prevBucket, undefined);
+        expect(result.length).toEqual(3);
+        expect(Number.isNaN(result[0][V])).toBe(true);
+        expect(Number.isNaN(result[1][V])).toBe(true);
+        expect(Number.isNaN(result[2][V])).toBe(true);
+        CHECK_X_Y(graph, buckets, result);
+      });
+
+      it("last", () => {
+        setAggregateFunc('last');
+        const result = graph._calcPoints(buckets, prevBucket, undefined);
         expect(result.length).toEqual(3);
         expect(Number.isNaN(result[0][V])).toBe(true);
         expect(Number.isNaN(result[1][V])).toBe(true);
@@ -453,7 +947,7 @@ describe("Graph::_calcPoints()", () => {
 
       it("sum", () => {
         setAggregateFunc('sum');
-        const result = graph._calcPoints(buckets);
+        const result = graph._calcPoints(buckets, prevBucket, undefined);
         expect(result.length).toEqual(3);
         expect(Number.isNaN(result[0][V])).toBe(true);
         expect(Number.isNaN(result[1][V])).toBe(true);
@@ -463,27 +957,159 @@ describe("Graph::_calcPoints()", () => {
     });
   });
 
-  describe("2nd bucket is empty", () => {
-    describe("1st bucket contains numbers", () => {
-      const buckets: HistoryItemType[][] = [
-        [{ state: 10 }, { state: 20 }],
-        [],
-      ];
+  describe("history with prevBucket, 1st bucket is empty", () => {
+    const buckets: HistoryItemType[][] = [[], [{ state: 10 }]];
+
+    describe("prevBucket contains only numbers", () => {
+      const prevBucket = [{ state: 100 }, { state: 200 }];
 
       it("avg", () => {
-        const result = graph._calcPoints(buckets);
+        const result = graph._calcPoints(buckets, prevBucket, undefined);
         expect(result.length).toEqual(3);
-        expect(result[0][V]).toEqual(10);
-        expect(result[1][V]).toEqual(15);
-        expect(result[2][V]).toEqual(15);
+        expect(result[0][V]).toEqual(150);
+        expect(result[1][V]).toEqual(150);
+        expect(result[2][V]).toEqual(10);
         CHECK_X_Y(graph, buckets, result);
       });
 
       it("first", () => {
         setAggregateFunc('first');
-        const result = graph._calcPoints(buckets);
+        const result = graph._calcPoints(buckets, prevBucket, undefined);
         expect(result.length).toEqual(3);
-        expect(result[0][V]).toEqual(10);
+        expect(result[0][V]).toEqual(100);
+        expect(result[1][V]).toEqual(100);
+        expect(result[2][V]).toEqual(10);
+        CHECK_X_Y(graph, buckets, result);
+      });
+
+      it("last", () => {
+        setAggregateFunc('last');
+        const result = graph._calcPoints(buckets, prevBucket, undefined);
+        expect(result.length).toEqual(3);
+        expect(result[0][V]).toEqual(200);
+        expect(result[1][V]).toEqual(200);
+        expect(result[2][V]).toEqual(10);
+        CHECK_X_Y(graph, buckets, result);
+      });
+
+      it("sum", () => {
+        setAggregateFunc('sum');
+        const result = graph._calcPoints(buckets, prevBucket, undefined);
+        expect(result.length).toEqual(3);
+        expect(result[0][V]).toEqual(300);
+        expect(result[1][V]).toEqual(300);
+        expect(result[2][V]).toEqual(10);
+        CHECK_X_Y(graph, buckets, result);
+      });
+    });
+
+    describe("prevBucket contains numbers & unavailable", () => {
+      const prevBucket = [{ state: NaN }, { state: 200 }];
+
+      it("avg", () => {
+        const result = graph._calcPoints(buckets, prevBucket, undefined);
+        expect(result.length).toEqual(3);
+        expect(result[0][V]).toEqual(200);
+        expect(result[1][V]).toEqual(200);
+        expect(result[2][V]).toEqual(10);
+        CHECK_X_Y(graph, buckets, result);
+      });
+
+      it("first", () => {
+        setAggregateFunc('first');
+        const result = graph._calcPoints(buckets, prevBucket, undefined);
+        expect(result.length).toEqual(3);
+        expect(Number.isNaN(result[0][V])).toBe(true);
+        expect(Number.isNaN(result[1][V])).toBe(true);
+        expect(result[2][V]).toEqual(10);
+        CHECK_X_Y(graph, buckets, result);
+      });
+
+      it("last", () => {
+        setAggregateFunc('last');
+        const result = graph._calcPoints(buckets, prevBucket, undefined);
+        expect(result.length).toEqual(3);
+        expect(result[0][V]).toEqual(200);
+        expect(result[1][V]).toEqual(200);
+        expect(result[2][V]).toEqual(10);
+        CHECK_X_Y(graph, buckets, result);
+      });
+
+      it("sum", () => {
+        setAggregateFunc('sum');
+        const result = graph._calcPoints(buckets, prevBucket, undefined);
+        expect(result.length).toEqual(3);
+        expect(result[0][V]).toEqual(200);
+        expect(result[1][V]).toEqual(200);
+        expect(result[2][V]).toEqual(10);
+        CHECK_X_Y(graph, buckets, result);
+      });
+    });
+
+    describe("prevBucket contains only unavailable", () => {
+      const prevBucket = [{ state: NaN }, { state: NaN }];
+
+      it("avg", () => {
+        const result = graph._calcPoints(buckets, prevBucket, undefined);
+        expect(result.length).toEqual(3);
+        expect(Number.isNaN(result[0][V])).toBe(true);
+        expect(Number.isNaN(result[1][V])).toBe(true);
+        expect(result[2][V]).toEqual(10);
+        CHECK_X_Y(graph, buckets, result);
+      });
+
+      it("first", () => {
+        setAggregateFunc('first');
+        const result = graph._calcPoints(buckets, prevBucket, undefined);
+        expect(result.length).toEqual(3);
+        expect(Number.isNaN(result[0][V])).toBe(true);
+        expect(Number.isNaN(result[1][V])).toBe(true);
+        expect(result[2][V]).toEqual(10);
+        CHECK_X_Y(graph, buckets, result);
+      });
+
+      it("last", () => {
+        setAggregateFunc('last');
+        const result = graph._calcPoints(buckets, prevBucket, undefined);
+        expect(result.length).toEqual(3);
+        expect(Number.isNaN(result[0][V])).toBe(true);
+        expect(Number.isNaN(result[1][V])).toBe(true);
+        expect(result[2][V]).toEqual(10);
+        CHECK_X_Y(graph, buckets, result);
+      });
+
+      it("sum", () => {
+        setAggregateFunc('sum');
+        const result = graph._calcPoints(buckets, prevBucket, undefined);
+        expect(result.length).toEqual(3);
+        expect(Number.isNaN(result[0][V])).toBe(true);
+        expect(Number.isNaN(result[1][V])).toBe(true);
+        expect(result[2][V]).toEqual(10);
+        CHECK_X_Y(graph, buckets, result);
+      });
+    });
+  });
+
+  describe("history with prevBucket, 2nd bucket is empty", () => {
+    const buckets: HistoryItemType[][] = [[{ state: 10 }], []];
+
+    describe("prevBucket contains only numbers", () => {
+      const prevBucket = [{ state: 100 }, { state: 200 }];
+
+      it("avg", () => {
+        const result = graph._calcPoints(buckets, prevBucket, undefined);
+        expect(result.length).toEqual(3);
+        expect(result[0][V]).toEqual(150);
+        expect(result[1][V]).toEqual(10);
+        expect(result[2][V]).toEqual(10);
+        CHECK_X_Y(graph, buckets, result);
+      });
+
+      it("first", () => {
+        setAggregateFunc('first');
+        const result = graph._calcPoints(buckets, prevBucket, undefined);
+        expect(result.length).toEqual(3);
+        expect(result[0][V]).toEqual(100);
         expect(result[1][V]).toEqual(10);
         expect(result[2][V]).toEqual(10);
         CHECK_X_Y(graph, buckets, result);
@@ -491,191 +1117,314 @@ describe("Graph::_calcPoints()", () => {
 
       it("last", () => {
         setAggregateFunc('last');
-        const result = graph._calcPoints(buckets);
+        const result = graph._calcPoints(buckets, prevBucket, undefined);
         expect(result.length).toEqual(3);
-        expect(result[0][V]).toEqual(10);
-        expect(result[1][V]).toEqual(20);
-        expect(result[2][V]).toEqual(20);
+        expect(result[0][V]).toEqual(200);
+        expect(result[1][V]).toEqual(10);
+        expect(result[2][V]).toEqual(10);
         CHECK_X_Y(graph, buckets, result);
       });
 
       it("sum", () => {
         setAggregateFunc('sum');
-        const result = graph._calcPoints(buckets);
+        const result = graph._calcPoints(buckets, prevBucket, undefined);
         expect(result.length).toEqual(3);
-        expect(result[0][V]).toEqual(0);
-        expect(result[1][V]).toEqual(30);
+        expect(result[0][V]).toEqual(300);
+        expect(result[1][V]).toEqual(10);
+        expect(result[2][V]).toEqual(10);
+        CHECK_X_Y(graph, buckets, result);
+      });
+    });
+
+    describe("prevBucket contains numbers & unavailable", () => {
+      const prevBucket = [{ state: NaN }, { state: 200 }];
+
+      it("avg", () => {
+        const result = graph._calcPoints(buckets, prevBucket, undefined);
+        expect(result.length).toEqual(3);
+        expect(result[0][V]).toEqual(200);
+        expect(result[1][V]).toEqual(10);
+        expect(result[2][V]).toEqual(10);
+        CHECK_X_Y(graph, buckets, result);
+      });
+
+      it("first", () => {
+        setAggregateFunc('first');
+        const result = graph._calcPoints(buckets, prevBucket, undefined);
+        expect(result.length).toEqual(3);
+        expect(Number.isNaN(result[0][V])).toBe(true);
+        expect(result[1][V]).toEqual(10);
+        expect(result[2][V]).toEqual(10);
+        CHECK_X_Y(graph, buckets, result);
+      });
+
+      it("last", () => {
+        setAggregateFunc('last');
+        const result = graph._calcPoints(buckets, prevBucket, undefined);
+        expect(result.length).toEqual(3);
+        expect(result[0][V]).toEqual(200);
+        expect(result[1][V]).toEqual(10);
+        expect(result[2][V]).toEqual(10);
+        CHECK_X_Y(graph, buckets, result);
+      });
+
+      it("sum", () => {
+        setAggregateFunc('sum');
+        const result = graph._calcPoints(buckets, prevBucket, undefined);
+        expect(result.length).toEqual(3);
+        expect(result[0][V]).toEqual(200);
+        expect(result[1][V]).toEqual(10);
+        expect(result[2][V]).toEqual(10);
+        CHECK_X_Y(graph, buckets, result);
+      });
+    });
+
+    describe("prevBucket contains only unavailable", () => {
+      const prevBucket = [{ state: NaN }, { state: NaN }];
+
+      it("avg", () => {
+        const result = graph._calcPoints(buckets, prevBucket, undefined);
+        expect(result.length).toEqual(3);
+        expect(Number.isNaN(result[0][V])).toBe(true);
+        expect(result[1][V]).toEqual(10);
+        expect(result[2][V]).toEqual(10);
+        CHECK_X_Y(graph, buckets, result);
+      });
+
+      it("first", () => {
+        setAggregateFunc('first');
+        const result = graph._calcPoints(buckets, prevBucket, undefined);
+        expect(result.length).toEqual(3);
+        expect(Number.isNaN(result[0][V])).toBe(true);
+        expect(result[1][V]).toEqual(10);
+        expect(result[2][V]).toEqual(10);
+        CHECK_X_Y(graph, buckets, result);
+      });
+
+      it("last", () => {
+        setAggregateFunc('last');
+        const result = graph._calcPoints(buckets, prevBucket, undefined);
+        expect(result.length).toEqual(3);
+        expect(Number.isNaN(result[0][V])).toBe(true);
+        expect(result[1][V]).toEqual(10);
+        expect(result[2][V]).toEqual(10);
+        CHECK_X_Y(graph, buckets, result);
+      });
+
+      it("sum", () => {
+        setAggregateFunc('sum');
+        const result = graph._calcPoints(buckets, prevBucket, undefined);
+        expect(result.length).toEqual(3);
+        expect(Number.isNaN(result[0][V])).toBe(true);
+        expect(result[1][V]).toEqual(10);
+        expect(result[2][V]).toEqual(10);
+        CHECK_X_Y(graph, buckets, result);
+      });
+    });
+  });
+
+  describe("history with prevBucket, buckets is empty", () => {
+    const buckets: HistoryItemType[][] = [];
+
+    describe("prevBucket contains only numbers", () => {
+      const prevBucket = [{ state: 100 }, { state: 200 }];
+
+      it("avg", () => {
+        const result = graph._calcPoints(buckets, prevBucket, undefined);
+        expect(result.length).toEqual(1);
+        expect(result[0][V]).toEqual(150);
+        CHECK_X_Y(graph, buckets, result);
+      });
+
+      it("first", () => {
+        setAggregateFunc('first');
+        const result = graph._calcPoints(buckets, prevBucket, undefined);
+        expect(result.length).toEqual(1);
+        expect(result[0][V]).toEqual(100);
+        CHECK_X_Y(graph, buckets, result);
+      });
+
+      it("last", () => {
+        setAggregateFunc('last');
+        const result = graph._calcPoints(buckets, prevBucket, undefined);
+        expect(result.length).toEqual(1);
+        expect(result[0][V]).toEqual(200);
+        CHECK_X_Y(graph, buckets, result);
+      });
+
+      it("sum", () => {
+        setAggregateFunc('sum');
+        const result = graph._calcPoints(buckets, prevBucket, undefined);
+        expect(result.length).toEqual(1);
+        expect(result[0][V]).toEqual(300);
+        CHECK_X_Y(graph, buckets, result);
+      });
+    });
+
+    describe("prevBucket contains number & unavailable", () => {
+      const prevBucket = [{ state: NaN }, { state: 200 }];
+
+      it("avg", () => {
+        const result = graph._calcPoints(buckets, prevBucket, undefined);
+        expect(result.length).toEqual(1);
+        expect(result[0][V]).toEqual(200);
+        CHECK_X_Y(graph, buckets, result);
+      });
+
+      it("first", () => {
+        setAggregateFunc('first');
+        const result = graph._calcPoints(buckets, prevBucket, undefined);
+        expect(result.length).toEqual(1);
+        expect(Number.isNaN(result[0][V])).toBe(true);
+        CHECK_X_Y(graph, buckets, result);
+      });
+
+      it("last", () => {
+        setAggregateFunc('last');
+        const result = graph._calcPoints(buckets, prevBucket, undefined);
+        expect(result.length).toEqual(1);
+        expect(result[0][V]).toEqual(200);
+        CHECK_X_Y(graph, buckets, result);
+      });
+
+      it("sum", () => {
+        setAggregateFunc('sum');
+        const result = graph._calcPoints(buckets, prevBucket, undefined);
+        expect(result.length).toEqual(1);
+        expect(result[0][V]).toEqual(200);
+        CHECK_X_Y(graph, buckets, result);
+      });
+    });
+
+    describe("prevBucket contains only unavailable", () => {
+      const prevBucket = [{ state: NaN }, { state: NaN }];
+
+      it("avg", () => {
+        const result = graph._calcPoints(buckets, prevBucket, undefined);
+        expect(result.length).toEqual(1);
+        expect(Number.isNaN(result[0][V])).toBe(true);
+        CHECK_X_Y(graph, buckets, result);
+      });
+
+      it("first", () => {
+        setAggregateFunc('first');
+        const result = graph._calcPoints(buckets, prevBucket, undefined);
+        expect(result.length).toEqual(1);
+        expect(Number.isNaN(result[0][V])).toBe(true);
+        CHECK_X_Y(graph, buckets, result);
+      });
+
+      it("last", () => {
+        setAggregateFunc('last');
+        const result = graph._calcPoints(buckets, prevBucket, undefined);
+        expect(result.length).toEqual(1);
+        expect(Number.isNaN(result[0][V])).toBe(true);
+        CHECK_X_Y(graph, buckets, result);
+      });
+
+      it("sum", () => {
+        setAggregateFunc('sum');
+        const result = graph._calcPoints(buckets, prevBucket, undefined);
+        expect(result.length).toEqual(1);
+        expect(Number.isNaN(result[0][V])).toBe(true);
+        CHECK_X_Y(graph, buckets, result);
+      });
+    });
+  });
+
+  describe("history w/o prevBucket, with beforeStartItem", () => {
+    describe("beforeStartItem = number", () => {
+      const beforeStartItem = { state: 123 };
+      const buckets: HistoryItemType[][] = [
+        [{ state: 10 }, { state: 20 }],
+        [{ state: 30 }, { state: 40 }],
+      ];
+
+      it("avg", () => {
+        const result = graph._calcPoints(buckets, [], beforeStartItem);
+        expect(result.length).toEqual(3);
+        expect(result[0][V]).toEqual(beforeStartItem.state);
+        expect(result[1][V]).toEqual(15);
+        expect(result[2][V]).toEqual(35);
+        CHECK_X_Y(graph, buckets, result);
+      });
+
+      it("first", () => {
+        setAggregateFunc('first');
+        const result = graph._calcPoints(buckets, [], beforeStartItem);
+        expect(result.length).toEqual(3);
+        expect(result[0][V]).toEqual(beforeStartItem.state);
+        expect(result[1][V]).toEqual(10);
         expect(result[2][V]).toEqual(30);
         CHECK_X_Y(graph, buckets, result);
       });
-    });
-
-    describe("1st bucket contains unavailable", () => {
-      const buckets: HistoryItemType[][] = [
-        [{ state: NaN },],
-        [],
-      ];
-
-      it("avg", () => {
-        const result = graph._calcPoints(buckets);
-        expect(result.length).toEqual(3);
-        expect(Number.isNaN(result[0][V])).toBe(true);
-        expect(Number.isNaN(result[1][V])).toBe(true);
-        expect(Number.isNaN(result[2][V])).toBe(true);
-        CHECK_X_Y(graph, buckets, result);
-      });
-
-      it("first", () => {
-        setAggregateFunc('first');
-        const result = graph._calcPoints(buckets);
-        expect(result.length).toEqual(3);
-        expect(Number.isNaN(result[0][V])).toBe(true);
-        expect(Number.isNaN(result[1][V])).toBe(true);
-        expect(Number.isNaN(result[2][V])).toBe(true);
-        CHECK_X_Y(graph, buckets, result);
-      });
 
       it("last", () => {
         setAggregateFunc('last');
-        const result = graph._calcPoints(buckets);
+        const result = graph._calcPoints(buckets, [], beforeStartItem);
         expect(result.length).toEqual(3);
-        expect(Number.isNaN(result[0][V])).toBe(true);
-        expect(Number.isNaN(result[1][V])).toBe(true);
-        expect(Number.isNaN(result[2][V])).toBe(true);
+        expect(result[0][V]).toEqual(beforeStartItem.state);
+        expect(result[1][V]).toEqual(20);
+        expect(result[2][V]).toEqual(40);
         CHECK_X_Y(graph, buckets, result);
       });
 
       it("sum", () => {
         setAggregateFunc('sum');
-        const result = graph._calcPoints(buckets);
+        const result = graph._calcPoints(buckets, [], beforeStartItem);
         expect(result.length).toEqual(3);
-        expect(Number.isNaN(result[0][V])).toBe(true);
-        expect(Number.isNaN(result[1][V])).toBe(true);
-        expect(Number.isNaN(result[2][V])).toBe(true);
+        expect(result[0][V]).toEqual(0);
+        expect(result[1][V]).toEqual(30);
+        expect(result[2][V]).toEqual(70);
         CHECK_X_Y(graph, buckets, result);
       });
     });
 
-    describe("1st bucket is empty", () => {
+    describe("beforeStartItem = unavailable", () => {
+      const beforeStartItem = { state: NaN };
       const buckets: HistoryItemType[][] = [
-        [],
-        [],
+        [{ state: 10 }, { state: 20 }],
+        [{ state: 30 }, { state: 40 }],
       ];
 
       it("avg", () => {
-        const result = graph._calcPoints(buckets);
+        const result = graph._calcPoints(buckets, [], beforeStartItem);
         expect(result.length).toEqual(3);
         expect(Number.isNaN(result[0][V])).toBe(true);
-        expect(Number.isNaN(result[1][V])).toBe(true);
-        expect(Number.isNaN(result[2][V])).toBe(true);
+        expect(result[1][V]).toEqual(15);
+        expect(result[2][V]).toEqual(35);
         CHECK_X_Y(graph, buckets, result);
       });
 
       it("first", () => {
         setAggregateFunc('first');
-        const result = graph._calcPoints(buckets);
+        const result = graph._calcPoints(buckets, [], beforeStartItem);
         expect(result.length).toEqual(3);
         expect(Number.isNaN(result[0][V])).toBe(true);
-        expect(Number.isNaN(result[1][V])).toBe(true);
-        expect(Number.isNaN(result[2][V])).toBe(true);
+        expect(result[1][V]).toEqual(10);
+        expect(result[2][V]).toEqual(30);
         CHECK_X_Y(graph, buckets, result);
       });
 
       it("last", () => {
         setAggregateFunc('last');
-        const result = graph._calcPoints(buckets);
+        const result = graph._calcPoints(buckets, [], beforeStartItem);
         expect(result.length).toEqual(3);
         expect(Number.isNaN(result[0][V])).toBe(true);
-        expect(Number.isNaN(result[1][V])).toBe(true);
-        expect(Number.isNaN(result[2][V])).toBe(true);
+        expect(result[1][V]).toEqual(20);
+        expect(result[2][V]).toEqual(40);
         CHECK_X_Y(graph, buckets, result);
       });
 
       it("sum", () => {
         setAggregateFunc('sum');
-        const result = graph._calcPoints(buckets);
+        const result = graph._calcPoints(buckets, [], beforeStartItem);
         expect(result.length).toEqual(3);
         expect(Number.isNaN(result[0][V])).toBe(true);
-        expect(Number.isNaN(result[1][V])).toBe(true);
-        expect(Number.isNaN(result[2][V])).toBe(true);
+        expect(result[1][V]).toEqual(30);
+        expect(result[2][V]).toEqual(70);
         CHECK_X_Y(graph, buckets, result);
       });
-    });
-  });
-
-  describe("buckets array contains 1 empty bucket", () => {
-    // impossible case - _reducer() does not create such an array
-    // testing this case just in case
-    const buckets: HistoryItemType[][] = [[]];
-
-    it("avg", () => {
-      const result = graph._calcPoints(buckets);
-      expect(result.length).toEqual(2);
-      expect(Number.isNaN(result[0][V])).toBe(true);
-      expect(Number.isNaN(result[1][V])).toBe(true);
-      CHECK_X_Y(graph, buckets, result);
-    });
-
-    it("first", () => {
-      setAggregateFunc('first');
-      const result = graph._calcPoints(buckets);
-      expect(result.length).toEqual(2);
-      expect(Number.isNaN(result[0][V])).toBe(true);
-      expect(Number.isNaN(result[1][V])).toBe(true);
-      CHECK_X_Y(graph, buckets, result);
-    });
-
-    it("last", () => {
-      setAggregateFunc('last');
-      const result = graph._calcPoints(buckets);
-      expect(result.length).toEqual(2);
-      expect(Number.isNaN(result[0][V])).toBe(true);
-      expect(Number.isNaN(result[1][V])).toBe(true);
-      CHECK_X_Y(graph, buckets, result);
-    });
-
-    it("sum", () => {
-      setAggregateFunc('sum');
-      const result = graph._calcPoints(buckets);
-      expect(result.length).toEqual(2);
-      expect(Number.isNaN(result[0][V])).toBe(true);
-      expect(Number.isNaN(result[1][V])).toBe(true);
-      CHECK_X_Y(graph, buckets, result);
-    });
-  });
-
-  describe("whole buckets array is empty", () => {
-    const buckets: HistoryItemType[][] = [];
-
-    it("avg", () => {
-      const result = graph._calcPoints(buckets);
-      expect(result.length).toEqual(1);
-      expect(Number.isNaN(result[0][V])).toBe(true);
-      CHECK_X_Y(graph, buckets, result);
-    });
-
-    it("first", () => {
-      setAggregateFunc('first');
-      const result = graph._calcPoints(buckets);
-      expect(result.length).toEqual(1);
-      expect(Number.isNaN(result[0][V])).toBe(true);
-      CHECK_X_Y(graph, buckets, result);
-    });
-
-    it("last", () => {
-      setAggregateFunc('last');
-      const result = graph._calcPoints(buckets);
-      expect(result.length).toEqual(1);
-      expect(Number.isNaN(result[0][V])).toBe(true);
-      CHECK_X_Y(graph, buckets, result);
-    });
-
-    it("sum", () => {
-      setAggregateFunc('sum');
-      const result = graph._calcPoints(buckets);
-      expect(result.length).toEqual(1);
-      expect(Number.isNaN(result[0][V])).toBe(true);
-      CHECK_X_Y(graph, buckets, result);
     });
   });
 });
