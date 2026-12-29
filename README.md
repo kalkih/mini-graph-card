@@ -1711,6 +1711,40 @@ show:
   labels: true
 ```
 
+Show text labels for numeric values even for Y-axis:
+
+<img width="484" height="219" alt="image" src="https://github.com/user-attachments/assets/92c04826-9408-4a94-894e-6dd63d503156" />
+
+Here a sensor contains only values like `0`, `1`, `2` and so on, and it is required to show custom labels for Y-axis as well.
+Using a "relaxed" state_map will provide display labels for a current state or a selected point, but not for Y-axis labels.
+A "strict" state_map is intentionally used to show labels for Y-axis too, but values in `state_map` config object must be explicitly defined as "strings" - in quotes & with a decimal point
+
+```yaml
+type: custom:mini-graph-card
+entities:
+  - entity: input_number.testing_number_01234
+    state_map:
+      keep_values: false
+      map:
+        - value: '0.0'
+          label: zero
+        - value: '1.0'
+          label: one
+        - value: '2.0'
+          label: two
+        - value: '3.0'
+          label: three
+        - value: '4.0'
+          label: four
+hours_to_show: 0.02
+points_per_hour: 7200
+smoothing: false
+aggregate_func: last
+show:
+  labels: true
+```
+
+
 ---
 
 ### Showing additional info on the card
