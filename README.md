@@ -35,6 +35,7 @@ The card is an agile and lightweight solution because it does not use external l
       + [Number format](#number-format)
       + [Custom format for datetime values](#custom-format-for-datetime-values)
       + [Logarithmic options](#logarithmic-options)
+      + [Line width](#line-width)
       + [Line styles](#line-styles)
       + [Baseline](#baseline)
       + [Inverted graphs](#inverted-graphs)
@@ -182,12 +183,12 @@ We recommend looking at the [Example usage section](#example-usage) to understan
 | height | number | `150` | v0.0.1 | Set a custom height of the line graph.
 | bar_spacing | number | `4` | v0.9.0 | Set the spacing between bars in bar graph. Value `-1` is used to place bars on each other. See [examples](#bar-spacing-examples).
 | bar_spacing_group | number | | 0.14.0 | Set an additional spacing between bar groups (multiple entities) in bar graph. Fallback to `bar_spacing` if undefined; if `bar_spacing: -1` - then a default `4` value is used. See [examples](#bar-spacing-examples).
-| line_width | number | `5` | v0.0.1 | Set the thickness of the line.
-| line_style | string | | v0.14.0-dev.1 | Set the style of the line (see [Line styles](#line-styles)).
+| line_width | number | `5` | v0.0.1 | Set the thickness of the line. See [Line width](#line-width).
+| line_style | string | | v0.14.0-dev.1 | Set the style of the line. See [Line styles](#line-styles).
 | line_color | string/list | `var(--accent-color)` | v0.0.1 | Set a custom color for the graph line, provide a list of colors for multiple graph entries. See [Supported color formats](#supported-color-formats).
-| color_thresholds | list | | v0.2.3 | Set thresholds for dynamic graph colors, see [Line color object](#line-color-object).
+| color_thresholds | list | | v0.2.3 | Set thresholds for dynamic graph colors. See [Line color object](#line-color-object).
 | color_thresholds_transition | string | `smooth` | v0.4.3 | Color threshold transition, `smooth` or `hard`.
-| decimals | integer | | v0.0.9 | Specify the exact number of decimals to show for number values, see [Number format](#number-format).
+| decimals | integer | | v0.0.9 | Specify the exact number of decimals to show for number values. See [Number format](#number-format).
 | hour24 | boolean | | v0.2.1 | Set to `true` to display times in 24-hour format. See more details [here](#custom-format-for-datetime-values).
 | datetime_format | string | | v0.14.0-dev.1 | Set a custom [format](#custom-format-for-datetime-values) for datetime values.
 | font_size | number | `100` | v0.0.3 | Adjust the font size of the state, as percentage of the original size.
@@ -201,8 +202,8 @@ We recommend looking at the [Example usage section](#example-usage) to understan
 | state_map | [state_map object](#state_map-object) | | v0.8.0 | List of entity states to convert.
 | value_factor | number *or* object | | v0.9.4 | Scale a value, see [Value factor](#value-factor).
 | static | [static object](#static-values) | | v0.14.0-dev.5 | Static line related options.
-| logarithmic | boolean | `false` | v0.10.0 | Use a logarithmic scale for the graph (see [Logarithmic options](#logarithmic-options)).
-| baseline | number | | v0.14.0-dev.2 | Set a custom baseline for the graph (see [Baseline](#baseline)).
+| logarithmic | boolean | `false` | v0.10.0 | Use a logarithmic scale for the graph. See [Logarithmic options](#logarithmic-options).
+| baseline | number | | v0.14.0-dev.2 | Set a custom baseline for the graph. See [Baseline](#baseline).
 
 <details>
 <summary>Legacy options</summary>
@@ -211,8 +212,8 @@ These options are legacy and moved into [Y-axis config object](#y-axis-object):
 
 | Name | Type | Default | Since | Description |
 |------|:----:|:-------:|:-----:|-------------|
-| decimals_primary_labels | integer | | v0.14.0-dev.1 | Specify the exact number of decimals to show for primary Y-axis labels, see [Number format](#number-format).
-| decimals_secondary_labels | integer | | v0.14.0-dev.1 | Specify the exact number of decimals to show for secondary Y-axis labels, see [Number format](#number-format).
+| decimals_primary_labels | integer | | v0.14.0-dev.1 | Specify the exact number of decimals to show for primary Y-axis labels. See [Number format](#number-format).
+| decimals_secondary_labels | integer | | v0.14.0-dev.1 | Specify the exact number of decimals to show for secondary Y-axis labels. See [Number format](#number-format).
 | lower_bound | number *or* string | | v0.2.3 | Set a fixed lower bound for the graph Y-axis. String value starting with ~ (e.g. `~50`) specifies soft bound.
 | upper_bound | number *or* string | | v0.2.3 | Set a fixed upper bound for the graph Y-axis. String value starting with ~ (e.g. `~50`) specifies soft bound.
 | min_bound_range | number | | v0.x.x | Applied after everything, makes sure there's a minimum range that the Y-axis will have. Useful for not making small changes look large because of scale.
@@ -244,15 +245,15 @@ properties of the Entity object detailed in the following table (as per `sensor.
 | static_value | number | | v0.14.0-dev.1 | Set a value for a [static line or bar](#static-values). Either `entity` or `static_value` must be defined.
 | name | string / list | | | Set a custom display name, defaults to entity's name or a `Static` label for a [static value](#static-values). Accepts a [structured name](#structured-names) on Home Assistant 2026.4 and later.
 | animate | boolean | | v0.14.0-dev.2 | Override for a reveal animation to the graph.
-| graph | string | | v0.14.0-dev.2 | Override for a graph type, `line` or `bar` (see [Graph types](#graph-types)).
-| line_width | number | | v0.14.0-dev.1 | Override for a thickness of the line.
-| line_style | string | | v0.14.0-dev.1 | Override the style of the line (see [Line styles](#line-styles)).
+| graph | string | | v0.14.0-dev.2 | Override for a graph type, `line` or `bar`. See [Graph types](#graph-types).
+| line_width | number | | v0.14.0-dev.1 | Override for a thickness of the line. See [Line width](#line-width). 
+| line_style | string | | v0.14.0-dev.1 | Override the style of the line. See [Line styles](#line-styles).
 | color | string | | | Set a custom color, overrides all other color options including thresholds. See [Supported color formats](#supported-color-formats).
 | color_thresholds | list | | v0.14.0-dev.2 | Override the thresholds for dynamic graph colors.
 | color_thresholds_transition | string | | v0.14.0-dev.2 | Override the color threshold transition.
 | unit | string | | | Set a custom unit of measurement, overrides `unit` set in base config (`''` value for an empty unit).
 | aggregate_func | string | | | Override for [aggregate function](#aggregate-functions) used to calculate point on the graph, `avg`, `median`, `min`, `max`, `first`, `last`, `sum`.
-| decimals | integer | | v0.14.0-dev.1 | Override the exact number of decimals to show for number values, see [Number format](#number-format).
+| decimals | integer | | v0.14.0-dev.1 | Override the exact number of decimals to show for number values. See [Number format](#number-format).
 | show_state | boolean | | | Display the current state.
 | show_legend_state | boolean | `false` | | Display the current state as part of the legend.
 | show_indicator | boolean | `false` | | Display a color indicator next to the state.
@@ -267,8 +268,8 @@ properties of the Entity object detailed in the following table (as per `sensor.
 | fixed_value | boolean | | | Set to `true` to graph the entity's current state as a fixed value instead of graphing its state history.
 | smoothing | boolean/string | | | Set a custom graph line shape or override a global `smoothing` option.
 | state_map | [state_map object](#state_map-object) | | v0.14.0-dev.4 | List of entity states to convert.
-| logarithmic | boolean | | v0.14.0-dev.1 | Override logarithmic scaling for this entity only (see [Logarithmic options](#logarithmic-options)).
-| baseline | number | | v0.14.0-dev.2 | Set a custom baseline for the graph or override a global `baseline` option (see [Baseline](#baseline)).
+| logarithmic | boolean | | v0.14.0-dev.1 | Override logarithmic scaling for this entity only. See [Logarithmic options](#logarithmic-options).
+| baseline | number | | v0.14.0-dev.2 | Set a custom baseline for the graph or override a global `baseline` option. See [Baseline](#baseline).
 
 Note: the "points" term is only applicable to a "line" graph, not to a "bar" graph.
 
@@ -317,7 +318,7 @@ All properties are optional.
 | name_adaptive_color | `false` | `true` / `false` | | Make the name color adapt with the primary entity/static value color.
 | icon_adaptive_color | `false` | `true` / `false` | | Make the icon color adapt with the primary entity/static value color.
 | loading_indicator | `true` | `true` / `false` | | Show loading indicator while attempting to retrieve a history.
-| graph_order | `direct` | `direct` / `reversed` | v0.14.0-dev.1 | Define an order of displaying graphs (see [Graphs order](#graphs-order)).
+| graph_order | `direct` | `direct` / `reversed` | v0.14.0-dev.1 | Define an order of displaying graphs. See [Graphs order](#graphs-order).
 
 ---
 
@@ -369,7 +370,7 @@ The `y_axis` option has an object structure with optional `zero_position`, `prim
 
 | Name | Type | Default | Description |
 |------|:----:|:-------:|-------------|
-| zero_position | number | | Set a vertical position of a zero baseline (0..1, measured from a top edge of a graph area), see [Force a zero vertical position](#force-a-zero-vertical-position).
+| zero_position | number | | Set a vertical position of a zero baseline (0..1, measured from a top edge of a graph area). See [Force a zero vertical position](#force-a-zero-vertical-position).
 | primary | object | | Specify options for a `primary` axis, see below.
 | secondary | object | | Specify options for a `secondary` axis, see below.
 
@@ -377,10 +378,10 @@ The `primary` & `secondary` keys may contain optional properties listed below:
 
 | Name | Type | Default | Description |
 |------|:----:|:-------:|-------------|
-| invert | boolean | `false` | Make the Y-axis inverted, see [Inverted graphs](#inverted-graphs).
+| invert | boolean | `false` | Make the Y-axis inverted. See [Inverted graphs](#inverted-graphs).
 | decimals | integer | | Specify the exact number of decimals to show for the Y-axis labels, see [Number format](#number-format).
 | state_map | [state_map object](#state_map-object) | | List of entity states to convert.
-| value_factor | number or object | | Scale a value, see [Value factor](#value-factor).
+| value_factor | number or object | | Scale a value. See [Value factor](#value-factor).
 | lower_bound | number *or* string | | Set a fixed lower bound for the Y-axis. String value starting with ~ (e.g. `~50`) specifies soft bound.
 | upper_bound | number *or* string | | Set a fixed upper bound for the Y-axis. String value starting with ~ (e.g. `~50`) specifies soft bound.
 | min_bound_range | number | | Applied after everything, makes sure there's a minimum range that the Y-axis will have. Useful for not making small changes look large because of scale.
@@ -767,6 +768,17 @@ For clarity, it is recommended to explicitly define a `day_weekday` value in cas
 Normally gaps between numbers on the graph are equal; the gap between 1 and 2 on the graph is the same as the gap between 100 and 101. The `logarithmic` option applies a [logarithmic transformation](https://en.wikipedia.org/wiki/Log_transformation_(statistics)) to the graph. With `logarithmic`, the graph is scaled by powers of 10, so the gap between 1, 10, 100, etc are equal. This is useful when your values span a wide range. Illuminance, for example, can swing from 1 to 5000 over the course of a day, and without a transformation it's hard to read the smaller values on the graph.
 
 Note that this option rounds up the input to 1 so negative numbers or numbers less than 1 are rendered as 0; this is different from the formal definition of logarithm, where `log(x) < 0` when `x > 0 && x < 1` and $\infty$ or `NaN` when `x <= 0`.
+
+---
+
+### Line width
+
+Line width can be customized globally (for all line graphs on a card) or per-entity.
+
+It is measured in some "abstract units":
+* Default value is `5`.
+* The "abstract unit" is "about 1px". On a masonry view, the maximum column's width is 492px. A graph SVG canvas has a width = "500  units" in SVG coordinate scale. When a card is placed on a masonry view, the default `line_width: 5` gives `~5px` thickness.
+* When a card has a smaller width (e.g. when placed inside a Grid card, Horizontal stack card or a Section view), the graph SVG canvas is scaled down - but a line thickness is NOT. Similarly, when a card has a bigger width (e.g. when placed inside a Panel view), the canvas is scaled up - and again a line visually keeps the same thickness. Same is applied to a size of a "point".
 
 ---
 
@@ -1699,6 +1711,41 @@ show:
   icon: false
   labels: true
 ```
+
+Show text labels for numeric values even for Y-axis:
+
+<img width="484" height="219" alt="image" src="https://github.com/user-attachments/assets/92c04826-9408-4a94-894e-6dd63d503156" />
+
+
+Here a sensor contains only values like `0`, `1`, `2` and so on, and it is required to show custom labels for Y-axis as well.
+Using a "relaxed" state_map will provide displaying labels for a current state or a selected point, but not for Y-axis labels.
+A "strict" state_map is intentionally used to show labels for Y-axis too, but values in `state_map` config object must be explicitly defined as "strings" - in quotes & with a decimal point:
+
+```yaml
+type: custom:mini-graph-card
+entities:
+  - entity: input_number.testing_number_01234
+    state_map:
+      keep_values: false
+      map:
+        - value: '0.0'
+          label: zero
+        - value: '1.0'
+          label: one
+        - value: '2.0'
+          label: two
+        - value: '3.0'
+          label: three
+        - value: '4.0'
+          label: four
+hours_to_show: 0.02
+points_per_hour: 7200
+smoothing: false
+aggregate_func: last
+show:
+  labels: true
+```
+
 
 ---
 
