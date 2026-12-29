@@ -3,9 +3,9 @@
  */
 
 import { expect, describe, it, vi, afterEach } from 'vitest';
-import { blankBeforePercent } from '../src/locale';
-import { NBSP } from '../src/const';
-import { getStringifiedValue } from '../src/utils';
+import { blankBeforePercent } from '../../src/locale';
+import { NBSP } from '../../src/const';
+import { getStringifiedValue } from '../../src/utils';
 
 const INVALID_OPTIONS: any[] = [
   undefined,
