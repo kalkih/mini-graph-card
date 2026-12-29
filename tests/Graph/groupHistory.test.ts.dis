@@ -1,0 +1,451 @@
+/**
+ * Tests for Graph::_groupHistory() method.
+ *
+ * The file is disabled (renamed to *.dis) & thus is not used during a build process;
+ * remove the "dis" extension to use it locally in your VSCode devcontainer.
+ */
+
+import { expect, describe, it, beforeEach } from 'vitest';
+import Graph from '../../src/graph';
+import { ONE_HOUR } from '../../src/const';
+import { HistoryItemType } from '../types/historyItemType';
+import { sortHistoryByDate } from '../common/utils';
+
+interface GroupHistoryResultType {
+  buckets: Array<Array<HistoryItemType> | undefined>;
+  prevBucket: Array<HistoryItemType>;
+  beforeStartItem: HistoryItemType | undefined;
+}
+
+const END_TIME = new Date('2026-01-01T12:00:00Z').getTime();
+const HOURS_TO_SHOW = 4;
+const POINTS_PER_HOUR = 2;
+const NUM_BUCKETS = HOURS_TO_SHOW * POINTS_PER_HOUR;
+
+const GET_TIME_WITH_OFFSET = (
+  offsetFromEnd: number,   // offset in ms
+) => new Date(END_TIME + offsetFromEnd).toISOString();
+
+//////////////////////////////////////////////////////////////////////////////////////////
+
+type BucketTypeType = 'prev' | 'first' | 'fourth' | 'fifth' | 'last';
+
+const ADD_ITEM = (
+  state: number,
+  offsetFromEnd: number,  // offset in ms
+): HistoryItemType => ({
+  state,
+  last_changed: GET_TIME_WITH_OFFSET(offsetFromEnd),
+});
+
+const ADD_ITEMS_BEFORE = (history: HistoryItemType[]): HistoryItemType[] => {
+  history.push(ADD_ITEM(450, -4.5 * ONE_HOUR));
+  history.push(ADD_ITEM(500, -5 * ONE_HOUR));
+  history.push(ADD_ITEM(550, -5.5 * ONE_HOUR));
+  return history;
+};
+
+const ITEM = (
+  originState: number,
+  originTime: number,
+  offsetIndex: number,
+): { state: number, timeOffset: number } => ({
+  state: originState - offsetIndex,
+  timeOffset: (originTime + 0.01 * offsetIndex) * ONE_HOUR,
+});
+
+type GetItemFuncType = (offsetIndex: number) => { state: number, timeOffset: number };
+
+const ITEM_PREV: GetItemFuncType = (offsetIndex) => ITEM(450, -4.5, offsetIndex);
+const ITEM_1: GetItemFuncType = (offsetIndex) => ITEM(400, -4, offsetIndex);
+const ITEM_4: GetItemFuncType = (offsetIndex) => ITEM(250, -2.5, offsetIndex);
+const ITEM_5: GetItemFuncType = (offsetIndex) => ITEM(200, -2, offsetIndex);
+const ITEM_LAST: GetItemFuncType = (offsetIndex) => ITEM(50, -0.5, offsetIndex);
+
+const GET_ITEM_FUNC = (bucketType: BucketTypeType) => {
+  switch (bucketType) {
+    case 'prev': return ITEM_PREV;
+    case 'first': return ITEM_1;
+    case 'fourth': return ITEM_4;
+    case 'fifth': return ITEM_5;
+    case 'last': return ITEM_LAST;
+    default: return ITEM_LAST;
+  }
+};
+
+const ADD_ITEMS_INTO_BUCKET = (
+  bucketType: BucketTypeType,
+  history: HistoryItemType[],
+  numberOfItems: number,
+): HistoryItemType[] => {
+  const getItemFunc = GET_ITEM_FUNC(bucketType);
+  for (let i = 1; i <= numberOfItems; i += 1) {
+    history.push(ADD_ITEM(
+      getItemFunc(i).state,
+      getItemFunc(i).timeOffset,
+    ));
+  }
+  return history;
+};
+
+//////////////////////////////////////////////////////////////////////////////////////////
+
+const GET_LAST_ADDED_ITEM = (offsetIndex: number) => ({
+  state: ITEM_PREV(offsetIndex).state,
+  last_changed: GET_TIME_WITH_OFFSET(ITEM_PREV(offsetIndex).timeOffset),
+});
+
+const CHECK_BUCKETS_TO_BE_UNDEFINED = (
+  buckets: Array<HistoryItemType[] | undefined>,
+) => {
+  expect(buckets.length).toEqual(NUM_BUCKETS);
+  for (let i = 0; i < buckets.length; i += 1) {
+    expect(buckets[i]).toBeUndefined();
+  }
+};
+
+//////////////////////////////////////////////////////////////////////////////////////////
+
+const CHECK_BUCKET = (
+  bucketType: BucketTypeType,
+  bucket: HistoryItemType[],
+  expectedLength: number,
+) => {
+  const getItemFunc = GET_ITEM_FUNC(bucketType);
+  for (let i = 0; i < bucket.length; i += 1) {
+    expect(bucket[i]).toEqual({
+      state: getItemFunc(i + 1).state,
+      last_changed: GET_TIME_WITH_OFFSET(getItemFunc(i + 1).timeOffset),
+    });
+  }
+  expect(bucket.length).toEqual(expectedLength);
+};
+
+//////////////////////////////////////////////////////////////////////////////////////////
+
+describe("Graph::_groupHistory()", () => {
+  let graph: any;
+
+  beforeEach(() => {
+    graph = new Graph({
+      hours_to_show: HOURS_TO_SHOW,
+      points_per_hour: POINTS_PER_HOUR,
+    });
+    graph._endTime = END_TIME;
+    graph._history = [];
+  });
+
+  it("empty history", () => {
+    const result: GroupHistoryResultType = graph._groupHistory();
+    const {
+      buckets,
+      prevBucket,
+      beforeStartItem,
+    } = result;
+    //
+    CHECK_BUCKETS_TO_BE_UNDEFINED(buckets);
+    //
+    CHECK_BUCKET('prev', prevBucket, 0);
+    //
+    expect(beforeStartItem).toBeUndefined();
+  });
+
+  it("no points before the period, 1 point at the end", () => {
+    graph._history.push(ADD_ITEM(888, -100));
+    graph._history = sortHistoryByDate(graph._history);
+    //
+    const result: GroupHistoryResultType = graph._groupHistory();
+    const {
+      buckets,
+      prevBucket,
+      beforeStartItem,
+    } = result;
+    //
+    for (let i = 0; i < NUM_BUCKETS - 1; i += 1) {
+      expect(buckets[i]).toBeUndefined();
+    }
+    expect(buckets[NUM_BUCKETS - 1]).toEqual([
+      {
+        state: 888,
+        last_changed: GET_TIME_WITH_OFFSET(-100),
+      },
+    ]);
+    expect(buckets.length).toEqual(NUM_BUCKETS);
+    //
+    CHECK_BUCKET('prev', prevBucket, 0);
+    //
+    expect(beforeStartItem).toBeUndefined();
+  });
+
+  it("3 points before the period", () => {
+    graph._history = sortHistoryByDate(ADD_ITEMS_BEFORE(graph._history));
+    //
+    const result: GroupHistoryResultType = graph._groupHistory();
+    const {
+      buckets,
+      prevBucket,
+      beforeStartItem,
+    } = result;
+    //
+    CHECK_BUCKETS_TO_BE_UNDEFINED(buckets);
+    //
+    CHECK_BUCKET('prev', prevBucket, 0); // point "-4.5" is not placed into prevBucket
+    //
+    expect(beforeStartItem).toEqual(GET_LAST_ADDED_ITEM(0));
+  });
+
+  describe("3 points before the period, points in the previous bucket", () => {
+    for (let numberOfItemsInPrevBucket = 1;
+      numberOfItemsInPrevBucket <= 3;
+      numberOfItemsInPrevBucket += 1) {
+      it(`${numberOfItemsInPrevBucket} point(s) in previous bucket`, () => {
+        let history: HistoryItemType[] = ADD_ITEMS_BEFORE(graph._history);
+        history = ADD_ITEMS_INTO_BUCKET(
+          'prev',
+          history,
+          numberOfItemsInPrevBucket,
+        );
+        graph._history = sortHistoryByDate(history);
+        //
+        const result: GroupHistoryResultType = graph._groupHistory();
+        const {
+          buckets,
+          prevBucket,
+          beforeStartItem,
+        } = result;
+        //
+        CHECK_BUCKETS_TO_BE_UNDEFINED(buckets);
+        //
+        CHECK_BUCKET('prev', prevBucket, numberOfItemsInPrevBucket);
+        //
+        const lastAddedItem = GET_LAST_ADDED_ITEM(numberOfItemsInPrevBucket);
+        expect(beforeStartItem).toEqual(lastAddedItem);
+      });
+    }
+  });
+
+  it("3 points before the period, point with last_changed=start", () => {
+    let history: HistoryItemType[] = ADD_ITEMS_BEFORE(graph._history);
+    history.push(ADD_ITEM(400, -4 * ONE_HOUR)); // with last_changed=start
+    graph._history = sortHistoryByDate(history);
+    //
+    const result: GroupHistoryResultType = graph._groupHistory();
+    const {
+      buckets,
+      prevBucket,
+      beforeStartItem,
+    } = result;
+    //
+    CHECK_BUCKETS_TO_BE_UNDEFINED(buckets); // item with last_changed=start is placed into prevBucket
+    //
+    const lastAddedItem = {
+      state: ITEM_1(0).state,
+      last_changed: GET_TIME_WITH_OFFSET(ITEM_1(0).timeOffset),
+    };
+    expect(prevBucket[0]).toEqual(lastAddedItem);
+    expect(prevBucket.length).toEqual(1);
+    //
+    expect(beforeStartItem).toEqual(lastAddedItem);
+  });
+
+  it("3 points before the period, 1 point in the previous bucket, point with last_changed=start", () => {
+    let history: HistoryItemType[] = ADD_ITEMS_BEFORE(graph._history);
+    history = ADD_ITEMS_INTO_BUCKET('prev', history, 1);
+    history.push(ADD_ITEM(400, -4 * ONE_HOUR)); // with last_changed=start
+    graph._history = sortHistoryByDate(history);
+    //
+    const result: GroupHistoryResultType = graph._groupHistory();
+    const {
+      buckets,
+      prevBucket,
+      beforeStartItem,
+    } = result;
+    //
+    CHECK_BUCKETS_TO_BE_UNDEFINED(buckets); // item with last_changed=start is placed into prevBucket
+    //
+    const lastAddedItem = {
+      state: ITEM_1(0).state,
+      last_changed: GET_TIME_WITH_OFFSET(ITEM_1(0).timeOffset),
+    };
+    expect(prevBucket[0]).toEqual({
+      state: ITEM_PREV(1).state,
+      last_changed: GET_TIME_WITH_OFFSET(ITEM_PREV(1).timeOffset),
+    });
+    expect(prevBucket[1]).toEqual(lastAddedItem);
+    expect(prevBucket.length).toEqual(2);
+    //
+    expect(beforeStartItem).toEqual(lastAddedItem);
+  });
+
+  describe("3 points before the period, 1 point in the previous bucket, 3 points at the beginning", () => {
+
+    let history: HistoryItemType[] = [];
+    history = ADD_ITEMS_BEFORE(history);
+    history = ADD_ITEMS_INTO_BUCKET('prev', history, 1);
+    history = ADD_ITEMS_INTO_BUCKET('first', history, 3);
+
+    for (let variantIndex = 0; variantIndex <= 6; variantIndex += 1) {
+      let variantDescr;
+      switch (variantIndex) {
+        case 0: variantDescr = 'no additional changes'; break;
+        case 1: variantDescr = 'point with last_changed=start'; break;
+        case 2: variantDescr = 'points in the end'; break;
+        case 3: variantDescr = 'NaNs in 1st & 2nd buckets'; break;
+        case 4: variantDescr = 'points in the middle'; break;
+        case 5: variantDescr = 'NaNs in prev bucket'; break;
+        case 6: variantDescr = 'point in future'; break;
+        default: variantDescr = '';
+      }
+      it(variantDescr, () => {
+        graph._history = [...history];
+        if (variantIndex === 1) { // point with last_changed=start
+          graph._history.push(ADD_ITEM(400, -4 * ONE_HOUR)); // with last_changed=start
+        } else if (variantIndex === 2) { // points in the end
+          graph._history.push(ADD_ITEM(50, -100));
+          graph._history.push(ADD_ITEM(49, -50));
+          graph._history.push(ADD_ITEM(0.1, 0));
+        } else if (variantIndex === 3) { // NaNs in 1st & 2nd buckets
+          graph._history.push(ADD_ITEM(NaN, -3.5 * ONE_HOUR));
+          graph._history.push(ADD_ITEM(NaN, -3.49 * ONE_HOUR));
+          graph._history.push(ADD_ITEM(348, -3.48 * ONE_HOUR));
+        } else if (variantIndex === 4) { // points in the middle
+          graph._history = ADD_ITEMS_INTO_BUCKET('fourth', graph._history, 2);
+          graph._history.push(ADD_ITEM(200, -2 * ONE_HOUR));
+          graph._history = ADD_ITEMS_INTO_BUCKET('fifth', graph._history, 2);
+        } else if (variantIndex === 5) { // NaNs in prev bucket
+          graph._history.push(ADD_ITEM(NaN, -4.01 * ONE_HOUR));
+        } else if (variantIndex === 6) { // point in future
+          graph._history.push(ADD_ITEM(999, 0.01 * ONE_HOUR));
+        }
+        graph._history = sortHistoryByDate(graph._history);
+        //
+        const result: GroupHistoryResultType = graph._groupHistory();
+        const {
+          buckets,
+          prevBucket,
+          beforeStartItem,
+        } = result;
+        //
+        expect(buckets.length).toEqual(NUM_BUCKETS);
+        //
+        if (variantIndex !== 3) {
+          CHECK_BUCKET('first', buckets[0]!, 3);
+          expect(buckets[1]).toBeUndefined();
+        } else { // NaNs in 1st & 2nd buckets
+          expect(buckets[0]).toEqual([
+            {
+              state: 399,
+              last_changed: GET_TIME_WITH_OFFSET(-3.99 * ONE_HOUR),
+            },
+            {
+              state: 398,
+              last_changed: GET_TIME_WITH_OFFSET(-3.98 * ONE_HOUR),
+            },
+            {
+              state: 397,
+              last_changed: GET_TIME_WITH_OFFSET(-3.97 * ONE_HOUR),
+            },
+            {
+              state: NaN,
+              last_changed: GET_TIME_WITH_OFFSET(-3.5 * ONE_HOUR),
+            },
+          ]);
+          expect(buckets[0]!.length).toEqual(4);
+          //
+          expect(buckets[1]).toEqual([
+            {
+              state: NaN,
+              last_changed: GET_TIME_WITH_OFFSET(-3.49 * ONE_HOUR),
+            },
+            {
+              state: 348,
+              last_changed: GET_TIME_WITH_OFFSET(-3.48 * ONE_HOUR),
+            },
+          ]);
+          expect(buckets[1]!.length).toEqual(2);
+        }
+        expect(buckets[2]).toBeUndefined();
+        //
+        if (variantIndex === 4) { // points in the middle
+          expect(buckets[3]).toEqual([
+            {
+              state: 249,
+              last_changed: GET_TIME_WITH_OFFSET(-2.49 * ONE_HOUR),
+            },
+            {
+              state: 248,
+              last_changed: GET_TIME_WITH_OFFSET(-2.48 * ONE_HOUR),
+            },
+            {
+              state: 200,
+              last_changed: GET_TIME_WITH_OFFSET(-2 * ONE_HOUR),
+            },
+          ]);
+          expect(buckets[3]!.length).toEqual(3);
+          CHECK_BUCKET('fifth', buckets[4]!, 2);
+        } else {
+          expect(buckets[3]).toBeUndefined();
+          expect(buckets[4]).toBeUndefined();
+        }
+        //
+        expect(buckets[5]).toBeUndefined();
+        expect(buckets[6]).toBeUndefined();
+        //
+        if (variantIndex === 2) { // points in the end
+          expect(buckets[7]).toEqual([
+            {
+              state: 50,
+              last_changed: GET_TIME_WITH_OFFSET(-100),
+            },
+            {
+              state: 49,
+              last_changed: GET_TIME_WITH_OFFSET(-50),
+            },
+            {
+              state: 0.1,
+              last_changed: GET_TIME_WITH_OFFSET(0),
+            },
+          ]);
+          expect(buckets[7]!.length).toEqual(3);
+        } else if (variantIndex === 6) { // point in future
+          expect(buckets[7]).toEqual([{
+            state: 999,
+            last_changed: GET_TIME_WITH_OFFSET(0.01 * ONE_HOUR),
+          }]);
+        } else {
+          expect(buckets[7]).toBeUndefined();
+        }
+        //
+        let lastAddedItem;
+        if (variantIndex === 1) { // point with last_changed=start
+          lastAddedItem = {
+            state: ITEM_1(0).state,
+            last_changed: GET_TIME_WITH_OFFSET(ITEM_1(0).timeOffset),
+          };
+          expect(prevBucket[0]).toEqual({
+            state: ITEM_PREV(1).state,
+            last_changed: GET_TIME_WITH_OFFSET(ITEM_PREV(1).timeOffset),
+          });
+          expect(prevBucket[1]).toEqual(lastAddedItem);
+          expect(prevBucket.length).toEqual(2);
+        } else if (variantIndex === 5) { // NaNs in prev bucket
+          lastAddedItem = {
+            state: NaN,
+            last_changed: GET_TIME_WITH_OFFSET(-4.01 * ONE_HOUR),
+          };
+          expect(prevBucket[0]).toEqual({
+            state: 449,
+            last_changed: GET_TIME_WITH_OFFSET(-4.49 * ONE_HOUR),
+          });
+          expect(prevBucket[1]).toEqual(lastAddedItem);
+          expect(prevBucket.length).toEqual(2);
+        } else {
+          lastAddedItem = GET_LAST_ADDED_ITEM(1);
+          CHECK_BUCKET('prev', prevBucket, 1);
+        }
+        //
+        expect(beforeStartItem).toEqual(lastAddedItem);
+      });
+    }
+  });
+});

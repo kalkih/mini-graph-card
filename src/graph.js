@@ -172,19 +172,15 @@ export default class Graph {
     this._endTime = endTime;
 
     // group history into time buckets
-    const histGroups = this._history.reduce((res, item) => this._reducer(res, item), []);
+    const { buckets, prevBucket, beforeStartItem } = this._groupHistory();
 
     // calculate "overall" value
     if (this._calculateOverall) {
-      this._overall = this._calcOverall(histGroups);
+      this._overall = this._calcOverall(buckets);
     }
 
-    // extend length to fill missing history
-    const requiredNumOfPoints = Math.ceil(this._hours_to_show * this._points_per_hour);
-    histGroups.length = requiredNumOfPoints;
-
     // calculate coordinates
-    this._coords = this._calcPoints(histGroups);
+    this._coords = this._calcPoints(buckets, prevBucket, beforeStartItem);
 
     // reduce for bars
     if (this._graphType === 'bar') {
@@ -196,40 +192,68 @@ export default class Graph {
   }
 
   /**
-   * Group historical data into time buckets based on their age
-   * @param {Array} res Array of time buckets being populated
-   * @param {object} item Current history item
-   * @returns {Array} Updated array of grouped time buckets
+   * Group historical data into time buckets based on their age,
+   * preparing a previous bucket (right before a current time period)
+   * and a historical record at the start point
+   * @returns {{
+   *   buckets: Array<Array<object>|undefined>,
+   *   prevBucket: Array<object>,
+   *   beforeStartItem: object|undefined,
+   * }}
    */
-  _reducer(res, item) {
-    const age = this._endTime - new Date(item.last_changed).getTime();
-    // interval = distance in hours from the beginning of the timespan to the "last_changed" moment
-    // (is a negative value if a point is inside the timespan)
-    const interval = (age / ONE_HOUR) - this._hours_to_show;
-    if (interval < 0) {
-      let key = Math.floor(Math.abs(interval * this._points_per_hour));
-      const maxKey = Math.ceil(this._hours_to_show * this._points_per_hour) - 1;
-      if (key > maxKey) {
-        // cannot exceed a possible value
-        key = maxKey;
+  _groupHistory() {
+    const requiredNumOfPoints = Math.ceil(this._hours_to_show * this._points_per_hour);
+    const maxKey = requiredNumOfPoints - 1;
+    const buckets = []; // buckets within hours_to_show (start, end]
+    const prevBucket = []; // bucket right before a start point (start - bucket duration, start]
+    let beforeStartItem; // historical record right before (or at) "start"
+
+    this._history.forEach((item) => {
+      const age = this._endTime - new Date(item.last_changed).getTime();
+      // interval = distance in hours from "start" to "last_changed"
+      // is a negative value if item is inside (start, end]
+      const interval = (age / ONE_HOUR) - this._hours_to_show; // start - last_changed
+      if (interval < 0) {
+        let key = Math.ceil(Math.abs(interval * this._points_per_hour)) - 1;
+        if (key > maxKey) {
+          // cannot exceed a possible value
+          key = maxKey;
+        }
+        if (!buckets[key]) {
+          buckets[key] = []; // filled with empty records
+        }
+        buckets[key].push(item);
+      } else {
+        // item is before or exactly at "start"
+        beforeStartItem = item; // re-defined on every step until the last value is found
+        // check if item falls into the previous bucket (index = -1)
+        // prev bucket = (start - bucket duration, start]
+        const prevKey = Math.floor(interval * this._points_per_hour);
+        if (prevKey === 0) {
+          prevBucket.push(item);
+        }
       }
-      if (!res[key]) {
-        res[key] = [];
-      }
-      res[key].push(item);
-    } else {
-      // points from "before a timespan" moments are placed into the 1st bucket
-      res[0] = [item];
-    }
-    return res;
+    });
+
+    buckets.length = requiredNumOfPoints;
+    return {
+      buckets,
+      // [] if the last record in history before "start"
+      // has last-changed <= (start - bucket duration)
+      prevBucket,
+      // undefined if entity has no history before (or at) "start"
+      beforeStartItem,
+    };
   }
 
   /**
    * Calculate coordinates (X, Y = 0, aggregated Value)
    * @param {Array<Array<object>|undefined>} buckets Array of grouped time buckets
+   * @param {Array<object>} prevBucket Items in previous bucket before "start"
+   * @param {object|undefined} beforeStartItem Last item before (or at) "start"
    * @returns {Array<Array<number>>} Array of [X, Y, Value] coordinates
    */
-  _calcPoints(buckets) {
+  _calcPoints(buckets, prevBucket, beforeStartItem) {
     let xRatio = this._width / buckets.length;
     xRatio = Number.isFinite(xRatio) // prevent division by 0
       ? xRatio
@@ -244,20 +268,24 @@ export default class Graph {
       let currentPointValue;
 
       if (i === 0) {
-        // left border
-        const firstBucket = buckets[0];
-        if (firstBucket && firstBucket[0]) {
-          // state - either a number or NaN
-          const firstValue = firstBucket[0].state;
-          if (!Number.isNaN(firstValue)) {
-            const zeroStartFuncs = ['sum', 'delta', 'diff'];
-            if (zeroStartFuncs.includes(this._aggregateFuncName)) {
-              lastValue = 0;
+        // left border ("start")
+        if (prevBucket.length > 0) {
+          lastValue = this._calcPoint(prevBucket);
+        } else {
+          // fallback to beforeStartItem if no previous bucket exists
+          const firstBucket = buckets[0];
+          const firstItem = beforeStartItem || (firstBucket && firstBucket[0]);
+          if (firstItem) {
+            // state - either a number or NaN
+            const firstValue = firstItem.state;
+            if (!Number.isNaN(firstValue)) {
+              const zeroStartFuncs = ['sum', 'delta', 'diff'];
+              lastValue = zeroStartFuncs.includes(this._aggregateFuncName)
+                ? 0
+                : firstValue;
             } else {
-              lastValue = firstValue;
+              lastValue = NaN;
             }
-          } else {
-            lastValue = NaN;
           }
         }
         currentPointValue = lastValue;
@@ -663,11 +691,11 @@ export default class Graph {
   /**
    * Return "overall" value calculated for a whole period
    * using the overall aggregate function
-   * @param {Array<Array<object>>} histGroups Grouped time buckets
+   * @param {Array<Array<object>>} buckets Grouped time buckets
    * @returns {number|undefined} "Overall" value
    */
-  _calcOverall(histGroups) {
-    const history = histGroups.flat();
+  _calcOverall(buckets) {
+    const history = buckets.flat();
     return history.length > 0
       ? this._overallAggregateFunc(history)
       : undefined;
