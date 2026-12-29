@@ -139,6 +139,12 @@ const alignFetchedWithCurrent = (
       : lastHistoryItem.state
     : null;
 
+  // transformFetchedPoints stores numeric states in the cache, but HA sends strings.
+  if (isLastItemTakenFromCache && Number.isFinite(lastHistoryValue)
+    && typeof currentValue === 'string') {
+    currentValue = parseFloat(currentValue);
+  }
+
   // if the latest record from the history does not correspond to the current state/attribute
   // - add the current state/attribute to the history
   // (may happen since data in recorder may be not ready yet)
