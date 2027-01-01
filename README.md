@@ -173,6 +173,7 @@ We recommend looking at the [Example usage section](#example-usage) to understan
 | group | boolean | `false` | v0.2.0 | Disable paddings and box-shadow, useful when nesting the card.
 | hours_to_show | integer | `24` | v0.0.2 | Specify how many hours of history the graph should present.
 | points_per_hour | number | `0.5` | v0.2.0 | Specify amount of data points the graph should display for each hour *(basically the detail/accuracy/smoothing of the graph)*.
+| average_method | string | `sample` | NEXT_VERSION | How to calculate the first entity's average when `show.average` is enabled. `sample` gives each numeric reading equal weight. `time_weighted` weights each reading by how long it lasted in the displayed period, excluding unavailable time. Graph points are unaffected.
 | aggregate_func | string | `avg` | v0.8.0 | Specify [aggregate function](#aggregate-functions) used to calculate point/bar in the graph.
 | group_by | string | `interval` | v0.8.0 | Specify type of grouping of data, dynamic `interval`, `week`, `date`, `12h`, `hour`, `30min` or `15min`.
 | update_interval | number | | v0.4.0 | Specify a custom update interval of the history data (in seconds), instead of on every state change.

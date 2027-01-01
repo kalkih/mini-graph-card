@@ -64,6 +64,7 @@ const buildConfig = (config) => {
     hours_to_show: DEFAULT_HOURS_TO_SHOW,
     points_per_hour: DEFAULT_POINTS_PER_HOUR,
     aggregate_func: 'avg',
+    average_method: 'sample',
     group_by: 'interval',
     line_color: [...DEFAULT_COLORS],
     color_thresholds: [],
