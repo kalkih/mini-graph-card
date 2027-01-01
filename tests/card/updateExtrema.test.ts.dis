@@ -6,7 +6,7 @@
  */
 
 // @vitest-environment jsdom
-import { expect, describe, it, beforeEach } from 'vitest';
+import { expect, describe, it, beforeEach, vi } from 'vitest';
 import MiniGraphCard from '../../src/main';
 import { HISTORY_JUNK, HISTORY_ALL_NUMERIC } from '../common/history';
 import type { HistoryItemType } from '../types/historyItemType';
@@ -34,6 +34,22 @@ describe("MiniGraphCard::updateExtrema()", () => {
     card.config = {
       show: {},
     };
+  });
+
+  it('limits the time-weighted average to elapsed time in an aligned interval', () => {
+    const now = Date.UTC(2026, 0, 1, 12);
+    const hour = 3600000;
+    card.config = { show: { average: 'below' }, average_method: 'time_weighted' };
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(now);
+    try {
+      card.updateExtrema([
+        { state: 10, last_changed: new Date(now - 3 * hour) },
+        { state: 30, last_changed: new Date(now - hour) },
+      ], new Date(now - 2 * hour), new Date(now + hour));
+    } finally {
+      clock.mockRestore();
+    }
+    expect(findType(card.abs, 'avg')?.state).toBe(20);
   });
 
   it('show.extrema/average undefined', () => {

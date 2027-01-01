@@ -41,6 +41,7 @@ import {
 import {
   getExtrema,
   getAvg,
+  getTimeWeightedAvg,
 } from './aggregate';
 import {
   getMilli, getLog10,
@@ -2695,7 +2696,7 @@ export default class MiniGraphCard extends LitElement {
     if (stateHistory.length === 0) return; // no history - nothing to pass to Graph
 
     if (index === 0) {
-      this.updateExtrema(stateHistory);
+      this.updateExtrema(stateHistory, start, end);
     }
 
     if (entityConfig.fixed_value === true) {
@@ -2720,11 +2721,19 @@ export default class MiniGraphCard extends LitElement {
   /**
    * Update extrema (min, max) and average values based on state history
    * @param {Array<object>} history Array of historical data objects
+   * @param {Date} start Start of displayed history
+   * @param {Date} end End of displayed history
    * @returns {void}
    */
-  updateExtrema(history) {
+  updateExtrema(history, start, end) {
     const { extrema, average } = this.config.show;
-    const avg = average ? getAvg(history) : NaN;
+    let avg = NaN;
+    if (average) {
+      // Aligned intervals can end in the future.
+      avg = this.config.average_method === 'time_weighted'
+        ? getTimeWeightedAvg(history, start.getTime(), Math.min(end.getTime(), Date.now()))
+        : getAvg(history);
+    }
     const minObj = extrema
       ? getExtrema(history, 'min')
       : {};

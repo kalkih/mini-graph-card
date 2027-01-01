@@ -1,12 +1,12 @@
 /**
- * Tests for getExtrema() & getAvg functions.
+ * Tests for getExtrema(), getAvg() and getTimeWeightedAvg().
  *
  * The file is disabled (renamed to *.dis) & thus is not used during a build process;
  * remove the "dis" extension to use it locally in your VSCode devcontainer.
  */
 
 import { expect, describe, it, beforeEach } from 'vitest';
-import { aggregateFuncMap, getExtrema, getAvg } from '../src/aggregate';
+import { aggregateFuncMap, getExtrema, getAvg, getTimeWeightedAvg } from '../src/aggregate';
 import {
   HISTORY_NUMERIC,
   HISTORY_JUNK,
@@ -154,5 +154,37 @@ describe('getAvg()', () => {
     const expected = AGGREGATED_EXPECTED.avg;
     const result = getAvg(HISTORY_ALL_NUMERIC);
     expect(result).toBeCloseTo(expected, 6);
+  });
+});
+
+describe('getTimeWeightedAvg', () => {
+  const hour = 3600000;
+  const reading = (hours: number, state: number | string): HistoryItemType => ({
+    last_changed: new Date(hours * hour).toISOString(),
+    state,
+  });
+  const average = (history: HistoryItemType[]) => getTimeWeightedAvg(history, 0, 24 * hour);
+
+  it('weights irregular readings by duration without changing the sample average (#522)', () => {
+    const history = [reading(0, '19'), reading(22, '120')];
+    expect(getAvg(history)).toBe(69.5);
+    expect(average(history)).toBeCloseTo(27.416667, 6);
+  });
+
+  it('excludes gaps and time before the first reading', () => {
+    expect(average([reading(4, 20), reading(16, NaN), reading(20, 120)])).toBe(45);
+  });
+
+  it('clips both boundaries and uses the last state at duplicate timestamps', () => {
+    expect(average([reading(-1, -2), reading(12, 100), reading(12, 0), reading(25, 10)])).toBe(-1);
+  });
+
+  it('holds a single reading through the end of the window', () => {
+    expect(average([reading(-5, 42)])).toBe(42);
+  });
+
+  it('returns NaN when no numeric reading covers any time', () => {
+    expect(average([])).toBeNaN();
+    expect(average([reading(0, NaN), reading(24, 10)])).toBeNaN();
   });
 });

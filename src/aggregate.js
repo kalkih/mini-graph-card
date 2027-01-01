@@ -69,6 +69,32 @@ const getAvg = (arr) => {
   return result.sum / result.count;
 };
 
+/**
+ * Weight each state by the time it was in effect inside the visible interval.
+ * History is chronological. A nonnumeric state ends the preceding reading
+ * and starts a gap, which contributes neither value nor duration.
+ */
+const getTimeWeightedAvg = (history, start, end) => {
+  let total = 0;
+  let duration = 0;
+  let until = end;
+
+  // Walk backwards so the last reading ends at the window boundary.
+  for (let i = history.length - 1; i >= 0 && until > start; i -= 1) {
+    const time = new Date(history[i].last_changed).getTime();
+    if (Number.isFinite(time) && time < until) {
+      const value = parseFloat(history[i].state);
+      const from = Math.max(start, time);
+      if (Number.isFinite(value)) {
+        total += value * (until - from);
+        duration += until - from;
+      }
+      until = from;
+    }
+  }
+  return duration ? total / duration : NaN;
+};
+
 const maximum = (arr) => {
   const maxValue = getExtrema(arr, 'max').state;
   return maxValue === undefined
@@ -157,4 +183,5 @@ export {
   aggregateFuncMap,
   getExtrema,
   getAvg,
+  getTimeWeightedAvg,
 };
